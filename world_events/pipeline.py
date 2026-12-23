@@ -177,7 +177,13 @@ def assemble(ctx, saved, log=print):
     for s in sources:
         if s["stale"]:
             notices.append({"kind": "stale", "source": s["label"], "time": s["last_success"]})
-    return {"built_at": iso(ctx.now), "page_stale_hours": PAGE_STALE_HOURS, "notices": notices,
+    # Counts and dates a layout needs as their own values.
+    dips = signals + [e for e in long_running if e["confidence"] == "signal_only"]
+    travel = saved["sources"].get("advisories", {}).get("data", {})
+    return {"dips": {"count": len(dips), "countries": len({e["places"][0]["country"] for e in dips}),
+                     "open": sum(1 for e in dips if e["open"])},
+            "advisories": {"since": travel.get("since"), "checked": travel.get("checked")},
+            "built_at": iso(ctx.now), "page_stale_hours": PAGE_STALE_HOURS, "notices": notices,
             "events": explained, "signals": signals, "long_running": long_running,
             "military": match.military(news, ctx.now), "sources": sources}
 

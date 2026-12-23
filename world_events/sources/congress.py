@@ -60,6 +60,15 @@ def _bill(b, since):
             "status": state}
 
 
+def _enacted(ctx, url, headers):
+    """True when Congress.gov gives the bill a law number. Not yet tried on a live answer."""
+    try:
+        detail = load_json(ctx.fetch(url, headers=headers, retries=0)[1])["bill"]
+        return bool(detail.get("laws"))
+    except (FetchError, SourceError, KeyError, TypeError, AttributeError):
+        return False  # the latest action's words stand
+
+
 def collect(ctx, previous):
     headers = {"X-Api-Key": ctx.env["CONGRESS_API_KEY"]}  # a header, so no address or log holds it
     congress = ((ctx.now - dt.timedelta(days=2)).year - 1789) // 2 + 1
@@ -97,7 +106,7 @@ def collect(ctx, previous):
     # A procedural note after a veto does not mention it, and must neither drop the bill nor read as passage.
     for r in previous.get("records", []):
         key = (r["kind"], r["number"])
-        if r["status"] in VETOES and r["day"] >= since and (key not in bills or bills[key]["status"] == "passed"):
+        if r["status"] in VETOES + ("law",) and r["day"] >= since and (key not in bills or bills[key]["status"] == "passed"):
             bills[key] = {k: r[k] for k in ("kind", "number", "title", "day", "action", "status")}
 
     known = dict(previous.get("subjects", {}))
@@ -121,6 +130,10 @@ def collect(ctx, previous):
                 continue
         if subject["area"]:  # not yet given one: ask again next time
             subjects[key] = subject
+        # After a veto the latest action's words may not say that the bill is law; its "laws" field does.
+        if subject["area"] in SUBJECTS and c["status"] in VETOES:
+            if _enacted(ctx, API % congress + "/%s/%s?format=json" % (c["kind"].lower(), c["number"]), headers):
+                c = dict(c, status="law")
         if subject["area"] in SUBJECTS:
             records.append(dict(c, id=key, area=subject["area"], link=subject["link"]))
     if missed:
@@ -166,6 +179,6 @@ def events(data, now):
             r["day"], r["day"], POINTS[r["status"]], r["link"], "%s on Congress.gov" % code,
             causes=[policy.cause(r["area"], "Congress.gov", r["link"])],
             facts=["Latest action on %s, in Congress.gov's words: “%s”" % (when(r["day"], "date"), r["action"])],
-            detail={"bill": {"code": code, "type": r["kind"], "number": r["number"], "status": r["status"],
+            detail={"bill": {"title": r["title"], "code": code, "type": r["kind"], "number": r["number"], "status": r["status"],
                              "action": r["action"], "action_date": r["day"], "subject": r["area"]}}))
     return out

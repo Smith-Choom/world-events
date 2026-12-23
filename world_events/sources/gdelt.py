@@ -159,8 +159,9 @@ def collect(ctx, previous):
            "unread": [iso(t) for t in unread], "missed": sorted(iso(t) for t in missed)}
     problems = []
     if unread:
-        problems.append("%d news file%s could not be read and will be tried again" %
-                        (len(unread), "" if len(unread) == 1 else "s"))
+        # The reason: the kind of error and its words, which name the host and status but never a path.
+        problems.append("%d news file%s could not be read and will be tried again (%s: %s)" %
+                        (len(unread), "" if len(unread) == 1 else "s", type(failed).__name__, failed))
     if ctx.now - latest > dt.timedelta(hours=OLD_HOURS):
         problems.append("the newest file is %d hours old" % ((ctx.now - latest).total_seconds() // 3600))
     if problems:

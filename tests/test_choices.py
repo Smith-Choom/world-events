@@ -1,9 +1,11 @@
 """The owner's content choices of 2026-12-23."""
 import unittest
 
-from helpers import Internet, fixture, read, run
+from helpers import Internet, fixture, read, run, Ctx, gkg_zip
 from test_policy import ENV, Folder
 
+from world_events.sources import gdelt
+from world_events.net import FetchError
 from world_events import match
 from world_events.sources import congress
 
@@ -70,6 +72,47 @@ class Vetoes(Folder):
                              internet, "2026-12-22T17:00:00Z")
         self.assertEqual(later["id"], first["id"])
         self.assertIn("failed to pass the Senate over the veto", later["title"])
+
+    def test_the_law_field_outranks_the_latest_action(self):
+        internet = Internet()
+        internet.congress = fixture("congress.json")
+        for b in internet.congress["bills"]:
+            if b["number"] == "1744":
+                b["latestAction"] = {"actionDate": "2026-12-19", "text": "Passed Senate over veto by Yea-Nay Vote."}
+        detail = internet.congress["details"]["s_1744"]
+        detail["laws"] = [{"type": "Public Law", "number": "119-99"}]
+        data = run(self.folder, internet, "2026-12-20T17:00:00Z", env=ENV)
+        (event,) = [e for e in data["events"] if e["kind"] == "congress"]
+        self.assertIn("became law", event["title"])
+
+
+class GdeltReason(unittest.TestCase):
+    def test_the_reason_is_logged_without_the_address(self):
+        def fetch(url, **kw):
+            if url.endswith("lastupdate.txt"):
+                return 200, b"1 x http://data.gdeltproject.org/gdeltv2/20261221150000.gkg.csv.zip\n"
+            if "20261221150000" in url:
+                return 200, gkg_zip(fixture("gdelt_rows.json"))
+            raise FetchError("data.gdeltproject.org answered 404", 404)
+        found = gdelt.collect(Ctx(fetch, match.parse_time("2026-12-21T15:05:00Z")), {})
+        self.assertIn("(FetchError: data.gdeltproject.org answered 404)", found["problem"])
+        self.assertNotIn("gkg.csv", found["problem"])
+
+
+class DashboardFields(Folder):
+    def test_maker_link_first_reading_and_dips(self):
+        internet = Internet()
+        internet.cisa = fixture("cisa.json")
+        first = internet.cisa["vulnerabilities"][0]
+        first["notes"] = ("BOD 26-04: https://www.cisa.gov/x ; https://support.apple.com/en-us/150281 ; "
+                          "https://nvd.nist.gov/vuln/detail/" + first["cveID"])
+        data = run(self.folder, internet, "2026-12-22T17:00:00Z", env=ENV)
+        flaws = {f["cve"]: f for e in data["events"] if e["kind"] == "exploited_flaw" for f in e["flaws"]}
+        self.assertEqual(flaws[first["cveID"]]["maker_link"], "https://support.apple.com/en-us/150281")
+        self.assertEqual(data["advisories"]["since"], "2026-12-22T17:00:00Z")
+        self.assertEqual(data["dips"]["count"], len(data["signals"]))
+        self.assertLessEqual(data["dips"]["countries"], data["dips"]["count"])
+
 
 class LowAdvisories(unittest.TestCase):
     def test_every_level_change_is_listed_and_nothing_else_gets_under_the_limit(self):

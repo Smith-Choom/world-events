@@ -1,11 +1,12 @@
 """CISA's list of flaws known to be used in attacks. One alert for each day of additions."""
 import collections
 import re
+import urllib.parse
 
 from . import SourceError, policy
 from .common import load_json
 from ..net import FetchError
-from ..util import clean, parse_time, when
+from ..util import clean, parse_time, safe_url, when
 
 NAME, LABEL, KIND, STALE_HOURS = "cisa", "CISA", "policy", 24
 DATE_ONLY = True
@@ -19,6 +20,16 @@ def enabled(env):
     return True
 
 
+def _maker_link(notes):
+    """The first address in CISA's notes that is neither CISA's nor the NVD's: the maker's own page."""
+    for url in re.findall(r"https://[^\s;]+", notes if isinstance(notes, str) else ""):
+        url = safe_url(url)
+        host = urllib.parse.urlsplit(url).hostname if url else None
+        if host and not host.endswith(("cisa.gov", "nist.gov")):
+            return url
+    return None
+
+
 def _record(v):
     cve = v["cveID"]
     added, due = policy.date(v["dateAdded"]), policy.date(v.get("dueDate"))
@@ -27,7 +38,7 @@ def _record(v):
         return None
     return {"cve": cve, "added": added, "due": due, "name": name, "vendor": clean(v["vendorProject"], 60),
             "product": clean(v.get("product"), 100), "action": clean(v.get("requiredAction"), 700),
-            "what": clean(v["shortDescription"], 700), "ransomware": v.get("knownRansomwareCampaignUse") == "Known"}
+            "what": clean(v["shortDescription"], 700), "maker_link": _maker_link(v.get("notes")), "ransomware": v.get("knownRansomwareCampaignUse") == "Known"}
 
 
 def _read(ctx, url):
@@ -54,7 +65,7 @@ def clean_data(data):
     def one(r):
         return _record({"cveID": r["cve"], "dateAdded": r["added"], "dueDate": r["due"],
                         "vulnerabilityName": r["name"], "vendorProject": r["vendor"], "shortDescription": r["what"],
-                        "product": r.get("product"), "requiredAction": r.get("action"),
+                        "product": r.get("product"), "requiredAction": r.get("action"), "notes": r.get("maker_link"),
                         "knownRansomwareCampaignUse": "Known" if r["ransomware"] else "Unknown"})
     via = data.get("via") if isinstance(data, dict) else None
     return {"records": policy.cleaned(data, one), "via": clean(via, 40)}
@@ -100,7 +111,7 @@ def events(data, now):
                   "flaws": [{"cve": r["cve"], "name": r["name"], "maker": r["vendor"],
                              "product": r.get("product") or None, "what": r["what"] or None, "added": r["added"],
                              "due": r["due"], "required_action": r.get("action") or None,
-                             "ransomware": r["ransomware"], "said_by": "CISA", "link": HOME} for r in flaws]}
+                             "ransomware": r["ransomware"], "maker_link": r.get("maker_link"), "said_by": "CISA", "link": HOME} for r in flaws]}
         out.append(policy.event(
             "exploited_flaw", "cisa:%s" % added, NAME, title, added, added, 25, HOME, "CISA list of exploited flaws",
             extras, [policy.cause(r["what"] or r["name"], "CISA", HOME, "%s (%s)" % (r["name"], r["cve"]), 700)

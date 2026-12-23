@@ -56,6 +56,18 @@ Seen on real data and **not** changed (for the two-week review):
 - ~~A NetBlocks post merges with any drop in that country that is still open, however old.~~ Changed after the code review: see the table above.
 
 
+**Doubt is harmless (2026-12-23, after the owner's own made-up posts).** Word lists for "service came back" and for causes let the next new wording through, so the rules were turned round.
+- A NetBlocks post is an outage only when its main statement positively says service is down or falling now. Clearly back is restored. Everything else about internet service is an "update": a fixed title, the post's first sentence as a quote, no cause, never merged, never counted as an outage, never ending one.
+- A cause is read only when the clause after "amid", "after", "because of" and the like names something outside the internet service. A clause about time, service returning, or the shutdown itself is not one. With no cause, the entry shows the post's first sentence.
+- A post is merged only when it is sure what it covers. A name we cannot place (a town, an operator), a part of a country we cannot place, or two countries: two entries, "Possibly the same event". With two countries a drop seen in one of them would otherwise mark both as confirmed. When the unplaced name is a part of the country, the entry says so and shows the post's words.
+- Measured on the 40 saved real posts: two read differently. The Omega Telecom drone attack post is now an update (before: not shown). The North Korea post no longer has a cause, because its clause is about the country's websites going out of reach, which is the outage itself. 16 of the 40 are now never merged with a measured drop, most because they name a town, an operator or an unlisted region.
+- Measured on 36 sentences written after the rules were committed: 22 right on the first run, 26 after fixing what it showed. Both harmful misses were fixed (an ended shutdown read as an outage; an operator whose name starts the sentence merged with a country drop). The ten left err on the safe side: "working again", "bounced back", "is over" and the like become updates or are not shown, so they end no outage; posts that name only an app or a mobile operator, without "internet" or "network", are not shown. The writer of the sentences also wrote the rules, so this is weaker than a stranger's test.
+- The rules read English sentence shapes. A shape they do not know becomes an update, which is visible but not counted.
+
+**Veto and law.** For a vetoed bill the run also asks for the bill's "laws" field and calls it law when one is given. Known limit: built from Congress.gov's documentation and tried only on a stand-in; no key, and the public demo key was over its limit.
+
+**Fields for the next layout.** data.json also has each flaw's maker link (the first address in CISA's notes that is not CISA's or the NVD's), `advisories.since` and `checked`, `dips` (count, countries, still open), `bill.title`, the advisory's `country`, and for posts `said` and `narrower`.
+
 ## 1. Stack
 **Chosen: Python, standard library only, writing plain HTML.** One command fetches, matches, ranks and writes a folder; GitHub Actions publishes that folder. No packages to update, so there is little to break when nobody looks at it for a year. A small hand-written script in the page handles time display, preferences and the "this page is old" warning.
 

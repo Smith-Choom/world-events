@@ -145,6 +145,6 @@ def events(data, now):
             "advisory", rid, NAME, title, c["day"], c["noticed"][:10], POINTS[c["level"]], c["link"],
             "State Department advisory", causes=[policy.cause(c["reason"], "State Department", c["link"])]
             if c["reason"] else [], facts=facts, places=places,
-            detail={"level": c["level"], "level_words": WORDS[c["level"]], "previous_level": c["old"],
+            detail={"country": c["name"], "level": c["level"], "level_words": WORDS[c["level"]], "previous_level": c["old"],
                     "advisory_date": c["day"], "previous_check": c["after"], "noticed": c["noticed"]}))
     return out
