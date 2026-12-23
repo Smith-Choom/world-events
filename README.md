@@ -1,8 +1,8 @@
 # World Events
 
-One page of public-source events: internet outages first, with the reason **only when a named source states it**, in that source's own words and with a link.
+One page of public-source events: internet outages, exploited software flaws, travel advisory changes, presidential documents and national security bills, with the reason **only when a named source states it**, in that source's own words and with a link. Military news is a separate list of headlines.
 
-What is built: NetBlocks posts, IODA measurements, and GDELT headlines for "possibly related". A Cloudflare Radar adapter is written and tested against the documentation's example, but **not yet tried on live data**; it stays off while its key is empty. The plan is in [docs/PROPOSAL.md](docs/PROPOSAL.md), what each source returns in [docs/SOURCES.md](docs/SOURCES.md).
+What is built: NetBlocks posts, IODA measurements, GDELT headlines for "possibly related", CISA's list of exploited flaws, State Department advisories (only a level that changed between our checks), Federal Register presidential documents (4 to 7 days behind), Congress.gov bills (needs a key), and USNI, Navy and Air Force headlines. A Cloudflare Radar adapter is written and tested against the documentation's example, but **not yet tried on live data**; it stays off while its key is empty. The plan is in [docs/PROPOSAL.md](docs/PROPOSAL.md), what each source returns in [docs/SOURCES.md](docs/SOURCES.md).
 
 **Not switched on:** the repository is private, nothing is published and no schedule runs.
 
@@ -14,7 +14,7 @@ Builds `out/index.html` from live sources and opens it. The memory between runs 
 
 Python 3.9 and newer work, with one exception: macOS's own 3.9 cannot connect to GDELT (no TLS 1.3), so `./run` uses a newer Python when there is one.
 
-Keys are optional for this stage. To try Cloudflare, put `CLOUDFLARE_API_TOKEN` in `.env` (see `.env.example`; `.env` is never committed), then compare the first answer with `docs/samples/cloudflare-outage-from-docs.json`.
+Keys are optional. Without its key a source says "Off: waiting for its key". Bills need `CONGRESS_API_KEY` ([free](https://api.congress.gov/sign-up/)) in `.env`. To try Cloudflare, put `CLOUDFLARE_API_TOKEN` there (see `.env.example`; `.env` is never committed), then compare the first answer with `docs/samples/cloudflare-outage-from-docs.json`.
 
 ## Test
 ```sh
@@ -31,7 +31,7 @@ Do these in order. Actions run logs become public with the repository.
 4. Do the same in `.github/workflows/keepalive.yml`.
 5. Commit and push.
 6. **Actions > Publish page > Run workflow**, then open `https://<account>.github.io/world-events/`. The first build says "History was reset"; that is expected.
-7. Optional: **Settings > Secrets and variables > Actions**, add `CLOUDFLARE_API_TOKEN`.
+7. Optional: **Settings > Secrets and variables > Actions**, add `CLOUDFLARE_API_TOKEN` and `CONGRESS_API_KEY`.
 8. To hear about failures: turn on email for failed Actions runs, and watch the repository's issues. One issue opens per source that stops answering and closes when it returns.
 
 To switch off again, put the `# ` back.
@@ -49,4 +49,4 @@ To switch off again, put the `# ` back.
 Output: `index.html`, `data.json` (the events), `state.json` (the memory; public data only), `filter-log.json` (each measured drop the filter let through, and why; review it two weeks after going public).
 
 ## Credits
-Outage reports: [NetBlocks](https://netblocks.org/) (short quotes and links). Outage signals and place list: [IODA, Georgia Tech](https://ioda.inetintel.cc.gatech.edu/). News matching and country codes: [the GDELT Project](https://www.gdeltproject.org/). Outage records, when switched on: Cloudflare Radar, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), so the site must stay free of ads.
+Outage reports: [NetBlocks](https://netblocks.org/) (short quotes and links). Outage signals and place list: [IODA, Georgia Tech](https://ioda.inetintel.cc.gatech.edu/). News matching and country codes: [the GDELT Project](https://www.gdeltproject.org/). Outage records, when switched on: Cloudflare Radar, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), so the site must stay free of ads. Flaws: CISA (CC0). Advisories: U.S. Department of State. Documents: Federal Register. Bills: Congress.gov. News headlines: USNI News, U.S. Navy, U.S. Air Force, each linking to the publisher.

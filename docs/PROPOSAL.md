@@ -20,6 +20,12 @@ Each is the smallest correction that the evidence called for.
 | A post about a blocked platform or an app's own failure never merges with a measured drop. | "Restrictions to Telegram on multiple internet providers in Iraq and Jordan" (11-17) is not something a reachability measurement can confirm; a coinciding drop would have read as two sources agreeing. |
 | IODA readings in a burst minute neither start nor end an outage. | A faulty reading at 98% of normal would otherwise "recover" a real open outage. |
 | Cloudflare entries with no `linkedUrl` link to the Radar outage centre. It asks for 28 days, not 7. | A cause needs a link; an outage still going after a week would fall out of a 7-day request. Both untested on live data. |
+| A dated document stays listed for 7 days from when it could first be read (publication for the Federal Register, when we noticed it for an advisory change). "Fresh" still counts from the signing or advisory date. | The Federal Register runs 4 to 7 days late: the foreign extremism document was signed 12-09 and published 12-15. Counted from signing it would already have been gone. |
+| "Passed a chamber" is read from the wording of a bill's latest action. | The list has no status field. The wording rules classified 250 saved real bills correctly, with no extra request per bill. |
+| A bill the Congress list names twice is shown once. | The saved answer lists S. 1744 twice. |
+| CISA entries link to the catalog page, not to one flaw. "Due within 3 days" counts from the date added. | The feed gives no per-flaw page. This is how the mock-ups scored it. |
+| State's reason is the whole opening sentence, only when it says "due to". The advisory date is the UTC date of `Updated`, shown as a date. | 134 of 218 advisories have such a sentence, mostly not Level 1. The others say no reason is quoted. |
+| Advisory levels are remembered by country name. | The feed's `Category` codes repeat (`IS`, `A1`). |
 
 Points the plan left open, as built:
 - **Extent** for a NetBlocks post counts only when its words say so ("nationwide", "multiple regions", "much of"). An IODA country-level drop counts as the whole country.
@@ -30,11 +36,11 @@ Points the plan left open, as built:
 - If IODA has not been read for 48 hours, open drops are forgotten, because the recovery may have been missed.
 
 Added after the design mock-ups:
-- "Likely cause" does not fit every kind of alert, so each event carries `cause_label` beside `kind`: **Likely cause** (outage), **What the flaws are** (CISA), **Reason given** (State travel advisory), **Subject** (bill). Only outages are built. "No explanation found yet" is for outages without a stated cause.
+- "Likely cause" does not fit every kind of alert, so each event carries `cause_label` beside `kind`: **Likely cause** (outage), **What the flaws are** (CISA), **Reason given** (State travel advisory), **Subject** (bill). "No explanation found yet" is for outages without a stated cause.
 - Every IODA drop the filter lets through is logged with the values that let it through and where it landed on the page: `filter-log.json`, carried in the memory between runs, kept 35 days. **Review it two weeks after the schedule is switched on; no limit changes before then.** It only grows while runs happen.
 
 Seen on real data and **not** changed (for the two-week review):
-- Repeated short dips in three Venezuelan states took 6 of 13 signal places on 12-23; each is a separate time span, as the overlap rule says.
+- Repeated short dips in three Venezuelan states took 6 of 13 signal places on 12-23; each is a separate time span, as the overlap rule says. The page now shows one row per country with every span inside it; the data and the log still hold each span.
 - Many active-probing drops sit between 70% and 79% of normal, just under the 80% line.
 - In the mock-up data several of eight signals looked like noise (Hong Kong, Laghouat in Algeria, two Argentine provinces).
 - A NetBlocks post merges with any drop in that country that is still open, however old.
