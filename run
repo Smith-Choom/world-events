@@ -1,0 +1,10 @@
+#!/bin/sh
+# Build the page from live sources and open it:  ./run
+# macOS's own Python 3.9 cannot make the connection GDELT requires (no TLS 1.3),
+# so a newer Python is used when there is one.
+cd "$(dirname "$0")" || exit 1
+for py in python3.14 python3.13 python3.12 python3.11 python3.10 python3; do
+  command -v "$py" >/dev/null 2>&1 && exec "$py" -m world_events --open "$@"
+done
+echo "No Python 3 found." >&2
+exit 1

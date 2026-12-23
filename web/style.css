@@ -1,0 +1,14 @@
+/* All looks live here. The visual design is decided separately and replaces this file. */
+:root { color-scheme: light dark; }
+body { font: 1.25rem/1.55 system-ui, sans-serif; max-width: 46rem; margin: 0 auto; padding: 1rem; overflow-wrap: anywhere; }
+h1, h2, h3 { line-height: 1.25; }
+.events { padding-left: 1.5rem; }
+.events > li { margin-bottom: 2rem; }
+.warning { border: 3px solid; padding: 0.5rem 0.75rem; font-weight: bold; }
+aside { border-left: 4px solid; padding-left: 0.75rem; }
+table { border-collapse: collapse; width: 100%; font-size: 1rem; }
+th, td { border: 1px solid; padding: 0.4rem; text-align: left; vertical-align: top; }
+summary { cursor: pointer; }
+.skip { position: absolute; left: -999rem; }
+.skip:focus { position: static; }
+:focus-visible { outline: 3px solid; outline-offset: 2px; }

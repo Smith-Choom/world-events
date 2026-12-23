@@ -1,0 +1,268 @@
+"""Which reports are the same event, what is only possibly related, and the score."""
+import datetime as dt
+import re
+import statistics
+
+from .places import US_STATES, fold
+from .util import iso, parse_time
+
+SAME_EVENT_HOURS = 12
+LIST_DAYS = 7
+SIGNAL_CAP = 45
+MIN_SCORE = 20
+NEWS_BEFORE = dt.timedelta(hours=6)
+NEWS_AFTER = dt.timedelta(hours=24)
+NEWS_MAX = 3
+# What the page calls an event's "cause" text, by kind. Kinds other than outage come in later stages.
+CAUSE_LABELS = {"outage": "Likely cause", "cisa": "What the flaws are",
+                "advisory": "Reason given", "bill": "Subject"}
+
+
+def _interval(r, now):
+    start = parse_time(r["start"])
+    if r["end"]:
+        return start, parse_time(r["end"])
+    return start, now if r["open"] else start
+
+
+def _close(a, b, now):
+    """Start times within 12 hours, or one starts inside the other."""
+    (s1, e1), (s2, e2) = _interval(a, now), _interval(b, now)
+    return abs(s1 - s2) <= dt.timedelta(hours=SAME_EVENT_HOURS) or s1 <= s2 <= e1 or s2 <= s1 <= e2
+
+
+def _countries(r):
+    return {p["country"] for p in r["places"]}
+
+
+def _regions(r, country):
+    return {fold(p["region"]) for p in r["places"] if p["country"] == country and p["region"]}
+
+
+def _earlier_today(a, b):
+    """A post about "earlier today" reaches back to a drop in the same named region."""
+    for post, drop in ((a, b), (b, a)):
+        if post["lookback"] and drop["source"] == "ioda":
+            gap = parse_time(post["start"]) - parse_time(drop["start"])
+            if dt.timedelta(0) <= gap <= dt.timedelta(hours=post["lookback"]):
+                return any(_regions(post, cc) & _regions(drop, cc) for cc in _countries(post))
+    return False
+
+
+def same_event(a, b, now):
+    shared = _countries(a) & _countries(b)
+    if not shared or not (a["mergeable"] and b["mergeable"]):
+        return False
+    if not (_close(a, b, now) or _earlier_today(a, b)):
+        return False
+    if a["network"] and b["network"] and fold(a["network"]) != fold(b["network"]):
+        return False
+    for cc in shared:
+        ra, rb = _regions(a, cc), _regions(b, cc)
+        if not ra or not rb or ra & rb:
+            return True
+    return False
+
+
+def group_reports(reports, now):
+    """Lists of reports, one list per event."""
+    told = sorted((r for r in reports if r["source"] != "ioda"), key=lambda r: r["start"])
+    signals = sorted((r for r in reports if r["source"] == "ioda"), key=lambda r: r["start"])
+    groups = []
+    for r in told:
+        home = next((g for g in groups if all(same_event(r, m, now) for m in g)), None)
+        if home is None:
+            groups.append([r])
+        else:
+            home.append(r)
+
+    measured = [[] for _ in groups]
+    alone = []
+    for s in signals:
+        fits = [i for i, g in enumerate(groups) if all(same_event(s, m, now) for m in g)]
+        if fits:
+            begun = parse_time(s["start"])
+            best = min(fits, key=lambda i: min(abs(begun - parse_time(m["start"])) for m in groups[i]))
+            measured[best].append(s)
+        else:
+            alone.append(s)
+    out = [g + m for g, m in zip(groups, measured)]
+
+    # Signals nobody has spoken about: one country, overlapping in time. Old
+    # still-open drops are kept apart so they do not make a new one look old.
+    old = now - dt.timedelta(days=LIST_DAYS)
+    clusters = {}
+    for s in alone:
+        key = (s["places"][0]["country"], parse_time(s["start"]) < old)
+        start, end = _interval(s, now)
+        groups_here = clusters.setdefault(key, [])
+        if groups_here and start <= groups_here[-1][0]:
+            groups_here[-1][0] = max(groups_here[-1][0], end)
+            groups_here[-1][1].append(s)
+        else:
+            groups_here.append([end, [s]])
+    for groups_here in clusters.values():
+        out += [members for _, members in groups_here]
+    return out
+
+
+def _signal_title(members):
+    places = []
+    for r in members:
+        name = r["places"][0]["region"]
+        if name and name not in places:
+            places.append(name)
+    country = members[0]["places"][0]
+    country_name = country["name"].split(", ")[-1]
+    deepest = min(members, key=lambda r: r["values"].get("ratio", 1))
+    what = deepest["title"].split(": ", 1)[-1]
+    if any(r["places"][0]["region"] is None for r in members):
+        head = country_name
+    elif len(places) <= 3:
+        head = "%s, %s" % (", ".join(places), country_name)
+    else:
+        head = "%d regions of %s" % (len(places), country_name)
+    return "%s: %s%s" % (head, what, " at the lowest" if len(members) > 1 else "")
+
+
+def score(members, started, is_open, now, confidence):
+    parts = {"base": 20 if confidence == "signal_only" else 40}
+    regions = {(p["country"], p["region"]) for r in members for p in r["places"] if p["region"]}
+    if any(r["extent"] == "nationwide" for r in members):
+        parts["extent"] = 20
+    elif len(regions) > 1 or any(r["extent"] == "regions" for r in members):
+        parts["extent"] = 10
+    ratios = [r["values"]["ratio"] for r in members if "ratio" in r["values"]]
+    if ratios:
+        middle = statistics.median(ratios)
+        if middle <= 0.25:
+            parts["depth"] = 15
+        elif middle <= 0.5:
+            parts["depth"] = 10
+    if confidence == "multiple_sources":
+        parts["agreement"] = 15
+    age = now - started
+    if age <= dt.timedelta(hours=24):
+        parts["fresh"] = 20
+    elif age <= dt.timedelta(hours=72) or is_open:
+        parts["fresh"] = 10
+    total = sum(parts.values())
+    if confidence == "signal_only" and total > SIGNAL_CAP:
+        parts["cap"] = SIGNAL_CAP - total
+        total = SIGNAL_CAP
+    parts["total"] = total
+    return parts
+
+
+def build_event(members, now):
+    origins = {r["origin"] for r in members}
+    confidence = ("signal_only" if origins == {"ioda"} else
+                  "multiple_sources" if len(origins) > 1 else "single_source")
+    order = {"cloudflare": 0, "netblocks": 1, "ioda": 2}
+    members = sorted(members, key=lambda r: (order.get(r["source"], 3), r["start"]))
+    first = min(members, key=lambda r: r["start"])
+    started = parse_time(first["start"])
+    is_open = any(r["open"] for r in members)
+    ends = [r["end"] for r in members if r["end"]]
+    # Cloudflare's title and cause come first, then NetBlocks'.
+    spoken = next((r for r in members if r["source"] == "netblocks"), members[0])
+    cause = next((r["cause"] for r in members if r["cause"]), None)
+    places = []
+    for r in members:
+        for p in r["places"]:
+            if p not in places:
+                places.append(p)
+    return {
+        "id": first["id"],
+        "kind": "outage",
+        "cause_label": CAUSE_LABELS["outage"],
+        "title": _signal_title(members) if confidence == "signal_only" else spoken["title"],
+        "places": places,
+        "started": first["start"],
+        "start_kind": first["time_kind"],
+        "ended": max(ends) if ends and not is_open else None,
+        "open": is_open,
+        "updated": max(r["end"] or r["start"] for r in members),
+        "time_precision": "minute",
+        "cause": cause,
+        "confidence": confidence,
+        "reports": [{k: r[k] for k in ("id", "source", "origin", "link", "start", "end", "time_kind", "title", "values")}
+                    for r in members],
+        "related_news": [],
+        "score": score(members, started, is_open, now, confidence),
+    }
+
+
+def _headline_key(headline):
+    return re.sub(r"\W+", "", headline.casefold())[:45]
+
+
+def _names_region(article, event):
+    """True when the article names one of the alert's regions, or the alert has none."""
+    if any(p["region"] is None for p in event["places"] if p["country"] == article["country"]):
+        return True
+    for p in event["places"]:
+        if p["country"] != article["country"]:
+            continue
+        region = fold(p["region"])
+        state = next((code for name, code in US_STATES.items() if fold(name) == region), None)
+        if article["country"] == "US" and state:
+            if "US" + state in article["places"]:
+                return True
+        elif any(fold(n) == region for n in article["places"]) or \
+                re.search(r"\b%s\b" % re.escape(region), fold(article["headline"])):
+            return True
+    return False
+
+
+def related(event, articles, earlier=()):
+    """At most three: place, time and topic must all fit. Never changes cause or score."""
+    start = parse_time(event["started"])
+    countries = {p["country"] for p in event["places"]}
+    fits = [a for a in articles
+            if a["country"] in countries
+            and start - NEWS_BEFORE <= parse_time(a["seen"]) <= start + NEWS_AFTER
+            and _names_region(a, event)]
+    fits.sort(key=lambda a: abs(parse_time(a["seen"]) - start))
+    chosen, keys = [], set()
+    for a in list(earlier) + fits:
+        key = _headline_key(a["headline"])
+        if key not in keys and len(chosen) < NEWS_MAX:
+            keys.add(key)
+            chosen.append({k: a[k] for k in ("headline", "outlet", "link", "seen")})
+    return chosen
+
+
+def build(reports, articles, earlier_news, now):
+    """(explained, signals, long_running) lists of events, best first.
+
+    earlier_news maps report id to articles matched on an earlier run.
+    """
+    events = []
+    for members in group_reports(reports, now):
+        e = build_event(members, now)
+        old = now - parse_time(e["started"]) > dt.timedelta(days=LIST_DAYS)
+        if (old and not e["open"]) or e["score"]["total"] < MIN_SCORE:
+            continue
+        if e["places"]:
+            seen = [a for r in e["reports"] for a in earlier_news.get(r["id"], [])]
+            e["related_news"] = related(e, articles, seen)
+        e["long_running"] = old
+        events.append(e)
+    events.sort(key=lambda e: e["id"])
+    events.sort(key=lambda e: (e["score"]["total"], e["started"]), reverse=True)
+    explained = [e for e in events if not e["long_running"] and e["confidence"] != "signal_only"]
+    signals = [e for e in events if not e["long_running"] and e["confidence"] == "signal_only"]
+    return explained, signals, [e for e in events if e["long_running"]]
+
+
+def check_causes(events):
+    """A cause without words, name and link must never reach the page."""
+    for e in events:
+        c = e["cause"]
+        if c is not None and not (c.get("quote") and c.get("said_by") and c.get("link", "").startswith("https://")):
+            raise ValueError("cause without quote, name and link in %s" % e["id"])
+
+
+def stamp(now):
+    return iso(now)

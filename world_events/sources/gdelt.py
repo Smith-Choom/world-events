@@ -1,0 +1,151 @@
+"""GDELT's raw 15-minute GKG files. Headlines and links only, used for "possibly related".
+
+Only articles that are about power, internet, telecom or cyber by both GDELT's
+topic tag and their headline are remembered.
+"""
+import collections
+import datetime as dt
+import html
+import io
+import re
+import zipfile
+
+from . import SourceError
+from ..net import FetchError
+from ..places import FIPS
+from ..util import UTC, clean, iso, parse_time, safe_url
+
+NAME, LABEL, KIND, STALE_HOURS = "gdelt", "GDELT", "news", 3
+HOME = "https://www.gdeltproject.org/"
+BASE = "https://data.gdeltproject.org/gdeltv2/"
+FILES_PER_RUN = 8      # two hours of catching up at most
+FIRST_RUN_FILES = 4
+KEEP_HOURS = 72
+MAX_ARTICLES = 4000
+MAX_PLACES = 60        # per article, most mentioned first
+MAX_FILE = 25 * 1024 * 1024
+MAX_UNZIPPED = 120 * 1024 * 1024
+
+_THEME = re.compile(r"POWER_OUTAGE|WITHOUT_POWER|POWER_BLACKOUT|INTERNET|TELECOM|CYBER_ATTACK|BLACKOUT")
+_HEADLINE = re.compile(r"\b(internet|outages?|blackouts?|offline|power (?:cuts?|outages?|failures?|grid)|"
+                       r"without (?:power|electricity)|los[et] power|electricity|connectivity|telecoms?|"
+                       r"cyber[- ]?attacks?|hack\w*|knocks? out|knocked out)\b", re.I)
+
+
+def enabled(env):
+    return True
+
+
+def article(row):
+    """One GKG line to a remembered article, or None."""
+    if len(row) < 27 or row[2] != "1" or not _THEME.search(row[8]):
+        return None
+    found = re.search("<PAGE_TITLE>(.*?)</PAGE_TITLE>", row[26])
+    title = clean(html.unescape(found.group(1)), 200) if found else ""
+    url = safe_url(row[4], allow_http=True)
+    if not url or not _HEADLINE.search(title):
+        return None
+    counts, where = collections.Counter(), collections.defaultdict(collections.Counter)
+    for item in (row[10] or row[9]).split(";"):
+        f = item.split("#")
+        if len(f) < 5 or f[2] not in FIPS:
+            continue
+        cc = FIPS[f[2]]
+        counts[cc] += 1
+        parts = [p.strip() for p in f[1].split(",")]
+        if f[0] != "1":
+            where[cc].update(clean(p, 60) for p in parts[:-1] if p)
+            # For US states GDELT's code is "US" plus the postal letters.
+            if cc == "US" and len(f[3]) == 4:
+                where[cc][f[3]] += 1
+    ranked = counts.most_common(2)
+    if not ranked or (len(ranked) > 1 and ranked[0][1] == ranked[1][1]):
+        return None
+    try:
+        seen = dt.datetime.strptime(row[1], "%Y%m%d%H%M%S").replace(tzinfo=UTC)
+    except ValueError:
+        return None
+    top = ranked[0][0]
+    return {"seen": iso(seen), "link": url, "outlet": clean(row[3], 60), "headline": title,
+            "country": top, "places": [p for p, _ in where[top].most_common(MAX_PLACES)]}
+
+
+def read_file(body):
+    try:
+        with zipfile.ZipFile(io.BytesIO(body)) as z:
+            info = z.infolist()[0]
+            if info.file_size > MAX_UNZIPPED:
+                raise SourceError("file too large")
+            with z.open(info) as member:
+                text = io.TextIOWrapper(member, encoding="utf-8", errors="replace", newline="\n")
+                lines, found = 0, []
+                for line in text:
+                    lines += 1
+                    row = line.rstrip("\n").split("\t")
+                    a = article(row)
+                    if a:
+                        found.append(a)
+    except (zipfile.BadZipFile, IndexError, OSError, EOFError, ValueError, NotImplementedError, RuntimeError):
+        raise SourceError("file is not a readable zip")
+    except Exception as exc:  # zlib.error and friends
+        if isinstance(exc, SourceError):
+            raise
+        raise SourceError("file is damaged")
+    if not lines:
+        raise SourceError("file is empty")
+    return found
+
+
+def collect(ctx, previous):
+    listing = ctx.fetch(BASE + "lastupdate.txt")[1].decode("ascii", "replace")
+    found = re.search(r"/(\d{14})\.gkg\.csv\.zip", listing)
+    if not found:
+        raise SourceError("file list has no GKG entry")
+    try:
+        latest = dt.datetime.strptime(found.group(1), "%Y%m%d%H%M%S").replace(tzinfo=UTC)
+    except ValueError:
+        raise SourceError("file list has a bad time")
+    if ctx.now - latest > dt.timedelta(hours=6):
+        raise SourceError("newest file is over 6 hours old")
+
+    done = parse_time(previous.get("through"))
+    limit = ctx.gdelt_files or (FILES_PER_RUN if done else FIRST_RUN_FILES)
+    wanted = [latest - dt.timedelta(minutes=15 * i) for i in range(limit)]
+    wanted = sorted(t for t in wanted if done is None or t > done or ctx.gdelt_files)
+
+    fresh, read, failed, through = [], 0, None, done
+    for t in wanted:
+        try:
+            fresh += read_file(ctx.fetch(BASE + t.strftime("%Y%m%d%H%M%S") + ".gkg.csv.zip", max_bytes=MAX_FILE)[1])
+            read += 1
+            through = max(through or t, t)
+        except (FetchError, SourceError) as exc:
+            failed = exc
+    if wanted and not read:
+        raise SourceError(str(failed))
+
+    by_link = {a["link"]: a for a in previous.get("records", [])}
+    for a in fresh:
+        by_link.setdefault(a["link"], a)
+    cutoff = iso(ctx.now - dt.timedelta(hours=KEEP_HOURS))
+    records = sorted((a for a in by_link.values() if a["seen"] >= cutoff), key=lambda a: a["seen"])[-MAX_ARTICLES:]
+    return {"records": records, "through": iso(through) if through else None, "newest": iso(latest)}
+
+
+def clean_article(a):
+    try:
+        link = safe_url(a["link"], allow_http=True)
+        if not link or parse_time(a["seen"]) is None:
+            return None
+        return {"seen": iso(parse_time(a["seen"])), "link": link, "outlet": clean(a["outlet"], 60),
+                "headline": clean(a["headline"], 200), "country": clean(a["country"], 2),
+                "places": [clean(p, 60) for p in a["places"]][:MAX_PLACES]}
+    except (KeyError, TypeError, AttributeError):
+        return None
+
+
+def clean_data(data):
+    rows = data.get("records") if isinstance(data, dict) else None
+    records = [c for c in map(clean_article, rows) if c] if isinstance(rows, list) else []
+    through = parse_time(data.get("through")) if isinstance(data, dict) else None
+    return {"records": records, "through": iso(through) if through else None}

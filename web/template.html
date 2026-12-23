@@ -1,0 +1,100 @@
+<!--block page-->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Events</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body data-built="$built_iso" data-stale-hours="$stale_hours">
+<a class="skip" href="#main">Skip to the events</a>
+<header>
+<h1>World Events</h1>
+<p>Page built <time datetime="$built_iso">$built</time>. If that is more than $stale_hours hours ago, this page is out of date.</p>
+<p id="old-page" class="warning" role="alert" hidden>⚠ Warning: this page is old. It was built more than $stale_hours hours ago and may be missing events.</p>
+$notices
+</header>
+<main id="main">
+<section aria-labelledby="h-reported">
+<h2 id="h-reported">Reported events</h2>
+<p>Someone has reported these. Highest score first.</p>
+$reported
+</section>
+<section aria-labelledby="h-signals">
+<h2 id="h-signals">Unexplained signals</h2>
+<p>A measurement dropped. Nobody we read has said why, or that anything happened.</p>
+$signals
+</section>
+$long_running
+<section aria-labelledby="h-sources">
+<h2 id="h-sources">Sources</h2>
+<table>
+<caption>When each source was last read</caption>
+<thead><tr><th scope="col">Source</th><th scope="col">State</th><th scope="col">Last successful check</th><th scope="col">Newest record</th></tr></thead>
+<tbody>
+$sources
+</tbody>
+</table>
+</section>
+</main>
+<footer>
+<p>Headlines, short quotes and links belong to their publishers. Outage reports: <a href="https://netblocks.org/" rel="noopener noreferrer">NetBlocks</a>. Outage signals: <a href="https://ioda.inetintel.cc.gatech.edu/" rel="noopener noreferrer">IODA, Georgia Tech</a>. News matching: <a href="https://www.gdeltproject.org/" rel="noopener noreferrer">the GDELT Project</a>.$credit_cloudflare</p>
+<p>The same information as data: <a href="data.json">data.json</a>.</p>
+</footer>
+</body>
+</html>
+<!--block event-->
+<li>
+<article>
+<h3>$title</h3>
+<p class="when">$when</p>
+<p>Where: $where</p>
+$cause
+<p>How sure: $confidence</p>
+<p>Seen by:</p>
+<ul>
+$reports
+</ul>
+$news
+<details>
+<summary>Why is this here? Score $total</summary>
+<p>$why</p>
+</details>
+</article>
+</li>
+<!--block list-->
+<ol class="events">
+$items
+</ol>
+<!--block empty-->
+<p>$text</p>
+<!--block long_running-->
+<section aria-labelledby="h-long">
+<h2 id="h-long">Still going for more than a week</h2>
+$body
+</section>
+<!--block cause_netblocks-->
+<p class="cause">$label: $who says: <q>$quote</q> (<a href="$link" rel="noopener noreferrer">the post</a>)</p>
+<!--block cause_cloudflare-->
+<p class="cause">$label: $who lists it as: <q>$quote</q> (<a href="$link" rel="noopener noreferrer">the evidence it cites</a>)</p>
+<!--block cause_none-->
+<p class="cause">No explanation found yet.</p>
+<!--block report-->
+<li><a href="$link" rel="noopener noreferrer">$label</a>: $text</li>
+<!--block news-->
+<aside aria-label="Possibly related news">
+<p><strong>Possibly related.</strong> Matched by place, time and topic only. We have not confirmed a connection.</p>
+<ul>
+$items
+</ul>
+</aside>
+<!--block news_item-->
+<li><a href="$link" rel="noopener noreferrer">$headline</a> ($outlet, seen $seen)</li>
+<!--block notice-->
+<p class="warning">⚠ $text</p>
+<!--block source-->
+<tr><th scope="row"><a href="$home" rel="noopener noreferrer">$label</a></th><td>$status</td><td>$checked</td><td>$newest</td></tr>
