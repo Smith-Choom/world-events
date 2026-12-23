@@ -2,9 +2,10 @@
 import unittest
 
 from helpers import Internet, fixture, read, run
-from test_policy import Folder
+from test_policy import ENV, Folder
 
 from world_events import match
+from world_events.sources import congress
 
 NOW = match.parse_time("2026-12-23T17:00:00Z")
 LEFT_OUT = ["DoW Awards Tucson Unified School District $41 million grant for Davis-Monthan AFB school",
@@ -35,6 +36,40 @@ class CommunityNews(Folder):
         self.assertIn("%d community item" % len(left), section)
         for item in left:
             self.assertGreater(page.index(item["link"]), page.index('<div class="community">'))
+
+class Vetoes(Folder):
+    def bill(self, day, text, internet, now):
+        internet.congress = fixture("congress.json")
+        for b in internet.congress["bills"]:
+            if b["number"] == "1744":
+                b["latestAction"] = {"actionDate": day, "text": text}
+        data = run(self.folder, internet, now, env=ENV)
+        return [e for e in data["events"] if e["kind"] == "congress"]
+
+    def test_the_real_wordings(self):
+        for kind, text, expected in (
+                ("S", "Vetoed by President.", "vetoed"),
+                ("S", "Veto message received in Senate. Ordered held at the desk.", "vetoed"),
+                ("HR", "Veto message received in Senate. Ordered held at the desk.", "vetoed"),
+                ("SJRES", "Failed of passage in Senate over veto by Yea-Nay Vote. 53 - 45.", "override_failed"),
+                ("HJRES", "Failed of passage in House over veto On passage, the objections ...", "override_failed"),
+                ("HR", "Passed Senate over veto by Yea-Nay Vote. 81 - 13.", "override_passed"),
+                ("HR", "Became Public Law No: 116-283.", "law")):
+            self.assertEqual(congress.status(kind, text), expected, text)
+
+    def test_one_alert_that_changes_status(self):
+        internet = Internet()
+        (first,) = self.bill("2026-12-19", "Vetoed by President.", internet, "2026-12-20T17:00:00Z")
+        self.assertEqual(first["title"], "PORCUPINE Act (S. 1744) vetoed by the President")
+        self.assertEqual(first["score"]["base"], 30)
+        self.assertIn("Vetoed by President.", first["facts"][0])
+        (noted,) = self.bill("2026-12-20", "The Chair directed the Clerk to notify the Senate.", internet,
+                             "2026-12-21T17:00:00Z")
+        self.assertEqual(noted["title"], first["title"])
+        (later,) = self.bill("2026-12-22", "Failed of passage in Senate over veto by Yea-Nay Vote. 53 - 45.",
+                             internet, "2026-12-22T17:00:00Z")
+        self.assertEqual(later["id"], first["id"])
+        self.assertIn("failed to pass the Senate over the veto", later["title"])
 
 
 if __name__ == "__main__":

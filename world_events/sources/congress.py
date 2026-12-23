@@ -1,4 +1,4 @@
-"""Congress.gov: national security bills that passed a chamber, went to the President or became law."""
+"""Congress.gov: national security bills that passed a chamber, went to the President, became law or were vetoed."""
 import datetime as dt
 import re
 
@@ -13,7 +13,8 @@ HOME = "https://www.congress.gov/"
 API = "https://api.congress.gov/v3/bill/%d"
 SUBJECTS = ("International Affairs", "Armed Forces and National Security")
 TYPES = {"HR": "H.R.", "S": "S.", "HJRES": "H.J.Res.", "SJRES": "S.J.Res."}
-POINTS = {"law": 30, "sent": 30, "passed": 15}
+VETOES = ("vetoed", "override_passed", "override_failed")
+POINTS = dict({"law": 30, "sent": 30, "passed": 15}, **{v: 30 for v in VETOES})
 PAGE, MAX_PAGES, MAX_LOOKUPS = 250, 12, 100
 _PASSAGE = re.compile(r"^(passed|on passage passed|passed/agreed|motion to reconsider laid on the table|"
                       r"message on (senate|house) action|on motion to suspend the rules and .*agreed to|"
@@ -25,12 +26,22 @@ def enabled(env):
 
 
 def status(kind, text):
-    """law, sent, passed or None, read from the latest action's words."""
+    """law, sent, passed, one of VETOES or None, read from the latest action's words.
+
+    The veto wordings are those of real bills: "Vetoed by President.", "Failed of passage in Senate over veto
+    by Yea-Nay Vote. ...", "Passed House over veto: ...".
+    """
     if re.match(r"became (public|private) law", text, re.I):
         return "law"
     if re.match(r"(presented to|signed by) (the )?president", text, re.I):
         return "sent"
-    if re.search(r"\b(failed|not agreed|vetoed)\b", text, re.I):
+    if re.match(r"failed of passage in (senate|house) over veto", text, re.I):
+        return "override_failed"
+    if re.match(r"passed (senate|house) over veto", text, re.I):
+        return "override_passed"
+    if re.search(r"\bveto(ed)?\b", text, re.I):
+        return "vetoed"
+    if re.search(r"\b(failed|not agreed)\b", text, re.I):
         return None
     other = r"\bSenate\b" if kind.startswith("H") else r"\b(House|Union Calendar)\b"
     return "passed" if _PASSAGE.match(text) or re.search(other, text) else None
@@ -83,6 +94,11 @@ def collect(ctx, previous):
         problems.append("more updated bills than one run reads")
     if newest is None:
         raise SourceError("unexpected shape")
+    # A procedural note after a veto does not mention it, and must neither drop the bill nor read as passage.
+    for r in previous.get("records", []):
+        key = (r["kind"], r["number"])
+        if r["status"] in VETOES and r["day"] >= since and (key not in bills or bills[key]["status"] == "passed"):
+            bills[key] = {k: r[k] for k in ("kind", "number", "title", "day", "action", "status")}
 
     known = dict(previous.get("subjects", {}))
     subjects, records, lookups, missed = {}, [], 0, 0
@@ -140,10 +156,13 @@ def events(data, now):
     out = []
     for r in data["records"]:
         code = "%s %s" % (TYPES[r["kind"]], r["number"])
-        did = {"law": "became law", "sent": "sent to the President",
-               "passed": "passed the %s" % ("House" if r["kind"].startswith("H") else "Senate")}[r["status"]]
+        chamber = "House" if r["kind"].startswith("H") else "Senate"
+        over = "House" if " House " in r["action"] else "Senate"  # the chamber that voted on the veto
+        did = {"law": "became law", "sent": "sent to the President", "passed": "passed the %s" % chamber,
+               "vetoed": "vetoed by the President", "override_passed": "passed the %s over the veto" % over,
+               "override_failed": "failed to pass the %s over the veto" % over}[r["status"]]
         out.append(policy.event(
-            "congress", "congress:%s:%s" % (r["id"], r["day"]), NAME, "%s (%s) %s" % (r["title"], code, did),
+            "congress", "congress:%s" % r["id"], NAME, "%s (%s) %s" % (r["title"], code, did),
             r["day"], r["day"], POINTS[r["status"]], r["link"], "%s on Congress.gov" % code,
             causes=[policy.cause(r["area"], "Congress.gov", r["link"])],
             facts=["Latest action on %s, in Congress.gov's words: “%s”" % (when(r["day"], "date"), r["action"])]))
