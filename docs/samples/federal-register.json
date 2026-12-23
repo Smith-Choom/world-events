@@ -1,0 +1,18 @@
+{
+ "request": "https://www.federalregister.gov/api/v1/documents.json?conditions[type][]=PRESDOCU&order=newest&per_page=40&fields[]=title&fields[]=...",
+ "fetched": "2026-12-23",
+ "note": "",
+ "record": [
+  {
+   "title": "Protecting Americans From Foreign Extremism",
+   "document_number": "2026-25588",
+   "publication_date": "2026-12-15",
+   "signing_date": "2026-12-09",
+   "subtype": "Executive Order",
+   "executive_order_number": "14442",
+   "html_url": "https://www.federalregister.gov/documents/2026/12/15/2026-25588/protecting-americans-from-foreign-extremism",
+   "topics": [],
+   "abstract": null
+  }
+ ]
+}

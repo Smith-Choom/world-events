@@ -1,0 +1,26 @@
+{
+ "request": "https://data.gdeltproject.org/gdeltv2/20261221183000.gkg.csv.zip",
+ "fetched": "2026-12-23",
+ "note": "Three of the 27 columns are cut short; the rest are left out.",
+ "record": {
+  "DATE": "20261221183000",
+  "SourceCommonName": "theguardian.com",
+  "DocumentIdentifier": "https://www.theguardian.com/us-news/2026/dec/21/seattle-snow-rain-storm-power-outages",
+  "V1Themes_first": [
+   "NATURAL_DISASTER",
+   "NATURAL_DISASTER_HEAVY_RAIN",
+   "CRISISLEX_O01_WEATHER",
+   "CRISISLEX_T01_CAUTION_ADVICE",
+   "USPEC_UNCERTAINTY1",
+   "SOC_POINTSOFINTEREST",
+   "SOC_POINTSOFINTEREST_AIRPORT",
+   "WB_135_TRANSPORT"
+  ],
+  "V1Locations_first": [
+   "2#Tennessee, United States#US#USTN#35.7449#-86.7489#TN",
+   "2#New York, United States#US#USNY#42.1497#-74.9384#NY",
+   "2#Alaska, United States#US#USAK#61.385#-152.268#AK"
+  ],
+  "PAGE_TITLE": "Hundreds of thousands lose power in Pacific north-west amid heavy rain and snow"
+ }
+}

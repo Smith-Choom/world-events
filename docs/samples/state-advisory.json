@@ -1,0 +1,15 @@
+{
+ "request": "https://cadataapi.state.gov/api/TravelAdvisories",
+ "fetched": "2026-12-23",
+ "note": "Summary is long HTML and is cut here.",
+ "record": {
+  "Title": "United Arab Emirates - Level 3: Reconsider Travel",
+  "Link": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.are.html",
+  "Category": [
+   "AE"
+  ],
+  "Published": "2026-12-20T19:00:00-05:00",
+  "Updated": "2026-12-20T19:00:00-05:00",
+  "Summary_first_words": "Reconsider travel to the United Arab Emirates due to terrorism and armed conflict."
+ }
+}

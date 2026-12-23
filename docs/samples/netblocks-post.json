@@ -1,0 +1,14 @@
+{
+ "request": "https://mastodon.social/api/v1/accounts/109301561821223073/statuses?limit=40&exclude_reblogs=true",
+ "fetched": "2026-12-23",
+ "note": "HTML removed from content.",
+ "record": {
+  "id": "117825216803643062",
+  "created_at": "2026-12-21T16:22:09.450Z",
+  "url": "https://mastodon.social/@netblocks/117825216803643062",
+  "content": "⚠️ Confirmed: Metrics show a decline in internet connectivity across western Washington state including Seattle, amid widespread power outages as a winter storm brings strong winds, leaving hundreds of thousands of subscribers cut off just days before Christmas 📉 #wawx",
+  "tags": [
+   "wawx"
+  ]
+ }
+}

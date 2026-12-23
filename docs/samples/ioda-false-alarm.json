@@ -1,0 +1,23 @@
+{
+ "request": "same endpoint, entityType=country",
+ "fetched": "2026-12-23",
+ "note": "Marked critical although 300 of 307 routes were present. About 60 countries flipped in the same minute.",
+ "record": [
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "AD",
+    "name": "Andorra",
+    "type": "country",
+    "subnames": [],
+    "attrs": {}
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "condition": "< 0.99",
+   "value": 300,
+   "historyValue": 307,
+   "method": "median"
+  }
+ ]
+}

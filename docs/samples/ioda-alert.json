@@ -1,0 +1,23 @@
+{
+ "request": "https://api.ioda.inetintel.cc.gatech.edu/v2/outages/alerts?from=<unix>&until=<unix>&entityType=region&limit=5000",
+ "fetched": "2026-12-23",
+ "note": "Region records do not name the country; look it up with /v2/entities/query?entityType=region.",
+ "record": [
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "2951",
+    "name": "Plateau",
+    "type": "region",
+    "subnames": [],
+    "attrs": {}
+   },
+   "time": 1797870900,
+   "level": "critical",
+   "condition": "< 0.99",
+   "value": 28,
+   "historyValue": 176,
+   "method": "median"
+  }
+ ]
+}

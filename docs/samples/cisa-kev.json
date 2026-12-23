@@ -1,0 +1,14 @@
+{
+ "request": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+ "fetched": "2026-12-23",
+ "note": "",
+ "record": {
+  "cveID": "CVE-2026-145459",
+  "vendorProject": "Apple",
+  "product": "iOS and iPadOS",
+  "vulnerabilityName": "Apple iOS and iPadOS SQL Injection Vulnerability",
+  "dateAdded": "2026-12-22",
+  "dueDate": "2026-12-25",
+  "knownRansomwareCampaignUse": "Unknown"
+ }
+}

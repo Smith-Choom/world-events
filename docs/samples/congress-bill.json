@@ -1,0 +1,19 @@
+{
+ "request": "https://api.congress.gov/v3/bill/119/s/1744?format=json",
+ "fetched": "2026-12-23",
+ "note": "Tested with the public DEMO_KEY.",
+ "record": {
+  "congress": 119,
+  "type": "S",
+  "number": "1744",
+  "title": "PORCUPINE Act",
+  "latestAction": {
+   "actionDate": "2026-12-18",
+   "text": "Presented to President."
+  },
+  "policyArea": {
+   "name": "International Affairs"
+  },
+  "updateDate": "2026-12-23T14:50:26Z"
+ }
+}
