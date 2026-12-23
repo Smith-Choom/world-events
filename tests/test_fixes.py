@@ -137,5 +137,22 @@ class OddMarkup(unittest.TestCase):
         self.assertEqual(bills._sentence("<p><b>An Act</b></p><p>This bill asks for a yearly report. More.</p>"),
                          "This bill asks for a yearly report.")
 
+
+class HalfCharacters(Folder):
+    def test_the_page_is_still_written(self):
+        internet = Internet()
+        reading = alert("region", "2951", "2026-12-23T04:00:00Z", 28, 176)
+        internet.ioda.append(dict(reading, datasource="bgp\ud800"))
+        found = json.loads(internet.said["ukgov"])
+        found["results"].append(dict(found["results"][0], public_timestamp="2026-12-14T10:00:00Z\ud800"))
+        internet.said["ukgov"] = body(found)
+        run(self.folder, internet)
+        for name in ("index.html", "data.json", "state.json"):
+            self.assertTrue(read(self.folder, name))
+        self.assertIsNotNone(memory.parse(read(self.folder, "state.json").encode()))
+        saved = memory.empty()
+        saved.update(saved_at=NOW, news={"a": "\ud800"})
+        pipeline._write(os.path.join(self.folder, "x"), pipeline._pack(saved))
+
 if __name__ == "__main__":
     unittest.main()

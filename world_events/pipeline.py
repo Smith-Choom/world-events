@@ -290,14 +290,14 @@ def _pack(saved):
     while True:
         text = json.dumps(saved, ensure_ascii=False, separators=(",", ":"))
         news = saved["sources"].get("gdelt", {}).get("data", {}).get("records")
-        if len(text.encode("utf-8")) <= memory.MAX_STATE // 2 or not news:
+        if len(text.encode("utf-8", "replace")) <= memory.MAX_STATE // 2 or not news:
             return text
         del news[:len(news) // 2 + 1]  # oldest first
 
 
 def _write(path, text):
     temporary = path + ".new"
-    with open(temporary, "w", encoding="utf-8") as f:
+    with open(temporary, "w", encoding="utf-8", errors="replace") as f:
         f.write(text)
     os.replace(temporary, path)
 
