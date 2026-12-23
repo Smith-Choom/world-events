@@ -21,7 +21,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # Ten sources with 60 seconds each could fill ten minutes on their own.
+    timeout-minutes: 20
     outputs:
       health: ${{ steps.build.outputs.health }}
     steps:

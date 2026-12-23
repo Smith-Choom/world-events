@@ -2,19 +2,56 @@
 import datetime as dt
 import json
 import os
+import threading
+import time
 
 from . import filterlog, match, render, state as memory
-from .net import FetchError, fetch as net_fetch
-from .sources import ALL, SourceError
+from .net import TIMEOUT, FetchError, fetch as net_fetch
+from .sources import ALL, SourceError, common
 from .util import UTC, iso, parse_time
 
 PAGE_STALE_HOURS = 2
 RESET_NOTICE_DAYS = 7
+SOURCE_SECONDS = 60  # all requests of one source together
 
 
 class Context:
     def __init__(self, fetch, now, env, gdelt_files=None):
         self.fetch, self.now, self.env, self.gdelt_files = fetch, now, env, gdelt_files
+
+
+def _within(fetch, seconds):
+    """fetch that never takes a source past its time budget, whatever the server does.
+
+    Each request runs on its own thread, so a lookup or a trickling answer that
+    ignores the socket timeout is left behind. The thread dies with the run.
+    """
+    end = time.monotonic() + seconds
+
+    def limited(url, **kw):
+        left = end - time.monotonic()
+        if left <= 0:
+            raise FetchError("time budget of %d seconds used up" % seconds, timed_out=True)
+        kw.update(timeout=min(kw.get("timeout", TIMEOUT), left), deadline=end)
+        got = []
+
+        def ask():
+            try:
+                got.append((True, fetch(url, **kw)))
+            except BaseException as exc:  # handed to the caller below
+                got.append((False, exc))
+
+        worker = threading.Thread(target=ask, daemon=True)
+        worker.start()
+        worker.join(left + 0.5)
+        if not got:
+            raise FetchError("no answer within the time budget of %d seconds" % seconds, timed_out=True)
+        ok, value = got[0]
+        if ok:
+            return value
+        raise value
+
+    return limited
 
 
 def gather(ctx, saved, log):
@@ -26,7 +63,9 @@ def gather(ctx, saved, log):
         slot = saved["sources"].setdefault(module.NAME, {
             "data": {}, "last_success": None, "failing_since": None, "newest": None, "error": None})
         try:
-            data = module.collect(ctx, slot["data"])
+            limited = Context(_within(ctx.fetch, SOURCE_SECONDS), ctx.now, ctx.env, ctx.gdelt_files)
+            data = module.collect(limited, slot["data"])
+            count = len(data["records"])
         except (FetchError, SourceError) as exc:
             error = str(exc)
         except Exception as exc:  # a changed format must not break the run
@@ -35,7 +74,7 @@ def gather(ctx, saved, log):
             problem, newest = data.pop("problem", None), data.pop("newest", None) or slot["newest"]
             if problem is None:
                 slot.update(data=data, last_success=iso(ctx.now), failing_since=None, newest=newest, error=None)
-                log("%s: ok, %d records" % (module.NAME, len(data["records"])))
+                log("%s: ok, %d records" % (module.NAME, count))
                 continue
             slot.update(data=data, newest=newest)
             error = problem
@@ -57,31 +96,72 @@ def source_status(ctx, saved):
         row["date_only"] = getattr(module, "DATE_ONLY", False)
         row["note"] = ""
         if row["enabled"] and slot and slot["last_success"] and hasattr(module, "note"):
-            row["note"] = module.note(slot["data"], ctx.now)
+            try:
+                row["note"] = module.note(slot["data"], ctx.now)
+            except Exception:  # a note is never worth the page
+                row["note"] = ""
         rows.append(row)
     return rows
 
 
-def assemble(ctx, saved):
+def _match(reports, articles, news, now, saved, log):
+    """match.build over every source; if one source's records break it, the others are still shown."""
+    try:
+        return match.build(reports, articles, news, now)
+    except Exception as exc:
+        log("matching: FAILED (%s), trying one source at a time" % type(exc).__name__)
+    good = []
+    for name in sorted({str(r.get("source")) for r in reports}):
+        mine = [r for r in reports if str(r.get("source")) == name]
+        try:
+            match.build(good + mine, [], {}, now)
+            good += mine
+        except Exception as exc:
+            if name in saved["sources"]:
+                saved["sources"][name]["error"] = "records could not be shown (%s)" % type(exc).__name__
+    try:
+        return match.build(good, articles, news, now)
+    except Exception:  # then it is the news headlines
+        return match.build(good, [], {}, now)
+
+
+def _showable(events, log):
+    """An event that cannot be written out, or has a cause without its source, is left off the page."""
+    out = []
+    for event in events:
+        try:
+            match.check_causes([event])
+            render.check(event)
+        except Exception as exc:
+            log("page: one %s entry left out (%s)" % (event.get("kind"), type(exc).__name__))
+            continue
+        out.append(event)
+    return out
+
+
+def assemble(ctx, saved, log=print):
     reports, articles, bursts, documents, news = [], [], [], [], []
     for module in ALL:
         slot = saved["sources"].get(module.NAME)
         if not slot:
             continue
-        records = slot["data"].get("records", [])
-        if module.KIND == "policy":
-            if slot["data"]:
-                try:
-                    documents += module.events(slot["data"], ctx.now)
-                except Exception as exc:  # one source's bad record must not stop the page
-                    slot["error"] = "records could not be shown (%s)" % type(exc).__name__
-        else:
-            {"outage": reports, "news": articles, "military": news}[module.KIND].extend(records)
-        bursts += slot["data"].get("bursts", [])
-    explained, signals, long_running = match.build(reports, articles, saved["news"], ctx.now)
-    explained = match.best_first(explained + match.document_events(documents, ctx.now))
+        try:
+            records = list(slot["data"].get("records", []))
+            if module.KIND == "outage":
+                records = [c for c in map(common.clean_report, records) if c]
+            noisy = [b for b in slot["data"].get("bursts", []) if parse_time(b["time"]) and b["countries"] > 0]
+            if module.KIND == "policy":
+                if slot["data"]:
+                    documents += match.document_events(module.events(slot["data"], ctx.now), ctx.now)
+            else:
+                {"outage": reports, "news": articles, "military": news}[module.KIND].extend(records)
+            bursts += noisy
+        except Exception as exc:  # one source's bad record must not stop the page
+            slot["error"] = "records could not be shown (%s)" % type(exc).__name__
+    explained, signals, long_running = _match(reports, articles, saved["news"], ctx.now, saved, log)
+    explained = _showable(match.best_first(explained + documents), log)
+    signals, long_running = _showable(signals, log), _showable(long_running, log)
     events = explained + signals + long_running
-    match.check_causes(events)
     saved["news"] = {r["id"]: e["related_news"] for e in events if e["related_news"] for r in e["reports"]}
 
     sources = source_status(ctx, saved)
@@ -124,11 +204,14 @@ def run(out_dir, state_path, state_url=None, env=None, now=None, fetch=net_fetch
     ctx = Context(fetch, now, env if env is not None else {}, gdelt_files)
     saved = memory.load(state_path, state_url, fetch, now, log)
     gather(ctx, saved, log)
-    data = assemble(ctx, saved)
+    data = assemble(ctx, saved, log)
     ioda_slot = saved["sources"].get("ioda")
     if ioda_slot and not ioda_slot["error"]:  # old data must not look like a longer drop
-        saved["filter_log"] = filterlog.update(saved["filter_log"], ioda_slot["data"].get("records", []),
-                                               data, now, render.SIGNALS_SHOWN)
+        try:
+            saved["filter_log"] = filterlog.update(dict(saved["filter_log"]), ioda_slot["data"].get("records", []),
+                                                   data, now, render.SIGNALS_SHOWN)
+        except Exception as exc:  # a record for later review is never worth the page
+            log("filter log: not updated (%s)" % type(exc).__name__)
     saved["saved_at"] = iso(now)
     state_text = _pack(saved)
 

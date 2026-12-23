@@ -25,6 +25,8 @@ MAX_ARTICLES = 4000
 MAX_PLACES = 60        # per article, most mentioned first
 MAX_FILE = 25 * 1024 * 1024
 MAX_UNZIPPED = 120 * 1024 * 1024
+MAX_EXTRAS = 50000     # the longest real one seen was 18,111 characters
+OLD_HOURS = 2          # a new file is due every 15 minutes
 
 _THEME = re.compile(r"POWER_OUTAGE|WITHOUT_POWER|POWER_BLACKOUT|INTERNET|TELECOM|CYBER_ATTACK|BLACKOUT")
 _HEADLINE = re.compile(r"\b(internet|outages?|blackouts?|offline|power (?:cuts?|outages?|failures?|grid)|"
@@ -36,12 +38,19 @@ def enabled(env):
     return True
 
 
+def _page_title(extras):
+    """Found by plain search: a pattern takes minutes over a field full of unclosed tags."""
+    extras = extras[:MAX_EXTRAS]
+    start = extras.find("<PAGE_TITLE>")
+    end = extras.find("</PAGE_TITLE>", start + 12) if start >= 0 else -1
+    return extras[start + 12:end] if end >= 0 else ""
+
+
 def article(row):
     """One GKG line to a remembered article, or None."""
     if len(row) < 27 or row[2] != "1" or not _THEME.search(row[8]):
         return None
-    found = re.search("<PAGE_TITLE>(.*?)</PAGE_TITLE>", row[26])
-    title = clean(html.unescape(found.group(1)), 200) if found else ""
+    title = clean(html.unescape(_page_title(row[26])), 200)
     url = safe_url(row[4], allow_http=True)
     if not url or not _HEADLINE.search(title):
         return None
@@ -96,6 +105,15 @@ def read_file(body):
     return found
 
 
+def _stamp(t):
+    return t.strftime("%Y%m%d%H%M%S") + ".gkg.csv.zip"
+
+
+def note(data, now):
+    lost = len(data.get("missed", []))
+    return "%d news file%s of the last three days could not be read." % (lost, "" if lost == 1 else "s") if lost else ""
+
+
 def collect(ctx, previous):
     listing = ctx.fetch(BASE + "lastupdate.txt")[1].decode("ascii", "replace")
     found = re.search(r"/(\d{14})\.gkg\.csv\.zip", listing)
@@ -105,31 +123,49 @@ def collect(ctx, previous):
         latest = dt.datetime.strptime(found.group(1), "%Y%m%d%H%M%S").replace(tzinfo=UTC)
     except ValueError:
         raise SourceError("file list has a bad time")
-    if ctx.now - latest > dt.timedelta(hours=6):
-        raise SourceError("newest file is over 6 hours old")
-
     done = parse_time(previous.get("through"))
     limit = ctx.gdelt_files or (FILES_PER_RUN if done else FIRST_RUN_FILES)
     wanted = [latest - dt.timedelta(minutes=15 * i) for i in range(limit)]
     wanted = sorted(t for t in wanted if done is None or t > done or ctx.gdelt_files)
 
-    fresh, read, failed, through = [], 0, None, done
+    fresh, read, failed, through, unread = [], 0, None, done, []
     for t in wanted:
         try:
-            fresh += read_file(ctx.fetch(BASE + t.strftime("%Y%m%d%H%M%S") + ".gkg.csv.zip", max_bytes=MAX_FILE)[1])
+            fresh += read_file(ctx.fetch(BASE + _stamp(t), max_bytes=MAX_FILE)[1])
             read += 1
-            through = max(through or t, t)
+            if not unread:  # stops before a gap, so the next run asks again
+                through = max(through or t, t)
         except (FetchError, SourceError) as exc:
             failed = exc
+            unread.append(t)
+            if getattr(exc, "timed_out", False):
+                unread += [later for later in wanted if later > t]
+                break
     if wanted and not read:
         raise SourceError(str(failed))
+
+    # A file that failed and has now left the two-hour window is gone for good: say so.
+    oldest = latest - dt.timedelta(minutes=15 * (limit - 1))
+    keep = ctx.now - dt.timedelta(hours=KEEP_HOURS)
+    missed = {t for t in map(parse_time, previous.get("missed", [])) if t and t > keep}
+    missed |= {t for t in map(parse_time, previous.get("unread", [])) if t and t < oldest}
 
     by_link = {a["link"]: a for a in previous.get("records", [])}
     for a in fresh:
         by_link.setdefault(a["link"], a)
     cutoff = iso(ctx.now - dt.timedelta(hours=KEEP_HOURS))
     records = sorted((a for a in by_link.values() if a["seen"] >= cutoff), key=lambda a: a["seen"])[-MAX_ARTICLES:]
-    return {"records": records, "through": iso(through) if through else None, "newest": iso(latest)}
+    out = {"records": records, "through": iso(through) if through else None, "newest": iso(latest),
+           "unread": [iso(t) for t in unread], "missed": sorted(iso(t) for t in missed)}
+    problems = []
+    if unread:
+        problems.append("%d news file%s could not be read and will be tried again" %
+                        (len(unread), "" if len(unread) == 1 else "s"))
+    if ctx.now - latest > dt.timedelta(hours=OLD_HOURS):
+        problems.append("the newest file is %d hours old" % ((ctx.now - latest).total_seconds() // 3600))
+    if problems:
+        out["problem"] = "; ".join(problems)
+    return out
 
 
 def clean_article(a):
@@ -148,4 +184,8 @@ def clean_data(data):
     rows = data.get("records") if isinstance(data, dict) else None
     records = [c for c in map(clean_article, rows) if c] if isinstance(rows, list) else []
     through = parse_time(data.get("through")) if isinstance(data, dict) else None
-    return {"records": records, "through": iso(through) if through else None}
+    out = {"records": records, "through": iso(through) if through else None}
+    for key in ("unread", "missed"):
+        rows = data.get(key) if isinstance(data, dict) else None
+        out[key] = [iso(t) for t in map(parse_time, rows if isinstance(rows, list) else []) if t]
+    return out

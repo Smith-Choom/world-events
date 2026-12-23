@@ -254,7 +254,7 @@ class Memory(Folder):
 
     def test_an_open_outage_is_remembered_after_it_leaves_the_window(self):
         start = [alert("country", "PY", "2026-12-20T10:00:00Z", 10, 200)]
-        other = [alert("country", "DE", "2026-12-23T01:00:00Z", 200, 200)]
+        other = [alert("country", "DE", "2026-12-22T09:00:00Z", 200, 200)]
         first = ioda_records(start, "2026-12-20T12:00:00Z")
         second = ioda_records(other, "2026-12-22T11:00:00Z", first)
         self.assertEqual([r["open"] for r in second["records"]], [True])

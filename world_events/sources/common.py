@@ -3,12 +3,28 @@ import json
 
 from . import SourceError
 from ..places import COUNTRIES
-from ..util import clean, make_cause, parse_time, safe_url
+from ..util import clean, make_cause, number, parse_time, safe_url
+
+
+def _whole(text):
+    return int(text) if len(text) <= 18 else None
+
+
+def _decimal(text):
+    try:
+        return number(text) and float(text)
+    except ValueError:
+        return None
+
+
+def parse_json(body):
+    """json.loads that turns NaN, Infinity and absurd numbers into "nothing" at the door."""
+    return json.loads(body.decode("utf-8"), parse_int=_whole, parse_float=_decimal, parse_constant=lambda _: None)
 
 
 def load_json(body):
     try:
-        return json.loads(body.decode("utf-8"))
+        return parse_json(body)
     except (ValueError, UnicodeDecodeError, RecursionError):
         raise SourceError("answer is not readable JSON")
 
@@ -33,7 +49,7 @@ def clean_report(r):
             region = clean(p["region"], 80) if p["region"] else None
             places.append({"country": p["country"], "region": region, "name": clean(p["name"], 120)})
         link = safe_url(r["link"])
-        if link is None:
+        if link is None or (r["source"] == "ioda" and not places):
             return None
         cause = r["cause"]
         if cause is not None:
@@ -41,7 +57,7 @@ def clean_report(r):
         values = {}
         for key in ("ratio", "value", "normal"):
             if key in r["values"]:
-                values[key] = float(r["values"][key])
+                values[key] = number(r["values"][key])
         if "feed" in r["values"]:
             values["feed"] = clean(r["values"]["feed"], 30)
         out = report(clean(r["source"], 20), clean(r["origin"], 20), clean(r["id"], 200), link, r["start"], places,
@@ -54,7 +70,7 @@ def clean_report(r):
         if restored:
             out["restored"] = restored
         return out
-    except (KeyError, TypeError, ValueError, AttributeError):
+    except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
         return None
 
 

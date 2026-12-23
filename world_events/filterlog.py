@@ -6,7 +6,7 @@ import datetime as dt
 
 from .match import signal_rows
 from .sources import ioda
-from .util import clean, iso, parse_time
+from .util import clean, iso, number, parse_time
 
 KEEP_DAYS = 35
 MAX_ENTRIES = 3000
@@ -68,11 +68,11 @@ def clean_log(log):
                 continue
             out[clean(rid, 200)] = {
                 "place": clean(e["place"], 120), "feed": clean(e["feed"], 30), "start": iso(parse_time(e["start"])),
-                "end": iso(parse_time(e["end"])) if e["end"] else None, "minutes": int(e["minutes"]),
-                "lowest_ratio": float(e["lowest_ratio"]), "value": float(e["value"]), "normal": float(e["normal"]),
+                "end": iso(parse_time(e["end"])) if e["end"] else None, "minutes": int(number(e["minutes"])),
+                "lowest_ratio": number(e["lowest_ratio"]), "value": number(e["value"]), "normal": number(e["normal"]),
                 "why": clean(e["why"], 300), "first_logged": iso(parse_time(e["first_logged"])),
                 "last_seen": iso(parse_time(e["last_seen"])), "listed": e["listed"],
-                "score": None if e["score"] is None else int(e["score"]),
+                "score": None if e["score"] is None else int(number(e["score"])),
                 "confidence": clean(e["confidence"], 30) or None, "ever_on_page": bool(e["ever_on_page"])}
         except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
             continue

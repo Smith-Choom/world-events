@@ -7,8 +7,9 @@ import collections
 
 from . import SourceError
 from .common import clean_reports, load_json, report
+from ..net import FetchError
 from ..places import COUNTRIES, REGIONS, country_name
-from ..util import clean, from_unix, iso, parse_time
+from ..util import clean, from_unix, iso, moment, number, parse_time
 
 NAME, LABEL, KIND, STALE_HOURS = "ioda", "IODA", "outage", 3
 HOME = "https://ioda.inetintel.cc.gatech.edu/"
@@ -20,6 +21,8 @@ MIN_NORMAL = 40      # ... with at least this normal value
 IGNORE_FEEDS = ("merit-nt",)
 BURST_COUNTRIES = 5  # this many countries changing in one minute is a fault in IODA
 KEEP_DAYS = 8
+# Alerts only come when something changes. In two days of saved data the longest quiet was under 3 hours.
+OLD_HOURS = 6
 
 FEEDS = {"bgp": "routed networks", "ping-slash24": "networks answering checks"}
 
@@ -36,9 +39,9 @@ def _alerts(body):
     out = []
     for a in rows:
         try:
-            out.append((str(a["datasource"]), str(a["entity"]["type"]), str(a["entity"]["code"]), int(a["time"]),
-                        str(a["level"]), float(a["value"]), float(a["historyValue"])))
-        except (KeyError, TypeError, ValueError):
+            out.append((str(a["datasource"]), str(a["entity"]["type"]), str(a["entity"]["code"]), moment(a["time"]),
+                        str(a["level"]), number(a["value"]), number(a["historyValue"])))
+        except (KeyError, TypeError, ValueError, OverflowError):
             continue
     if rows and not out:
         raise SourceError("unexpected shape")
@@ -107,9 +110,15 @@ def _record(key, drop, end):
 def collect(ctx, previous):
     now = int(ctx.now.timestamp())
     since = now - WINDOW_HOURS * 3600
-    alerts = []
+    alerts, problems = [], []
     for kind in ("country", "region"):
-        alerts += _alerts(ctx.fetch(API % (since, now, kind))[1])
+        try:
+            alerts += _alerts(ctx.fetch(API % (since, now, kind))[1])
+        except FetchError as exc:
+            if not (exc.timed_out and alerts):
+                raise
+            problems.append("the readings for regions timed out")
+    alerts = [a for a in alerts if a[3] <= now + 3600]  # a reading cannot be from the future
     if not alerts:
         raise SourceError("no alerts at all in %d hours" % WINDOW_HOURS)
 
@@ -131,8 +140,14 @@ def collect(ctx, previous):
     keep = [r for r in records.values()
             if r["open"] or (ctx.now - parse_time(r["end"])).days < KEEP_DAYS]
     noisy = [{"time": iso(from_unix(t)), "countries": n} for (feed, t), n in sorted(bursts(alerts).items(), key=lambda x: x[0][1])]
-    return {"records": keep, "open": open_, "marks": {k: t for k, t in marks.items() if t >= since or k in open_},
-            "last_run": now, "bursts": noisy, "newest": iso(from_unix(max(a[3] for a in alerts)))}
+    newest = max(a[3] for a in alerts)
+    if now - newest > OLD_HOURS * 3600:
+        problems.append("the newest reading is %d hours old" % ((now - newest) // 3600))
+    out = {"records": keep, "open": open_, "marks": {k: t for k, t in marks.items() if t >= since or k in open_},
+            "last_run": now, "bursts": noisy, "newest": iso(from_unix(newest))}
+    if problems:
+        out["problem"] = "; ".join(problems)
+    return out
 
 
 def clean_data(data):
@@ -141,14 +156,14 @@ def clean_data(data):
         for key, d in data.get("open", {}).items():
             feed, kind, code = key.split("|")
             if _place(kind, code):
-                out["open"][key] = {"start": int(d["start"]), "ratio": float(d["ratio"]),
-                                    "value": float(d["value"]), "normal": float(d["normal"])}
-        out["marks"] = {str(k): int(v) for k, v in data.get("marks", {}).items()}
-        out["bursts"] = [{"time": iso(parse_time(b["time"])), "countries": int(b["countries"])}
+                out["open"][key] = {"start": moment(d["start"]), "ratio": number(d["ratio"]),
+                                    "value": number(d["value"]), "normal": number(d["normal"])}
+        out["marks"] = {str(k): moment(v) for k, v in data.get("marks", {}).items()}
+        out["bursts"] = [{"time": iso(parse_time(b["time"])), "countries": int(number(b["countries"]))}
                          for b in data.get("bursts", [])]
         if data.get("last_run") is not None:
-            out["last_run"] = int(data["last_run"])
-    except (KeyError, TypeError, ValueError, AttributeError):
+            out["last_run"] = moment(data["last_run"])
+    except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
         # Damaged memory: start following afresh rather than trust part of it.
         out.update(open={}, marks={}, last_run=None, bursts=[])
     return out

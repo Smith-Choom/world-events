@@ -9,6 +9,7 @@ import json
 from .filterlog import clean_log
 from .net import FetchError
 from .sources import ALL, gdelt
+from .sources.common import parse_json
 from .util import clean, iso, parse_time
 
 VERSION = 1
@@ -29,7 +30,7 @@ def parse(raw):
     try:
         if len(raw) > MAX_STATE:
             return None
-        data = json.loads(raw.decode("utf-8"))
+        data = parse_json(raw)
         if data["version"] != VERSION or parse_time(data["saved_at"]) is None:
             return None
         if not isinstance(data["sources"], dict):
@@ -54,7 +55,10 @@ def parse(raw):
             "newest": _time_or_none(saved.get("newest")),
             "error": clean(saved.get("error"), 200) or None,
         }
-    out["filter_log"] = clean_log(data.get("filter_log"))
+    try:
+        out["filter_log"] = clean_log(data.get("filter_log"))
+    except Exception:
+        out["filter_log"] = {}
     news = data.get("news")
     if isinstance(news, dict):
         for rid, rows in news.items():
@@ -85,7 +89,10 @@ def load(path, url, fetch, now, log=print):
             log("state: no cached copy")
     best = None
     for where, raw in found:
-        state = parse(raw)
+        try:
+            state = parse(raw)
+        except Exception:  # whatever is in the file, the page is still built
+            state = None
         if state is None:
             log("state: %s copy is damaged, ignored" % where)
         elif parse_time(state["saved_at"]) > now + dt.timedelta(hours=1):

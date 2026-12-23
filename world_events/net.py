@@ -18,9 +18,9 @@ SECRET_HEADERS = ("authorization", "x-api-key")
 
 
 class FetchError(Exception):
-    def __init__(self, message, status=None):
+    def __init__(self, message, status=None, timed_out=False):
         super().__init__(message)
-        self.status = status
+        self.status, self.timed_out = status, timed_out
 
 
 class _SafeRedirect(urllib.request.HTTPRedirectHandler):
@@ -66,7 +66,7 @@ def _once(url, headers, max_bytes, timeout):
             if size > max_bytes:
                 raise FetchError("answer too large")
             if time.monotonic() > deadline:
-                raise FetchError("took longer than %d seconds" % timeout)
+                raise FetchError("took longer than %d seconds" % timeout, timed_out=True)
             chunks.append(chunk)
         # read1 ends quietly on a cut connection; a declared length exposes it.
         if resp.length:
@@ -77,22 +77,27 @@ def _once(url, headers, max_bytes, timeout):
         return resp.status, body
 
 
-def fetch(url, headers=None, max_bytes=MAX_BYTES, timeout=TIMEOUT, retries=1, pause=2.0):
-    """Return (status, body) for a 2xx answer, else raise FetchError."""
+def fetch(url, headers=None, max_bytes=MAX_BYTES, timeout=TIMEOUT, retries=1, pause=2.0, deadline=None):
+    """Return (status, body) for a 2xx answer, else raise FetchError.
+
+    deadline is a time.monotonic() value that no attempt or retry goes past.
+    """
     host = urllib.parse.urlsplit(url).netloc
     for attempt in range(retries + 1):
+        limit = timeout if deadline is None else max(min(timeout, deadline - time.monotonic()), 0.1)
         try:
-            return _once(url, headers or {}, max_bytes, timeout)
+            return _once(url, headers or {}, max_bytes, limit)
         except urllib.error.HTTPError as exc:
             error, retry = FetchError("%s answered %d" % (host, exc.code), exc.code), exc.code >= 500
         except FetchError as exc:
-            error, retry = FetchError("%s: %s" % (host, exc), exc.status), False
+            error, retry = FetchError("%s: %s" % (host, exc), exc.status, exc.timed_out), False
         except (socket.timeout, TimeoutError):
-            error, retry = FetchError("%s timed out" % host), True
+            error, retry = FetchError("%s timed out" % host, timed_out=True), True
         except (OSError, http.client.HTTPException, zlib.error, ValueError) as exc:
             reason = getattr(exc, "reason", None)
             kind = type(reason if isinstance(reason, BaseException) else exc).__name__
-            error, retry = FetchError("%s: connection failed (%s)" % (host, kind)), True
-        if not retry or attempt == retries:
+            late = isinstance(reason, (socket.timeout, TimeoutError))
+            error, retry = FetchError("%s: connection failed (%s)" % (host, kind), timed_out=late), True
+        if not retry or attempt == retries or (deadline is not None and time.monotonic() + pause >= deadline):
             raise error
         time.sleep(pause)

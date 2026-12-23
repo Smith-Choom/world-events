@@ -1,11 +1,14 @@
 """Times, text cleaning and link checks. Everything from a feed goes through here."""
 import datetime as dt
+import math
 import re
 import unicodedata
 import urllib.parse
 from zoneinfo import ZoneInfo
 
 UTC = dt.timezone.utc
+BIGGEST = 1e15               # no real reading or count comes near this
+YEARS = range(1990, 2101)    # a date outside these is a mistake or an attack
 EASTERN = ZoneInfo("America/New_York")
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 
@@ -21,7 +24,25 @@ def parse_time(text):
         t = dt.datetime.fromisoformat(text)
     except ValueError:
         return None
+    if t.year not in YEARS:
+        return None
     return (t if t.tzinfo else t.replace(tzinfo=UTC)).astimezone(UTC)
+
+
+def number(value):
+    """A finite number of sensible size, else ValueError."""
+    n = float(value)
+    if not math.isfinite(n) or abs(n) > BIGGEST:
+        raise ValueError("number out of range")
+    return n
+
+
+def moment(value):
+    """Seconds since 1970 for a time in the sensible years, else ValueError."""
+    n = number(value)
+    if not 631152000 <= n < 4133980800:  # 1990 to 2100
+        raise ValueError("time out of range")
+    return int(n)
 
 
 def from_unix(seconds):

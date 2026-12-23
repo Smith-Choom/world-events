@@ -8,7 +8,7 @@ import zipfile
 from world_events import match, pipeline
 from world_events.net import FetchError
 from world_events.sources import cloudflare, gdelt, ioda, netblocks
-from world_events.util import UTC, parse_time
+from world_events.util import UTC, iso, parse_time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -103,10 +103,11 @@ def raw(name):
 class Internet:
     """Answers every address the pipeline asks for. Set .broken[name] to fail a source."""
 
-    def __init__(self, stamp="20261223163000"):
+    def __init__(self, stamp=None):
         self.broken = {}
         self.asked = []
-        self.stamp = stamp
+        self.stamp = stamp  # None: a news file half an hour old, whatever the time of the run
+        self.now = at(NOW)
         self.netblocks = posts("2026-12-21T16:22")
         self.ioda = [alert("region", "2951", "2026-12-23T04:00:00Z", 28, 176)]
         self.gkg = fixture("gdelt_rows.json")
@@ -116,6 +117,10 @@ class Internet:
         self.fedreg = fixture("fedreg.json")
         self.congress = fixture("congress.json")
         self.feeds = {n: raw(n + ".xml") for n in FEEDS}
+
+    def latest(self):
+        t = self.now - dt.timedelta(minutes=30)
+        return t.replace(minute=t.minute // 15 * 15, second=0).strftime("%Y%m%d%H%M%S")
 
     def __call__(self, url, headers=None, **kw):
         self.asked.append((url, headers or {}))
@@ -137,10 +142,12 @@ class Internet:
             return 200, body(self.netblocks)
         if name == "ioda":
             kind = "country" if "entityType=country" in url else "region"
-            return 200, body({"data": [a for a in self.ioda if a["entity"]["type"] == kind]})
+            # IODA always has something recent: here a country reading that is normal.
+            quiet = alert("country", "ZW", iso(self.now - dt.timedelta(minutes=10)), 100, 100)
+            return 200, body({"data": [a for a in self.ioda + [quiet] if a["entity"]["type"] == kind]})
         if name == "gdelt":
             if url.endswith("lastupdate.txt"):
-                return 200, ("1 x http://data.gdeltproject.org/gdeltv2/%s.gkg.csv.zip\n" % self.stamp).encode()
+                return 200, ("1 x http://data.gdeltproject.org/gdeltv2/%s.gkg.csv.zip\n" % (self.stamp or self.latest())).encode()
             return 200, gkg_zip(self.gkg)
         if name == "cloudflare":
             return 200, body({"success": True, "result": {"annotations": self.cloudflare}})
@@ -168,9 +175,15 @@ def fixture_cloudflare():
         return json.load(f)["record"]
 
 
+def _told(net, now):
+    if isinstance(net, Internet):
+        net.now = at(now)
+    return net
+
+
 def run(folder, net, now=NOW, env=None, url=None, log=None):
     return pipeline.run(os.path.join(folder, "out"), os.path.join(folder, "state.json"), url,
-                        env=env or {}, now=at(now), fetch=net, log=log or (lambda *a: None))
+                        env=env or {}, now=at(now), fetch=_told(net, now), log=log or (lambda *a: None))
 
 
 def read(folder, name):

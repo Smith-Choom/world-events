@@ -449,6 +449,25 @@ def _source(t, s):
         newest=e(newest))
 
 
+def check(event):
+    """Raises when this event could not be written out. Nothing is kept."""
+    t = blocks()
+    _when(event)
+    _cause(t, event)
+    _rows(t, event, {})
+    _news(t, event)
+    _why(event)
+    if event["confidence"] == "signal_only":
+        event["places"][0]["country"]  # signals are listed by country
+    for place in event["places"]:
+        _place_name(place)
+        at = worldmap.point(place)
+        if at:
+            worldmap.xy(*at)
+    "%s %s" % (event["title"], event["score"]["total"])
+    event["title"].encode("utf-8")
+
+
 def page(data):
     t = blocks()
     refs = _refs(data)

@@ -83,11 +83,11 @@ def collect(ctx, previous):
             continue  # two levels for one name: nothing can be said
         r, old = same[0], levels.get(name)
         if old and old["level"] != r["level"] and checked:
-            day = r["day"]
+            day, after = r["day"], old["seen"]  # a country can be off the list for a while
             # A level that moved without a new date is dated when it was noticed.
-            if day < (parse_time(checked) - dt.timedelta(days=2)).strftime("%Y-%m-%d"):
+            if day < (parse_time(after) - dt.timedelta(days=2)).strftime("%Y-%m-%d"):
                 day = ctx.now.strftime("%Y-%m-%d")
-            changes.append(dict(r, day=day, old=old["level"], noticed=iso(ctx.now), after=checked))
+            changes.append(dict(r, day=day, old=old["level"], noticed=iso(ctx.now), after=after))
         levels[name] = {"level": r["level"], "seen": iso(ctx.now)}
     # A country that leaves the list says nothing. Its level is remembered for a month.
     cutoff = iso(ctx.now - dt.timedelta(days=FORGET_DAYS))

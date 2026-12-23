@@ -1,9 +1,15 @@
 """One test or more for each finding of the independent review of f6f0658."""
+import json
+import os
+import shutil
+import socket
+import time
 import unittest
 
-from helpers import alert, at, build, fake_post, fixture_cloudflare, ioda_records, post_record, posts, Ctx, body
-from world_events import render
-from world_events.sources import common, netblocks
+from helpers import Ctx, Internet, alert, at, body, build, fake_post, gkg_zip, ioda_records, post_record, read, run
+from test_policy import ENV, Folder
+from world_events import filterlog, net, pipeline, render, state as memory
+from world_events.sources import advisories, common, congress, gdelt, ioda, netblocks
 
 IRAQ_BACK = "⚠️ Update: Internet connectivity has been restored in #Iraq after a 12-hour outage"
 IRAN_BACK = "Internet connectivity is returning in #Iran following a nationwide blackout"
@@ -164,6 +170,210 @@ class Merging(unittest.TestCase):
         self.assertEqual(render._summary(data), "1 alert. No unexplained signals.")
         self.assertEqual(render._alert_events(data), [old])
         self.assertEqual(render._old_drops(data), [])
+
+
+class SilentServer:
+    """A local server that takes the connection and never says a word."""
+
+    def __enter__(self):
+        self.socket = socket.socket()
+        self.socket.bind(("127.0.0.1", 0))
+        self.socket.listen(64)
+        return "https://127.0.0.1:%d/" % self.socket.getsockname()[1]
+
+    def __exit__(self, *exc):
+        self.socket.close()
+
+
+class TimeBudget(Folder):
+    """Finding C. Real sockets and the real fetch, with the budget made short."""
+
+    def setUp(self):
+        super().setUp()
+        self.seconds, pipeline.SOURCE_SECONDS = getattr(pipeline, "SOURCE_SECONDS", 60), 2
+        self.addCleanup(setattr, pipeline, "SOURCE_SECONDS", self.seconds)
+
+    def hanging(self, internet, name, after=0):
+        """internet, except that requests to `name` past the first `after` go to the silent server."""
+        server = SilentServer()
+        address = server.__enter__()
+        self.addCleanup(server.__exit__)
+        asked = []
+
+        def fetch(url, **kw):
+            if name in url:
+                asked.append(url)
+                if len(asked) > after:
+                    return net.fetch(address, **kw)
+            return internet(url, **kw)
+        return fetch, asked
+
+    def test_a_source_that_hangs_costs_its_budget_and_no_more(self):
+        fetch, _ = self.hanging(Internet(), "ioda")
+        begun = time.monotonic()
+        data = run(self.folder, fetch)
+        self.assertLess(time.monotonic() - begun, 8)
+        errors = {s["name"]: s["error"] for s in data["sources"]}
+        self.assertIn("127.0.0.1", errors["ioda"])
+        self.assertIsNone(errors["netblocks"])
+
+    def test_news_files_stop_at_the_first_timeout_and_keep_what_was_read(self):
+        internet = Internet()
+        fetch, asked = self.hanging(internet, "gdeltv2/2026", after=2)
+        data = run(self.folder, fetch)
+        self.assertEqual(len(asked), 3)  # of four: none after the one that hung
+        error = [s["error"] for s in data["sources"] if s["name"] == "gdelt"][0]
+        self.assertIn("2 news files could not be read", error)
+        saved = json.loads(read(self.folder, "state.json"))["sources"]["gdelt"]["data"]
+        self.assertTrue(saved["records"])
+
+    def test_bill_lookups_stop_at_the_first_timeout(self):
+        internet = Internet()
+        fetch, asked = self.hanging(internet, "/v3/bill/", after=1)
+        data = run(self.folder, fetch, env=ENV)
+        self.assertEqual(len(asked), 2)
+        error = [s["error"] for s in data["sources"] if s["name"] == "congress"][0]
+        self.assertIn("could not be read yet", error)
+
+
+class BadNumbers(Folder):
+    """Finding D."""
+
+    def test_the_page_is_built_whatever_ioda_sends(self):
+        for bad in ("1e999", "Infinity", "-Infinity", "NaN", "1" * 400, '"nan"', '"1e999"'):
+            internet = Internet()
+            rows = [alert("region", "2951", "2026-12-23T04:00:00Z", 28, 176),
+                    alert("region", "4449", "2026-12-23T04:00:00Z", 28, 176)]
+            text = json.dumps({"data": rows[:1]}), json.dumps(rows[1])
+            for key in ("value", "historyValue", "time"):
+                spoiled = text[1].replace('"%s": %s' % (key, json.dumps(rows[1][key])), '"%s": %s' % (key, bad))
+                answer = (text[0][:-2] + ", " + spoiled + "]}").encode()
+
+                def fetch(url, **kw):
+                    return (200, answer) if "entityType=region" in url else internet(url, **kw)
+                shutil.rmtree(self.folder)  # nothing remembered from the last try
+                os.mkdir(self.folder)
+                data = run(self.folder, fetch)
+                self.assertTrue(read(self.folder, "index.html"), (key, bad))
+                json.loads(read(self.folder, "data.json"), parse_constant=self.fail)
+                self.assertTrue(data["signals"], (key, bad))
+
+    def test_the_filter_log_and_one_event_cannot_stop_the_page(self):
+        original = filterlog.update, render._when
+        self.addCleanup(lambda: (setattr(filterlog, "update", original[0]), setattr(render, "_when", original[1])))
+
+        def boom(*args):
+            raise ZeroDivisionError
+
+        def one_bad(event):
+            if event["kind"] == "outage" and event["confidence"] == "signal_only":
+                boom()
+            return original[1](event)
+        filterlog.update, render._when = boom, one_bad
+        data = run(self.folder, Internet())
+        self.assertEqual(data["signals"], [])
+        self.assertTrue(data["events"])
+        self.assertIn("NetBlocks says", read(self.folder, "index.html"))
+
+    def test_a_poisoned_state_file_neither_breaks_nor_injects(self):
+        run(self.folder, Internet())
+        state = json.loads(read(self.folder, "state.json"))
+        hostile = '"><script>alert(1)</script>'
+        slot = state["sources"]["ioda"]["data"]
+        record = dict(slot["records"][0], id="ioda:x", places=[], title=hostile, open=False,
+                      end="2026-12-23T05:00:00Z")
+        slot["records"].append(record)
+        slot["open"] = {"bgp|country|IQ": {"start": 10 ** 30, "ratio": 0.1, "value": 1, "normal": 100}}
+        state["sources"]["netblocks"]["data"]["records"][0].update(title=hostile, restored="javascript:alert(1)")
+        state["sources"]["netblocks"]["error"] = hostile
+        state["filter_log"] = {hostile: {"listed": "signals", "minutes": 1e308}}
+        raw = json.dumps(state).replace('"sources":{', '"sources":{"x":NaN,', 1).encode()
+        self.assertIsNotNone(memory.parse(raw))
+        with open(os.path.join(self.folder, "state.json"), "wb") as f:
+            f.write(raw)
+        data = run(self.folder, Internet(), "2026-12-23T17:30:00Z")
+        page = read(self.folder, "index.html")
+        self.assertNotIn("<script>alert", page)
+        self.assertNotIn("javascript:", page)
+        self.assertTrue(data["events"])
+        self.assertNotIn("ioda:x", read(self.folder, "state.json"))
+
+    def test_a_date_at_the_edge_of_time_does_not_stop_the_build(self):
+        run(self.folder, Internet())
+        state = json.loads(read(self.folder, "state.json"))
+        state["saved_at"] = "0001-01-01T00:00:00+05:00"
+        with open(os.path.join(self.folder, "state.json"), "w") as f:
+            json.dump(state, f)
+        self.assertTrue(run(self.folder, Internet(), "2026-12-23T17:30:00Z")["events"])
+
+
+class OldData(Folder):
+    """Finding F."""
+
+    def errors(self, data):
+        return {s["name"]: s["error"] for s in data["sources"]}
+
+    def test_old_ioda_readings_are_not_working(self):
+        records = [alert("region", "2951", "2026-12-23T04:00:00Z", 28, 176)]
+        out = ioda_records(records, "2026-12-23T09:00:00Z")
+        self.assertNotIn("problem", out)
+        out = ioda_records(records, "2026-12-23T11:00:00Z")
+        self.assertEqual(out["problem"], "the newest reading is 7 hours old")
+
+    def test_an_old_news_file_is_not_working(self):
+        internet = Internet("20261223130000")
+        data = run(self.folder, internet)
+        self.assertIn("the newest file is 4 hours old", self.errors(data)["gdelt"])
+
+
+class SmallThings(Folder):
+    """Finding G."""
+
+    def test_a_failed_news_file_is_asked_for_again_and_a_lost_one_is_said(self):
+        internet = Internet("20261223163000")
+        down = ["20261223160000"]
+
+        def fetch(url, **kw):
+            if any(stamp in url for stamp in down):
+                raise net.FetchError("gdelt answered 404", 404)
+            return internet(url, **kw)
+        ctx = Ctx(fetch, at("2026-12-23T16:45:00Z"))
+        first = gdelt.collect(ctx, {})
+        self.assertEqual(first["through"], "2026-12-23T15:45:00Z")
+        del internet.asked[:]
+        down[:] = []
+        second = gdelt.collect(ctx, first)
+        self.assertIn("20261223160000", " ".join(url for url, _ in internet.asked))
+        self.assertEqual((second["through"], second["missed"]), ("2026-12-23T16:30:00Z", []))
+        internet.stamp = "20261223200000"
+        later = gdelt.collect(Ctx(internet, at("2026-12-23T20:05:00Z")), first)
+        self.assertEqual(later["missed"], ["2026-12-23T16:00:00Z"])
+        self.assertEqual(gdelt.note(later, ctx.now), "1 news file of the last three days could not be read.")
+
+    def test_a_country_back_on_the_list_is_compared_from_when_it_was_last_seen(self):
+        def reading(levels, previous, now):
+            rows = [{"Title": "%s - Level %d: x" % (n, level), "Updated": now, "Link": "https://travel.state.gov/x"}
+                    for n, level in levels.items()]
+            return advisories.collect(Ctx(lambda url, **kw: (200, body(rows)), at(now)), previous)
+        first = reading({"Chad": 2, "Peru": 2, "Fiji": 1}, {}, "2026-12-01T12:00:00Z")
+        second = reading({"Peru": 2, "Fiji": 1}, first, "2026-12-10T12:00:00Z")
+        third = reading({"Chad": 3, "Peru": 2, "Fiji": 1}, second, "2026-12-11T12:00:00Z")
+        self.assertEqual([c["after"] for c in third["records"]], ["2026-12-01T12:00:00Z"])
+
+    def test_the_rss_fallback_is_decoded_before_the_declaration_check(self):
+        feed = ('<?xml version="1.0" encoding="utf-16"?><!DOCTYPE rss [<!ENTITY a "b">]>'
+                "<rss><channel><item><link>https://mastodon.social/@netblocks/1</link>"
+                "<pubDate>Wed, 23 Dec 2026 10:00:00 +0000</pubDate><description>&a;</description>"
+                "</item></channel></rss>").encode("utf-16")
+        with self.assertRaises(netblocks.SourceError):
+            netblocks._from_rss(feed)
+
+    def test_a_huge_news_field_takes_no_time(self):
+        row = [""] * 27
+        row[2], row[8], row[26] = "1", "INTERNET", "<PAGE_TITLE>" * 20000
+        begun = time.monotonic()
+        self.assertIsNone(gdelt.article(row))
+        self.assertLess(time.monotonic() - begun, 1)
 
 
 if __name__ == "__main__":

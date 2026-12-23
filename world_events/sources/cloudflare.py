@@ -62,7 +62,7 @@ def normalize(row):
                       link, iso(start), places, title, end=iso(end) if end else None, open_=end is None,
                       network=networks[0] if networks else None, cause=cause,
                       extent="nationwide" if kind == "NATIONWIDE" else "regions" if kind == "REGIONAL" and len(places) > 1 else None)
-    except (KeyError, TypeError, ValueError, AttributeError):
+    except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
         return None
 
 

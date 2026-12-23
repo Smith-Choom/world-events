@@ -54,9 +54,17 @@ def collect(ctx, previous):
     congress = ((ctx.now - dt.timedelta(days=2)).year - 1789) // 2 + 1
     since = (ctx.now - dt.timedelta(days=8)).strftime("%Y-%m-%d")
     bills, offset, newest, problems = {}, 0, None, []
+    halted = False  # after one timeout nothing more is asked
     for _ in range(MAX_PAGES):
-        data = load_json(ctx.fetch(API % congress + "?format=json&limit=%d&offset=%d&sort=updateDate+desc"
-                                   "&fromDateTime=%sT00:00:00Z" % (PAGE, offset, since), headers=headers)[1])
+        try:
+            data = load_json(ctx.fetch(API % congress + "?format=json&limit=%d&offset=%d&sort=updateDate+desc"
+                                       "&fromDateTime=%sT00:00:00Z" % (PAGE, offset, since), headers=headers)[1])
+        except FetchError as exc:
+            if not (exc.timed_out and offset):
+                raise
+            halted = True
+            problems.append("the list of bills was cut short by a timeout")
+            break
         found = data.get("bills") if isinstance(data, dict) else None
         if not isinstance(found, list) or (not found and not offset):
             raise SourceError("list of bills is empty or not the expected shape")
@@ -82,7 +90,7 @@ def collect(ctx, previous):
         key = "%d-%s-%s" % (congress, c["kind"].lower(), c["number"])
         subject = known.get(key)
         if subject is None:
-            if lookups >= MAX_LOOKUPS:
+            if halted or lookups >= MAX_LOOKUPS:
                 missed += 1
                 continue
             lookups += 1
@@ -91,7 +99,8 @@ def collect(ctx, previous):
                                              headers=headers, retries=0)[1])["bill"]
                 area = clean((detail.get("policyArea") or {}).get("name"), 80)
                 subject = {"area": area, "link": safe_url(detail.get("legislationUrl")) or HOME}
-            except (FetchError, SourceError, KeyError, TypeError, AttributeError):
+            except (FetchError, SourceError, KeyError, TypeError, AttributeError) as exc:
+                halted = halted or getattr(exc, "timed_out", False)
                 missed += 1
                 continue
         if subject["area"]:  # not yet given one: ask again next time
