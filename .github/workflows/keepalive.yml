@@ -1,4 +1,4 @@
-name: Monthly keepalive
+name: Keepalive
 
 # GitHub turns off schedules in a public repository after 60 days without
 # activity. This makes two tiny commits a month, so one can be missed, and reads no feeds.
@@ -34,7 +34,7 @@ jobs:
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Monthly keepalive"
+          git commit -m "Keepalive"
           git push
 
   notice:
@@ -48,4 +48,4 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh issue create --title "Monthly keepalive failed" --body "Without it GitHub turns the schedule off after 60 days. See the Actions tab."
+        run: gh issue create --title "Keepalive failed" --body "Without it GitHub turns the schedule off after 60 days. See the Actions tab."

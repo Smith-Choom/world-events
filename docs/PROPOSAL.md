@@ -7,7 +7,7 @@ Status: **approved 2026-12-23. The first stage is built** (IODA, NetBlocks, GDEL
 - Explained alerts first; unexplained signals in their own short list below.
 - "Possibly related" news only when place, time **and** topic all fit. News never fills in a cause and never raises the score.
 - Military news: USNI News plus the official Navy and Air Force feeds, in a separate list (a later stage).
-- Plain Python, standard library only, plus one tiny automatic commit a month for GitHub's 60-day rule.
+- Plain Python, standard library only, plus two tiny automatic commits a month for GitHub's 60-day rule.
 - Repository and page under the project's GitHub account, named `world-events`.
 - Memory: read back the published `state.json`, with the Actions cache as the spare.
 
@@ -245,14 +245,14 @@ The site publishes `state.json`: advisory levels, open outages, items seen, last
 - The whole-page warning is worked out in the reader's browser, so it appears even if GitHub has stopped running the job. It uses words and a symbol, not only colour.
 - "Quiet" is not "broken": NetBlocks posts 3 to 4 times a week, so its newest post date is shown separately from its last successful check.
 - **Telling the owner:** when a source passes its limit, the job opens one GitHub issue and closes it on recovery. That gives one email, not 48 a day. If three runs in a row do not publish the page, one issue says so. If the whole job fails, GitHub can [email](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs) the person who created the schedule, if those notifications are on.
-- **60 days:** GitHub [turns off schedules](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) in public repositories after 60 days without activity. A separate monthly job commits a one-line date file: 12 tiny commits a year. It reads no feeds. If it fails, it opens an issue too.
+- **60 days:** GitHub [turns off schedules](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) in public repositories after 60 days without activity. A separate job commits a one-line date file twice a month, so that one run can be missed: 24 tiny commits a year. It reads no feeds. If it fails, it opens an issue too.
 
 ## 8. Security
 - All feed text is escaped on output. No feed HTML is ever used. Hidden and direction-changing characters are removed and lengths are capped.
 - Links: `https` only (and `http` for news articles), with a real host name; anything else becomes plain text. Links open with `rel="noopener noreferrer"`.
 - Content security policy: own files only, no inline script, no outside requests. GitHub Pages cannot set headers, so it goes in a `meta` tag, which cannot block other sites from framing the page.
 - Keys: GitHub Secrets, given only to the fetch step. Both are sent as request headers, never in an address (tested for Congress.gov with `X-Api-Key`), and error messages are cleaned before logging.
-- Workflow permissions start at read-only. Only the publish job gets `pages: write` and `id-token: write`; only the notice job gets `issues: write`; only the monthly job gets `contents: write`.
+- Workflow permissions start at read-only. Only the publish job gets `pages: write` and `id-token: write`; only the notice job gets `issues: write`; only the keepalive job gets `contents: write`.
 - Actions are [pinned to full commit hashes](https://docs.github.com/en/actions/reference/security/secure-use).
 - Downloads have size limits, including after unzipping.
 - Preferences and read marks stay in the reader's browser. No analytics, cookies or outside fonts.
@@ -302,7 +302,7 @@ Replaces the layout section 12 describes. The warning box, the Sources section a
 - A fifth topic, one box in every opened alert, and a score list. The checklist is `world_events/checklist.py`, the tested study file byte for byte; the repository's copy gives the same answers as the study on its 400 posts and 33 past cases. A government or court statement replaces the guess. Tying a statement to an outage or a dip is done by hand, in `data/statements.json`: no fixed rule can tell which outage a statement is about (see section 15).
 - Six new sources, one request each per run: GOV.UK search, the Justice Department's press release feed (title "Russian"), CISA's advisories, Microsoft, Google and ESET. Left out because they refuse automated readers or do not open: they are named under About. Russia's own government is not read.
 - Corrections found while building: CISA's `all.xml` is mostly industrial control notices that pushed the state-actor advisories out, so the advisories-only feed is read. Microsoft's main security feed missed its own threat intelligence posts within days, so the topic feed is read. Google's feed holds the text "<!DOCTYPE" inside posts, so a declared document type is refused by the XML parser, not by a text search.
-- The guesses are copied to `data/guesses.json` by the monthly commit, which is switched off while the repository is private. A lost state file costs the guesses since the last copy.
+- The guesses are copied to `data/guesses.json` by the keepalive commit, which is switched off while the repository is private. A lost state file costs the guesses since the last copy.
 - Congress: a partly read list is not a silent source ("We have not read every bill yet"). Bills that only name or honor something are left out of the count and listed below; the title decides, and only when it consists of the naming. A shown bill's official title is fetched once, shown word for word, and read by the checklist too. The washington row says what happened to the bills.
 - Congress.gov lets about 40 to 60 lookups through in a run's 60 seconds, not 100, so a first read takes several runs.
 
