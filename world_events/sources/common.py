@@ -30,11 +30,12 @@ def load_json(body):
 
 
 def report(source, origin, rid, link, start, places, title, end=None, open_=False, network=None,
-           cause=None, time_kind="started", mergeable=True, extent=None, values=None, lookback=0):
+           cause=None, time_kind="started", mergeable=True, extent=None, values=None, lookback=0,
+           kind="outage", said=None, doubt=False, narrower=False):
     return {"source": source, "origin": origin, "id": rid, "link": link, "start": start, "end": end,
             "open": open_, "places": places, "network": network, "title": title, "cause": cause,
             "time_kind": time_kind, "mergeable": mergeable, "extent": extent, "values": values or {},
-            "lookback": lookback}
+            "lookback": lookback, "kind": kind, "said": said, "doubt": doubt, "narrower": narrower}
 
 
 def clean_report(r):
@@ -65,7 +66,9 @@ def clean_report(r):
                       clean(r["network"], 60) if r["network"] else None, cause,
                       "reported" if r["time_kind"] == "reported" else "started", bool(r["mergeable"]),
                       r["extent"] if r["extent"] in ("nationwide", "regions") else None, values,
-                      24 if r.get("lookback") else 0)
+                      24 if r.get("lookback") else 0, "update" if r.get("kind") == "update" else "outage",
+                      make_cause(r["said"]["quote"], r["said"]["said_by"], r["said"]["link"]) if r.get("said") else None,
+                      bool(r.get("doubt")), bool(r.get("narrower")))
         restored = safe_url(r.get("restored"))
         if restored:
             out["restored"] = restored

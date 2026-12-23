@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 from . import SourceError
 from .common import clean_reports, load_json, report
 from ..net import FetchError
-from ..places import find_places, fold
+from ..places import _NAMES, find_places, fold
 from ..util import clean, iso, make_cause, parse_time, safe_url
 
 NAME, LABEL, KIND, STALE_HOURS = "netblocks", "NetBlocks", "outage", 3
@@ -18,21 +18,84 @@ API = ("https://mastodon.social/api/v1/accounts/109301561821223073/statuses"
 RSS = "https://mastodon.social/@netblocks.rss"
 KEEP_DAYS = 8
 
+# Three kinds of post about internet service, so that doubt is harmless:
+#   outage    the main clause positively says service is down or falling now
+#   restored  service is clearly back
+#   update    everything else: its own words, no cause, never merged, never counted, ends nothing
 _SUBJECT = re.compile(r"\b(internet|connectivity|networks?|telecoms?|platforms?|social media|online|offline)\b", re.I)
-_TROUBLE = re.compile(r"\b(declin\w+|disrupt\w+|outages?|offline|loss\w*|lost|knocked|collapse\w*|restrict\w+|"
-                      r"blackouts?|shutdowns?|cut\w*|down|interrupt\w+|block\w+)\b", re.I)
 _NOT_OUTAGE = re.compile(r"not related to (?:country-level )?internet", re.I)
+
+_NET = (r"(?:internet|connectivity|networks?|telecom\w*|broadband|mobile data|mobile services?|phone lines?|"
+        r"web platforms?|platforms?|social media)")
+_BAD = r"(?:disruption|outage|blackout|shutdown|loss|decline|reduction|collapse|drop|restriction)s?"
+_WORD = r"(?:[#\w'’./-]+,?\s+)"
+_STATE = (r"(?:down|offline|disrupted|cut|restricted|blocked|knocked|collapsed|collapsing|falling|fallen|declining|"
+          r"severed|shut down)")
+# Where the statement of what happened ends and its circumstances begin.
+_CIRCUMSTANCE = re.compile(r"\b(?:amid|amidst|after|following|due to|corresponding|corresponds|consistent with|"
+                           r"attributed to|as(?! well))\b", re.I)
+_DOUBT = re.compile(r"\b(?:no|not|never|without|if|would|could|may|might|will|plans?|planned|threat\w*|fears?|"
+                    r"rumou?rs?|deni\w+|anniversary|last (?:week|month|year)|in (?:19|20)\d\d)\b", re.I)
+_NOT_BACK = re.compile(r"\b(?:has|have) not (?:yet )?(?:returned|recovered|been restored)\b", re.I)
+# A phrase naming the trouble ("a disruption to connectivity", "internet blackout").
+_NAMED = re.compile(r"\b%s\s+(?:identified\s+)?(?:to|in|of|on|at|across)\s+%s{0,7}?%s\b|\b%s\s+%s\b"
+                    % (_BAD, _WORD, _NET, _NET, _BAD), re.I)
+_SEEN = re.compile(r"\b(?:shows?|showing|indicates?|indicating|confirms?|reveals?|registered|identified|observed|"
+                   r"detected)\b", re.I)
+_AUXILIARY = re.compile(r"\b(?:has|have|had|is|are|was|were|will|would|may|might|could|can)\b"
+                        r"(?! (?:been (?:registered|observed)|ongoing|in effect|under way))", re.I)
+_PLACES_ONLY = re.compile(r"(?:\s*,|\s+(?:in|across|on|at|to|of|and|the|affecting|hits?)\b|\s+#?[A-Z][\w'’-]*)*\s*[.!]?\s*")
+# Statements that need nothing else: they say what service is doing.
+_SAYS_DOWN = [re.compile(x, re.I) for x in (
+    r"\b(?:%s|access|service)\b[^.;]{0,80}?\b(?:is|are|has|have|remains?)\s+"
+    r"(?:(?:now|again|largely|mostly|almost|entirely|been|gone|being)\s+)*%s\b" % (_NET, _STATE),
+    r"^(?:[\w-]+\s+){0,2}?%s\s+(?:now\s+)?(?:disrupted|down|offline|cut|restricted|blocked)\b" % _NET,
+    r"\b(?:is|are|remains?)\s+(?:(?:largely|mostly|almost entirely|now|still)\s+)?offline\b",
+    r"\b(?:knocked(?: out)?|knocks out|cuts?|severs?|severed|disrupts?|disrupted|blocks?|blocked|restricts?|"
+    r"restricted|shuts down|shut down)\s+(?:off\s+)?%s{0,2}?%s\b" % (_WORD, _NET),
+    r"\b(?:experiencing|suffers?|suffering|facing)\s+%s{0,4}?%s\b" % (_WORD, _BAD),
+    r"^(?:(?:major|new|fresh|further)\s+)?(?:outage|disruption)\s+(?:on|at)\s+[A-Z0-9]")]
+
+
+def says_down(text):
+    """True only when the first sentence positively says service is down or falling now."""
+    main = re.sub(r"^no signs? of recovery as\s+", "", _main_words(text), flags=re.I)
+    main = _CIRCUMSTANCE.split(main, 1)[0].split(";")[0].strip()
+    if _NOT_BACK.search(main):
+        return True
+    if _DOUBT.search(main):
+        return False
+    if any(form.search(main) for form in _SAYS_DOWN):
+        return True
+    if re.search(r"\bearlier today\b", text, re.I) and re.search(r"\b(?:was|were) %s\b" % _STATE, main, re.I):
+        return True
+    for named in _NAMED.finditer(main):
+        rest = main[named.end():]
+        if _AUXILIARY.search(rest):
+            continue
+        # Either something is said to have seen it, or the sentence is only the trouble and where.
+        headline = len(main[:named.start()].split()) <= 3 and _PLACES_ONLY.fullmatch(rest)
+        if _SEEN.search(main) or headline:
+            return True
+    return False
+
+
+# A cause names something outside the internet service. Anything else is only quoted with the sentence.
+_EXTERNAL = re.compile(
+    r"\b(?:power|electricity|grid|earthquake|quake|storms?|hurricane|typhoon|cyclone|flood\w*|fire|wildfire|"
+    r"landslide|eruption|tornado|snow\w*|weather|rain\w*|attacks?|strikes?|airstrikes?|shelling|drones?|missiles?|"
+    r"bomb\w*|explosion|blast|cable|fib(?:re|er)|damage|fault|failure|sabotage|vandalism|cyber-?attacks?|exams?|"
+    r"examinations?|protests?|demonstrations?|unrest|riots?|elections?|vot(?:e|ing)|coup|war|conflict|violence|"
+    r"clashes|military|security|crackdown|curfew|emergency|assassination|regulation|struck|winds?|downed)\b", re.I)
+_ABOUT_SERVICE = re.compile(
+    r"\b(?:restor\w+|return\w*|recover\w*|resum\w+|reconnect\w*|lift(?:s|ed|ing)?|ended|ends|ending|began|begins?|"
+    r"started|starts?)\b|(?<!power )(?<!electricity )\b(?:shutdowns?|blackouts?|outages?|disruptions?|restrictions?)\b",
+    re.I)
 # Words that lead into what NetBlocks says was going on.
 _CONNECTOR = re.compile(r"\b(amid|amidst|corresponding (?:to|with)|corresponds (?:to|with)|attributed to|due to|"
                         r"consistent with|following|after|as (?:a|the|an))\b", re.I)
-# A clause that only says how long, or names the outage itself, gives no cause.
-_NO_CAUSE = re.compile(
-    r"(?:(?:a|an|the|its|this|that|more|than|nearly|almost|over|about|around|at|least|some|several|many|one|two|"
-    r"three|four|five|six|seven|eight|nine|ten|\d[\d,.]*|\d+[- ](?:hour|day|week|month)(?:[- ]long)?|hours?|days?|"
-    r"weeks?|months?|of|long|lengthy|prolonged|brief|nation-?wide|nation-scale|national|near-total|total|partial|"
-    r"widespread|major|significant|previous|earlier|recent|internet|network|telecoms?|mobile|connectivity|digital)"
-    r"[\s-]+)*(?:outages?|blackouts?|shutdowns?|disruptions?|restrictions?|downtime|offline|hours?|days?|weeks?|months?)"
-    r"(?:\s+(?:in|on|across)\s+#?[\w'’-]+)?", re.I)
+
+
 # Words that say service came back. "Partial recovery" mentioned beside an outage is not one of them.
 _RESTORED = re.compile(
     r"\b(restored|resum(?:ed|es|ing)|returning|returns|returned|recover(?:ed|s|ing)|back online|coming back|"
@@ -44,7 +107,7 @@ _HEDGED = re.compile(r"\b(partial\w*|partly|some|gradual\w*|begin\w*|limited|rem
 # A part of a country that may not be in our list of places.
 _PART = re.compile(r"\b(parts? of|regions?|provinces?|governorates?|districts?|city|oblasts?)\b", re.I)
 _PLATFORM = re.compile(r"restrictions? to\b|web platforms?|services? (?:\w+ )?(?:are|is) experiencing", re.I)
-_NETWORK = re.compile(r"(?:connectivity on|networks? of|disruption (?:on|to) the network of)\s+"
+_NETWORK = re.compile(r"(?:connectivity on|networks? of|disruption (?:on|to) the network of|(?:outage|disruption) (?:on|at))\s+"
                       r"(?:(?:Russian|Ukrainian|internet|and|cloud|tech|giant|free|speech|hosting|provider)\s+)*"
                       r"([A-Z0-9][\w-]{2,})")
 
@@ -91,13 +154,10 @@ def _whole(head, cap=220):
 
 
 def _cause_at(sentence):
-    """Where the words about why begin, or None. Skips "after a 12-hour outage" and the like."""
-    found = list(_CONNECTOR.finditer(sentence))
-    for number, match in enumerate(found):
-        stop = found[number + 1].start() if number + 1 < len(found) else len(sentence)
-        said = re.split(r"[;.,!?]", sentence[match.end():stop])[0]
-        said = re.sub(r"[^\w\s#'’-]", "", said).strip()
-        if not _NO_CAUSE.fullmatch(said):
+    """Where the words about why begin, or None. In doubt, None."""
+    for match in _CONNECTOR.finditer(sentence):
+        said = re.split(r"[;!?]|[.,](?!\d)", sentence[match.end():])[0]
+        if _EXTERNAL.search(said) and not _ABOUT_SERVICE.search(said):
             return match
     return None
 
@@ -159,17 +219,61 @@ def _read(post_id, link, created, markup):
 def _network(text, places):
     found = _NETWORK.search(text)
     name = found.group(1) if found else None
-    return None if name and any(name in p["name"] for p in places) else name
+    return None if name and (name in _CALENDAR or any(name in p["name"] for p in places)) else name
+
+
+# A part of a country, which our list of places may not have.
+_PART = re.compile(r"\b(?:parts? of|regions?|provinces?|governorates?|districts?|city|town|village|oblasts?|capital|"
+                   r"island|area|north\w*|south\w*|east\w*|west\w*)\b", re.I)
+_PROPER = re.compile(r"#?\b[A-ZÀ-Þ][\w'’-]*")
+_CALENDAR = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "January", "February",
+             "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"}
+_ORDINARY = _CALENDAR | {"Russian", "Ukrainian", "US", "Russian-occupied", "Internet", "Oblast", "Oblasts", "Province", "Region", "Governorate", "State", "UTC"}
+
+
+def _unplaced(first, places, network):
+    """True when the outage statement names something we do not know: maybe a town or an operator."""
+    main = _CIRCUMSTANCE.split(first, 1)[0]
+    # Also a name right after "in", "on" and the like, wherever it stands.
+    after = " ".join(re.findall(r"\b(?:in|at|across|around|near|on)\s+(?:the\s+)?(#?[A-ZÀ-Þ][\w'’-]*(?:\s+[A-ZÀ-Þ][\w'’-]*)*)",
+                                first))
+    known = [network] if network else []
+    known += [p["region"] for p in places if p["region"]]
+    unknown = []
+    for text in (" ".join(main.split()[1:]), after):
+        text = text.replace("#", "")
+        for name in known + [n for n, _ in _NAMES]:
+            text = re.sub(r"(?<![\w-])%s(?![\w-])" % re.escape(name), " ", text)
+        unknown += [w for w in _PROPER.findall(text) if w not in _ORDINARY]
+    rest = main
+    for name, _ in _NAMES:
+        rest = rest.replace(name, " ")
+    return bool(unknown) or (bool(_PART.search(rest)) and not any(p["region"] for p in places))
+
+
+def _listed(names):
+    return names[0] if len(names) == 1 else "%s and %s" % (", ".join(names[:-1]), names[-1])
 
 
 def normalize(post_id, link, created, markup, tags=()):
-    """One post to a report, or None when it is not about an outage."""
+    """One post to a report: an outage or an update. None when it is about something else or about recovery."""
     read = _read(post_id, link, created, markup)
     if not read:
         return None
     text, link, start = read
-    if _NOT_OUTAGE.search(text) or not (_SUBJECT.search(text) and _TROUBLE.search(text)) or says_restored(text):
+    if _NOT_OUTAGE.search(text) or not _SUBJECT.search(text) or says_restored(text):
         return None
+    first = (sentences(_strip_lead(text)) or [""])[0]
+    said = make_cause(first, LABEL, link)
+    if not said:
+        return None
+    rid = "netblocks:%s" % post_id
+    if not says_down(text):
+        places = find_places(first, tags)
+        where = " in %s" % _listed([p["name"] for p in places]) if places else ""
+        return report(NAME, NAME, rid, link, iso(start), places,
+                      clean("NetBlocks posted an update about internet service" + where, 220),
+                      time_kind="reported", mergeable=False, kind="update", said=said)
     head, why, before = split_post(text)
     head = _whole(head)
     if not head:
@@ -180,9 +284,14 @@ def normalize(post_id, link, created, markup, tags=()):
     elif re.search(r"multiple regions|much of", before, re.I):
         extent = "regions"
     places = find_places(before, tags)
-    return report(NAME, NAME, "netblocks:%s" % post_id, link, iso(start), places, clean(head, 220),
-                  network=_network(before, places), cause=make_cause(why, LABEL, link) if why else None,
+    network = _network(before, places)
+    unplaced = _unplaced(first, places, network)
+    return report(NAME, NAME, rid, link, iso(start), places, clean(head, 220), network=network,
+                  cause=make_cause(why, LABEL, link) if why else None, said=said,
                   time_kind="reported", mergeable=not _PLATFORM.search(head), extent=extent,
+                  # In doubt it stays its own entry: a name we cannot place, or more than one country.
+                  doubt=unplaced or len({p["country"] for p in places}) > 1,
+                  narrower=unplaced and not any(p["region"] for p in places),
                   # A post written after the fact: the outage began earlier.
                   lookback=24 if re.search(r"\bearlier today\b", text, re.I) else 0)
 
@@ -197,9 +306,10 @@ def restoration(post_id, link, created, markup, tags=()):
         return None
     first = sentences(_strip_lead(text))[0]
     places = find_places(first, tags)
-    if _PART.search(first) and not any(p["region"] for p in places):
+    network = _network(first, places)
+    if _unplaced(first, places, network) and not any(p["region"] for p in places):
         return None
-    return {"time": start, "link": link, "places": places, "network": _network(first, places),
+    return {"time": start, "link": link, "places": places, "network": network,
             "platform": bool(_PLATFORM.search(first))}
 
 
@@ -212,7 +322,7 @@ def end_restored(records, restorations):
         if back["platform"] or not back["places"]:
             continue
         fits = [r for r in records
-                if not r["end"] and r["mergeable"] and r["places"] and where(r["places"]) <= where(back["places"])
+                if r["kind"] == "outage" and not r["end"] and r["mergeable"] and r["places"] and where(r["places"]) <= where(back["places"])
                 and fold(r["network"] or "") == fold(back["network"] or "") and parse_time(r["start"]) < back["time"]]
         if not fits:
             continue

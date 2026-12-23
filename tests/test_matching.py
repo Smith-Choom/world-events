@@ -189,7 +189,9 @@ class Cloudflare(unittest.TestCase):
         row = dict(fixture_cloudflare(), linkedUrl="https://mastodon.social/@netblocks/1", locations=["US"],
                    startDate="2026-12-21T16:00:00Z", scope="Washington", endDate="2026-12-21T20:00:00Z")
         record = cloudflare.normalize(row)
-        event = build([record, post_record("2026-12-21T16:22")], "2026-12-21T18:00:00Z")[0][0]
+        post = fake_post("Network data show a decline in internet connectivity in Washington state amid a winter storm",
+                         created="2026-12-21T16:22:00Z")
+        event = build([record, post], "2026-12-21T18:00:00Z")[0][0]
         self.assertEqual(len(event["reports"]), 2)
         self.assertEqual(event["confidence"], "single_source")
 

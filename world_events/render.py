@@ -7,7 +7,7 @@ import shutil
 import string
 
 from . import worldmap
-from .match import signal_rows
+from .match import CAUSE_LABELS, signal_rows
 from .util import safe_url, when
 
 WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
@@ -15,7 +15,7 @@ SIGNALS_SHOWN = 10  # rows: one per country
 SAME_SHOWN = 3
 MILITARY_SHOWN = 10
 FLAWS_SHOWN = 3
-BASES = {"exploited_flaw": "exploited flaws", "advisory": "advisory changed level",
+BASES = {"update": "post about internet service", "exploited_flaw": "exploited flaws", "advisory": "advisory changed level",
          "presidential": "presidential document", "congress": "bill status"}
 CONFIDENCE = {
     "signal_only": ("Signal only", "", "A machine measured a drop. Nobody has said what it is."),
@@ -23,7 +23,7 @@ CONFIDENCE = {
     "multiple_sources": ("Multiple sources", "sure_full",
                          "More than one source agrees that it happened. That is not agreement on why."),
 }
-KINDS = {"outage": "Internet outage", "exploited_flaw": "Software flaws", "advisory": "Travel advisory",
+KINDS = {"outage": "Internet outage", "update": "Internet service update", "exploited_flaw": "Software flaws", "advisory": "Travel advisory",
          "presidential": "Presidential document", "congress": "Bill in Congress"}
 PIN_GAP = 40  # map units: markers of one alert or signal closer than this would overlap on a computer
 PARTS = {"extent": "how widespread", "depth": "how deep the drop", "due": "fix due within 3 days",
@@ -80,6 +80,8 @@ def _when(event):
              "congress": "Latest action %s"}
     if event["kind"] in dated:
         return dated[event["kind"]] % when(event["started"], "date") + " (date only)."
+    if event["kind"] == "update":
+        return "Posted %s." % when(event["started"], event["time_precision"])
     kind = "Reported" if event["start_kind"] == "reported" else "Started"
     text = "%s %s" % (kind, when(event["started"], event["time_precision"]))
     if event["open"]:
@@ -177,8 +179,11 @@ def _rows(t, event, refs):
         return t["para"].substitute(text=e(text))
 
     out = []
-    if event["places"] or event["kind"] == "outage":
-        out.append(row("Where", para(_where(event["places"]))))
+    if event["places"] or event["kind"] in ("outage", "update"):
+        where = _where(event["places"])
+        if event.get("narrower"):
+            where = "Somewhere in %s. The post names a place we cannot put on the map; see its words." % where
+        out.append(row("Where", para(where)))
     since = para(_when(event))
     if event.get("restored"):
         since += "\n" + t["restored"].substitute(link=_link(event["restored"]))
@@ -191,6 +196,12 @@ def _rows(t, event, refs):
             value += t["note"].substitute(text=e(
                 "“Amid” says what was going on at the time. It is not proof of the cause."))
         out.append(row(event["cause_label"], value))
+    # Where no cause could be read, or the place is unsure, the reader gets the post's own words.
+    said = event.get("said")
+    if said and (not cause or event.get("narrower")):
+        out.append(row(CAUSE_LABELS["update"], t["cause_netblocks"].substitute(
+            label=e(CAUSE_LABELS["update"]), who=e(said["said_by"]), quote=e(said["quote"]),
+            link=_link(said["link"]))))
     out.append(row("How sure", para_html(t, _sure(t, event)) +
                    t["note"].substitute(text=e(CONFIDENCE[event["confidence"]][2]))))
     reports = event["reports"]
@@ -293,8 +304,11 @@ def _signals(t, data, refs):
     return "\n".join(out), pinned
 
 
-def _place_name(place):
-    return place["name"] if place.get("region") else "%s (the country; no closer place is given)" % place["name"]
+def _place_name(place, narrower=False):
+    if place.get("region"):
+        return place["name"]
+    why = "the post names a place we cannot mark" if narrower else "the country; no closer place is given"
+    return "%s (%s)" % (place["name"], why)
 
 
 def _listed(numbers):
@@ -335,9 +349,9 @@ def _map(t, alerts, signals):
             for place in places:
                 at = worldmap.point(place)
                 if not at:
-                    names.append(_place_name(place) + " (position not known, so not marked)")
+                    names.append(_place_name(place, event.get("narrower")) + " (position not known, so not marked)")
                     continue
-                names.append(_place_name(place))
+                names.append(_place_name(place, event.get("narrower")))
                 known.append((place["name"], worldmap.xy(*at)))
             for x, y, here in _merged(known):
                 markers.append((x, y, ident, mark, is_signal, "%s %s: %s, %s" % (

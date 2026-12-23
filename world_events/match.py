@@ -20,7 +20,7 @@ LABELS = {"netblocks": "NetBlocks", "ioda": "IODA", "cloudflare": "Cloudflare Ra
 # Military headlines that are base community life. Title only; when in doubt an item stays.
 _COMMUNITY = re.compile(r"\b(toys for tots|school district|week in photos|holiday message)\b", re.I)
 # What the page calls an event's "cause" text, by kind. A presidential document has none.
-CAUSE_LABELS = {"outage": "Likely cause", "exploited_flaw": "What the flaws are",
+CAUSE_LABELS = {"outage": "Likely cause", "update": "What the post says", "exploited_flaw": "What the flaws are",
                 "advisory": "Reason given", "congress": "Subject", "presidential": ""}
 
 
@@ -78,6 +78,9 @@ def near(a, b, now):
 def same_event(a, b, now):
     """Sure enough to show as one entry. In doubt they stay two, marked as possibly the same."""
     if not near(a, b, now) or fold(a["network"] or "") != fold(b["network"] or ""):
+        return False
+    # A post that may be about only a part of the country, or about two countries, stays by itself.
+    if a["doubt"] or b["doubt"]:
         return False
     # Two posts that give different reasons keep their own.
     if a["source"] == b["source"] and a["cause"] and b["cause"] and a["cause"]["quote"] != b["cause"]["quote"]:
@@ -149,7 +152,9 @@ def _signal_title(members):
 
 
 def score(members, started, is_open, now, confidence):
-    parts = {"base": 20 if confidence == "signal_only" else 40}
+    # An update is not a reported outage.
+    update = any(r["kind"] == "update" for r in members)
+    parts = {"base": 20 if confidence == "signal_only" or update else 40}
     regions = {(p["country"], p["region"]) for r in members for p in r["places"] if p["region"]}
     if any(r["extent"] == "nationwide" for r in members):
         parts["extent"] = 20
@@ -249,6 +254,7 @@ def build_event(members, now):
     # Cloudflare's title and cause come first, then NetBlocks'.
     spoken = next((r for r in members if r["source"] == "netblocks"), members[0])
     cause = next((r["cause"] for r in members if r["cause"]), None)
+    kind = spoken["kind"]
     places = []
     for r in members:
         for p in r["places"]:
@@ -256,8 +262,10 @@ def build_event(members, now):
                 places.append(p)
     return {
         "id": first["id"],
-        "kind": "outage",
-        "cause_label": CAUSE_LABELS["outage"],
+        "kind": kind,
+        "cause_label": CAUSE_LABELS[kind],
+        "said": spoken["said"],
+        "narrower": any(r["narrower"] for r in members),
         "title": _signal_title(members) if confidence == "signal_only" else spoken["title"],
         "places": places,
         "started": first["start"],
@@ -343,7 +351,7 @@ def build(reports, articles, earlier_news, now):
         old = now - parse_time(e["started"]) > dt.timedelta(days=LIST_DAYS)
         if (old and not e["open"]) or e["score"]["total"] < MIN_SCORE:
             continue
-        if e["places"]:
+        if e["places"] and e["kind"] == "outage":
             seen = [a for r in e["reports"] for a in earlier_news.get(r["id"], [])]
             e["related_news"] = related(e, articles, seen)
         e["long_running"] = old
