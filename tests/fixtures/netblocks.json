@@ -1,0 +1,135 @@
+[
+ {
+  "id": "117825216803643062",
+  "url": "https://mastodon.social/@netblocks/117825216803643062",
+  "created_at": "2026-12-21T16:22:09.450Z",
+  "content": "<p>⚠️ Confirmed: Metrics show a decline in internet connectivity across western Washington state including Seattle, amid widespread power outages as a winter storm brings strong winds, leaving hundreds of thousands of subscribers cut off just days before Christmas 📉 <a href=\"https://mastodon.social/tags/wawx\" class=\"mention hashtag\" rel=\"tag\">#<span>wawx</span></a></p>",
+  "tags": [
+   {
+    "name": "wawx"
+   }
+  ]
+ },
+ {
+  "id": "117792488606747549",
+  "url": "https://mastodon.social/@netblocks/117792488606747549",
+  "created_at": "2026-12-15T21:38:56.796Z",
+  "content": "<p>⚠️ Confirmed: Metrics show a major disruption to internet connectivity on Tigo (formerly Movistar) in <a href=\"https://mastodon.social/tags/Colombia\" class=\"mention hashtag\" rel=\"tag\">#<span>Colombia</span></a>, with connectivity falling to 15% of ordinary levels. The incident is the second major outage to affect the network this month.</p>",
+  "tags": [
+   {
+    "name": "colombia"
+   }
+  ]
+ },
+ {
+  "id": "117775780587573727",
+  "url": "https://mastodon.social/@netblocks/117775780587573727",
+  "created_at": "2026-12-12T22:49:52.656Z",
+  "content": "<p>ℹ️ ICYMI: Internet connectivity was disrupted in <a href=\"https://mastodon.social/tags/Kazakhstan\" class=\"mention hashtag\" rel=\"tag\">#<span>Kazakhstan</span></a>&#39;s Pavlodar region earlier today after a burst heating pipe flooded Kazakhtelecom&#39;s server room per the operator, damaging infrastructure and sending thousands offline</p>",
+  "tags": [
+   {
+    "name": "kazakhstan"
+   }
+  ]
+ },
+ {
+  "id": "117756403194423181",
+  "url": "https://mastodon.social/@netblocks/117756403194423181",
+  "created_at": "2026-12-09T12:41:57.109Z",
+  "content": "<p>⚠️ Confirmed: Metrics show a major disruption to internet connectivity in <a href=\"https://mastodon.social/tags/Paraguay\" class=\"mention hashtag\" rel=\"tag\">#<span>Paraguay</span></a> falling to 13% of ordinary levels amid power outages during severe storms, with capital Asunción heavily affected; incident ongoing despite partial recovery.</p>",
+  "tags": [
+   {
+    "name": "paraguay"
+   }
+  ]
+ },
+ {
+  "id": "117753728883664962",
+  "url": "https://mastodon.social/@netblocks/117753728883664962",
+  "created_at": "2026-12-09T01:21:50.361Z",
+  "content": "<p>ℹ️ Note: Apple services including the App Store and Apple TV are experiencing international outages at the present time; incident not related to country-level internet restrictions or filtering <a href=\"https://mastodon.social/tags/AppleDown\" class=\"mention hashtag\" rel=\"tag\">#<span>AppleDown</span></a></p>",
+  "tags": [
+   {
+    "name": "AppleDown"
+   }
+  ]
+ },
+ {
+  "id": "117667173130473920",
+  "url": "https://mastodon.social/@netblocks/117667173130473920",
+  "created_at": "2026-11-23T18:29:34.377Z",
+  "content": "<p>⚠️ Confirmed: Metrics show a significant decline in internet connectivity in Côte d&#39;Ivoire with high impact to Abidjan, corresponding to power outages after an incident on the power grid per the Ivorian Electricity Company (CIE)</p>",
+  "tags": []
+ },
+ {
+  "id": "117638591820168020",
+  "url": "https://mastodon.social/@netblocks/117638591820168020",
+  "created_at": "2026-11-18T17:20:58.199Z",
+  "content": "<p>⚠️ Confirmed: Network data show a decline in internet connectivity in <a href=\"https://mastodon.social/tags/Pakistan\" class=\"mention hashtag\" rel=\"tag\">#<span>Pakistan</span></a> resulting in slow service. The incident is consistent with a fault on the SMW5 international subsea cable system with operators now attempting to establish alternative routes.</p>",
+  "tags": [
+   {
+    "name": "pakistan"
+   }
+  ]
+ },
+ {
+  "id": "117633182602976044",
+  "url": "https://mastodon.social/@netblocks/117633182602976044",
+  "created_at": "2026-11-17T18:25:20.089Z",
+  "content": "<p>⚠️ Confirmed: Metrics show restrictions to Telegram on multiple internet providers in <a href=\"https://mastodon.social/tags/Iraq\" class=\"mention hashtag\" rel=\"tag\">#<span>Iraq</span></a> and <a href=\"https://mastodon.social/tags/Jordan\" class=\"mention hashtag\" rel=\"tag\">#<span>Jordan</span></a>; the measure comes amid heightened security concerns in both countries, with authorities citing the spread of extremist content, incitement and threats to national security.</p>",
+  "tags": [
+   {
+    "name": "iraq"
+   },
+   {
+    "name": "jordan"
+   }
+  ]
+ },
+ {
+  "id": "117496443044977066",
+  "url": "https://mastodon.social/@netblocks/117496443044977066",
+  "created_at": "2026-10-24T14:50:40.016Z",
+  "content": "<p>⚠️ Update: Crimea remains largely offline more than 16 hours after Ukrainian drone attacks target Taman substation in Krasnodar Krai, Russia, disrupting the supply of electricity to the occupied peninsula.</p>",
+  "tags": []
+ },
+ {
+  "id": "117458574184965539",
+  "url": "https://mastodon.social/@netblocks/117458574184965539",
+  "created_at": "2026-10-17T22:20:07.075Z",
+  "content": "<p>⚠️ Confirmed: Live network data show a significant reduction in internet connectivity across the US territory of <a href=\"https://mastodon.social/tags/Guam\" class=\"mention hashtag\" rel=\"tag\">#<span>Guam</span></a> corresponding to power outages as Category 4-equivalent Super Typhoon <a href=\"https://mastodon.social/tags/Champi\" class=\"mention hashtag\" rel=\"tag\">#<span>Champi</span></a> passes the island; observed connectivity is now down to 41% of ordinary levels</p>",
+  "tags": [
+   {
+    "name": "guam"
+   },
+   {
+    "name": "champi"
+   }
+  ]
+ },
+ {
+  "id": "117456321373291176",
+  "url": "https://mastodon.social/@netblocks/117456321373291176",
+  "created_at": "2026-10-17T12:47:11.895Z",
+  "content": "<p>⚠️ Confirmed: Metrics show a decline in internet connectivity in Sri Lanka corresponding to a nationwide power outage as energy grid operator NSO reports a total system failure linked to instability in the national transmission network</p>",
+  "tags": []
+ },
+ {
+  "id": "117402669539262170",
+  "url": "https://mastodon.social/@netblocks/117402669539262170",
+  "created_at": "2026-10-08T01:22:49.875Z",
+  "content": "<p>⚠️ Confirmed: Metrics show a significant disruption to the network of Russian internet and cloud giant Yandex. Reports indicate a major fire at one of the company&#39;s data centers in Sasovo, Ryazan Oblast, <a href=\"https://mastodon.social/tags/Russia\" class=\"mention hashtag\" rel=\"tag\">#<span>Russia</span></a>, after a Ukrainian drone attack campaign.</p>",
+  "tags": [
+   {
+    "name": "russia"
+   }
+  ]
+ },
+ {
+  "id": "117459385064329291",
+  "url": "https://mastodon.social/@netblocks/117459385064329291",
+  "created_at": "2026-10-18T01:46:20.109Z",
+  "content": "<p>⚠️ Confirmed: Russian social media network VK (VKontakte) is currently experiencing a major disruption, with metrics showing connectivity at 56% of ordinary levels. The incident comes amid reports of a Ukrainian drone attack in the vicinity of its St. Petersburg data center</p>",
+  "tags": []
+ }
+]

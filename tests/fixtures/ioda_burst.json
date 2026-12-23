@@ -1,0 +1,748 @@
+{
+ "data": [
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "AD",
+    "name": "Andorra",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 300,
+   "historyValue": 307
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "AF",
+    "name": "Afghanistan",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 645,
+   "historyValue": 652
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "AG",
+    "name": "Antigua And Barbuda",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 159,
+   "historyValue": 166
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "BB",
+    "name": "Barbados",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 384,
+   "historyValue": 391
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "BI",
+    "name": "Burundi",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 146,
+   "historyValue": 153
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "BJ",
+    "name": "Benin",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 590,
+   "historyValue": 597
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "BN",
+    "name": "Brunei Darussalam",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 544,
+   "historyValue": 551
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "BS",
+    "name": "Bahamas",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 644,
+   "historyValue": 651
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "BT",
+    "name": "Bhutan",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 201,
+   "historyValue": 208
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "BZ",
+    "name": "Belize",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 473,
+   "historyValue": 480
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "CD",
+    "name": "Democratic Republic Of The Congo",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 465,
+   "historyValue": 472
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "CF",
+    "name": "Central African Republic",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 50,
+   "historyValue": 54
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "CG",
+    "name": "Congo",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 564,
+   "historyValue": 570
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "CV",
+    "name": "Cape Verde",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 194,
+   "historyValue": 201
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "DJ",
+    "name": "Djibouti",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 278,
+   "historyValue": 285
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "DM",
+    "name": "Dominica",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 127,
+   "historyValue": 134
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "ER",
+    "name": "Eritrea",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 48,
+   "historyValue": 55
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "FJ",
+    "name": "Fiji",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 580,
+   "historyValue": 587
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "FM",
+    "name": "Federated States Of Micronesia",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 76,
+   "historyValue": 83
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "GD",
+    "name": "Grenada",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 100,
+   "historyValue": 107
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "GN",
+    "name": "Guinea",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 148,
+   "historyValue": 155
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "GQ",
+    "name": "Equatorial Guinea",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 114,
+   "historyValue": 121
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "GW",
+    "name": "Guinea-Bissau",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 55,
+   "historyValue": 62
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "GY",
+    "name": "Guyana",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 301,
+   "historyValue": 308
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "HT",
+    "name": "Haiti",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 652,
+   "historyValue": 659
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "KI",
+    "name": "Kiribati",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 49,
+   "historyValue": 55
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "KM",
+    "name": "Comoros",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 55,
+   "historyValue": 62
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "KN",
+    "name": "Saint Kitts And Nevis",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 132,
+   "historyValue": 139
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "KP",
+    "name": "North Korea",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 19,
+   "historyValue": 22
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "LC",
+    "name": "Saint Lucia",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 77,
+   "historyValue": 84
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "LI",
+    "name": "Liechtenstein",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 439,
+   "historyValue": 446
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "LR",
+    "name": "Liberia",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 177,
+   "historyValue": 184
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "LS",
+    "name": "Lesotho",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 526,
+   "historyValue": 533
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "MC",
+    "name": "Monaco",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 308,
+   "historyValue": 315
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "MH",
+    "name": "Marshall Islands",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 44,
+   "historyValue": 48
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "ML",
+    "name": "Mali",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 347,
+   "historyValue": 353
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "MR",
+    "name": "Mauritania",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 210,
+   "historyValue": 217
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "MV",
+    "name": "Maldives",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 388,
+   "historyValue": 394
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "MW",
+    "name": "Malawi",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 947,
+   "historyValue": 958
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "NE",
+    "name": "Niger",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 193,
+   "historyValue": 200
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "NR",
+    "name": "Nauru",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 65,
+   "historyValue": 72
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "PG",
+    "name": "Papua New Guinea",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 306,
+   "historyValue": 313
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "PW",
+    "name": "Palau",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 53,
+   "historyValue": 60
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "SB",
+    "name": "Solomon Islands",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 97,
+   "historyValue": 104
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "SC",
+    "name": "Seychelles",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 517,
+   "historyValue": 533
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "SL",
+    "name": "Sierra Leone",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 303,
+   "historyValue": 310
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "SM",
+    "name": "San Marino",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 160,
+   "historyValue": 167
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "SO",
+    "name": "Somalia",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 197,
+   "historyValue": 204
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "SR",
+    "name": "Suriname",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 356,
+   "historyValue": 363
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "ST",
+    "name": "Sao Tome And Principe",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 83,
+   "historyValue": 90
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "SZ",
+    "name": "Swaziland",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 260,
+   "historyValue": 271
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "TD",
+    "name": "Chad",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 85,
+   "historyValue": 92
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "TM",
+    "name": "Turkmenistan",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 154,
+   "historyValue": 161
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "TO",
+    "name": "Tonga",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 74,
+   "historyValue": 81
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "TL",
+    "name": "Timor-Leste",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 108,
+   "historyValue": 115
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "TV",
+    "name": "Tuvalu",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 76,
+   "historyValue": 83
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "VA",
+    "name": "Holy See (Vatican City State)",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 123,
+   "historyValue": 130
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "VC",
+    "name": "Saint Vincent And The Grenadines",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 153,
+   "historyValue": 160
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "VU",
+    "name": "Vanuatu",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 95,
+   "historyValue": 102
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "WS",
+    "name": "Samoa",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 111,
+   "historyValue": 118
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "ZW",
+    "name": "Zimbabwe",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 967,
+   "historyValue": 977
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "SS",
+    "name": "South Sudan",
+    "type": "country"
+   },
+   "time": 1797872400,
+   "level": "critical",
+   "value": 108,
+   "historyValue": 115
+  }
+ ]
+}

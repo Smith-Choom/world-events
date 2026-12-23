@@ -1,0 +1,100 @@
+{
+ "data": [
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "KZ",
+    "name": "Kazakhstan",
+    "type": "country"
+   },
+   "time": 1797033900,
+   "level": "critical",
+   "value": 12258,
+   "historyValue": 12515
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "KZ",
+    "name": "Kazakhstan",
+    "type": "country"
+   },
+   "time": 1797040800,
+   "level": "normal",
+   "value": 12509,
+   "historyValue": 12515
+  },
+  {
+   "datasource": "ping-slash24",
+   "entity": {
+    "code": "2082",
+    "name": "Pavlodar",
+    "type": "region"
+   },
+   "time": 1797033600,
+   "level": "critical",
+   "value": 202,
+   "historyValue": 382
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "2082",
+    "name": "Pavlodar",
+    "type": "region"
+   },
+   "time": 1797033900,
+   "level": "critical",
+   "value": 558,
+   "historyValue": 802
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "2083",
+    "name": "East Kazakhstan",
+    "type": "region"
+   },
+   "time": 1797033900,
+   "level": "critical",
+   "value": 255,
+   "historyValue": 265
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "2082",
+    "name": "Pavlodar",
+    "type": "region"
+   },
+   "time": 1797040800,
+   "level": "normal",
+   "value": 799,
+   "historyValue": 802
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "2083",
+    "name": "East Kazakhstan",
+    "type": "region"
+   },
+   "time": 1797040800,
+   "level": "normal",
+   "value": 265,
+   "historyValue": 265
+  },
+  {
+   "datasource": "ping-slash24",
+   "entity": {
+    "code": "2082",
+    "name": "Pavlodar",
+    "type": "region"
+   },
+   "time": 1797070800,
+   "level": "normal",
+   "value": 353,
+   "historyValue": 382
+  }
+ ]
+}

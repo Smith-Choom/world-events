@@ -1,0 +1,28 @@
+{
+ "data": [
+  {
+   "datasource": "ping-slash24",
+   "entity": {
+    "code": "LK",
+    "name": "Sri Lanka",
+    "type": "country"
+   },
+   "time": 1792281600,
+   "level": "critical",
+   "value": 92,
+   "historyValue": 562
+  },
+  {
+   "datasource": "ping-slash24",
+   "entity": {
+    "code": "LK",
+    "name": "Sri Lanka",
+    "type": "country"
+   },
+   "time": 1792285200,
+   "level": "normal",
+   "value": 553,
+   "historyValue": 562
+  }
+ ]
+}

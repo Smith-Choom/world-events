@@ -1,0 +1,88 @@
+{
+ "data": [
+  {
+   "datasource": "ping-slash24",
+   "entity": {
+    "code": "PY",
+    "name": "Paraguay",
+    "type": "country"
+   },
+   "time": 1796776200,
+   "level": "critical",
+   "value": 1371,
+   "historyValue": 1741
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "PY",
+    "name": "Paraguay",
+    "type": "country"
+   },
+   "time": 1796778000,
+   "level": "critical",
+   "value": 4514,
+   "historyValue": 4616
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "PY",
+    "name": "Paraguay",
+    "type": "country"
+   },
+   "time": 1796810100,
+   "level": "normal",
+   "value": 4614,
+   "historyValue": 4616
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "PY",
+    "name": "Paraguay",
+    "type": "country"
+   },
+   "time": 1796819400,
+   "level": "critical",
+   "value": 4536,
+   "historyValue": 4616
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "PY",
+    "name": "Paraguay",
+    "type": "country"
+   },
+   "time": 1796821800,
+   "level": "normal",
+   "value": 4613,
+   "historyValue": 4616
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "PY",
+    "name": "Paraguay",
+    "type": "country"
+   },
+   "time": 1796883600,
+   "level": "critical",
+   "value": 4507,
+   "historyValue": 4618
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "PY",
+    "name": "Paraguay",
+    "type": "country"
+   },
+   "time": 1796901600,
+   "level": "normal",
+   "value": 4605,
+   "historyValue": 4618
+  }
+ ]
+}

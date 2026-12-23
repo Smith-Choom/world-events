@@ -1,0 +1,112 @@
+{
+ "data": [
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "2951",
+    "name": "Plateau",
+    "type": "region"
+   },
+   "time": 1797870900,
+   "level": "critical",
+   "value": 28,
+   "historyValue": 176
+  },
+  {
+   "datasource": "ping-slash24",
+   "entity": {
+    "code": "133",
+    "name": "Entre Ríos",
+    "type": "region"
+   },
+   "time": 1797898800,
+   "level": "critical",
+   "value": 516,
+   "historyValue": 656
+  },
+  {
+   "datasource": "ping-slash24",
+   "entity": {
+    "code": "133",
+    "name": "Entre Ríos",
+    "type": "region"
+   },
+   "time": 1797918600,
+   "level": "normal",
+   "value": 528,
+   "historyValue": 656
+  },
+  {
+   "datasource": "ping-slash24",
+   "entity": {
+    "code": "133",
+    "name": "Entre Ríos",
+    "type": "region"
+   },
+   "time": 1797919200,
+   "level": "critical",
+   "value": 518,
+   "historyValue": 656
+  },
+  {
+   "datasource": "ping-slash24",
+   "entity": {
+    "code": "133",
+    "name": "Entre Ríos",
+    "type": "region"
+   },
+   "time": 1797922200,
+   "level": "normal",
+   "value": 525,
+   "historyValue": 656
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "113",
+    "name": "Santa Cruz",
+    "type": "region"
+   },
+   "time": 1797957000,
+   "level": "critical",
+   "value": 231,
+   "historyValue": 235
+  },
+  {
+   "datasource": "ping-slash24",
+   "entity": {
+    "code": "113",
+    "name": "Santa Cruz",
+    "type": "region"
+   },
+   "time": 1797957600,
+   "level": "critical",
+   "value": 80,
+   "historyValue": 101
+  },
+  {
+   "datasource": "ping-slash24",
+   "entity": {
+    "code": "113",
+    "name": "Santa Cruz",
+    "type": "region"
+   },
+   "time": 1797961200,
+   "level": "normal",
+   "value": 93,
+   "historyValue": 101
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "113",
+    "name": "Santa Cruz",
+    "type": "region"
+   },
+   "time": 1797961200,
+   "level": "normal",
+   "value": 235,
+   "historyValue": 235
+  }
+ ]
+}
