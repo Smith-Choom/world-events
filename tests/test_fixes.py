@@ -421,5 +421,14 @@ class Styles(unittest.TestCase):
             for before in web("style.css").split(column)[:-1]:
                 self.assertTrue(before.endswith('html:not([data-size="3"]) '), column)
 
+
+class Printing(unittest.TestCase):
+    def test_an_opened_answer_is_set_in_the_page_while_printing(self):
+        self.assertIn("addEventListener('beforeprint'", web("app.js"))
+        self.assertIn("addEventListener('afterprint'", web("app.js"))
+        paper = web("style.css").split("/* paper:")[1]
+        self.assertIn(".board.on .slot{display:block;overflow:visible}", paper)
+        self.assertIn("color-scheme:light", paper)
+
 if __name__ == "__main__":
     unittest.main()

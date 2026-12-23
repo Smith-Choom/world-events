@@ -47,3 +47,8 @@ dialog{width:min(46rem,94vw);max-height:90vh;border:0;border-radius:1rem;padding
 .thr .lst li>span.ink{color:var(--ink)}dd .det>summary{min-height:2.3rem}.thr{padding:.35rem 0;border-top:.06rem solid var(--rule)}.thr>summary{flex-wrap:wrap}
 .thr>summary .t{font-weight:700;font-size:1.1rem}.thr>summary .st{margin-left:auto;padding-left:1rem;text-align:right;white-space:nowrap}.thr>div{padding:.6rem 0 1rem 1.4rem}
 @media(max-width:26rem){.thr>div{padding-left:0}}
+/* paper: only the opened answer when one is open, all of it, in dark ink */
+@media print{:root:root{--bg:#fff;--panel:#fff;--ink:#14202b;--soft:#384754;--rule:#c3d0d9;--ctl:#526372;--link:#82124f;--sea:#d3e5ee;--land:#f3e7c3;--coast:#9a8c60;--pin:#82124f;--pinink:#fff;--calm:#1d5038;--warnbg:#fff1d6;--warnink:#2b1a08;color-scheme:light}
+.map,.k,.pin i{-webkit-print-color-adjust:exact;print-color-adjust:exact}.bar,.more,.strip .go{display:none}
+.board.on .slot{display:block;overflow:visible}.board.on :is(.rows,.mapcol),main:has(.board.on) .status,html.shut:has(dialog[open]) .wrap{display:none}.board.on .rail{grid-column:1}
+html.shut{overflow:visible}dialog[open]{position:absolute;inset:0 0 auto;width:auto;max-width:none;height:auto;max-height:none;overflow:visible}dialog::backdrop{display:none}}
