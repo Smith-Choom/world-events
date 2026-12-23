@@ -32,10 +32,13 @@ def gather(ctx, saved, log):
         except Exception as exc:  # a changed format must not break the run
             error = "unexpected answer (%s)" % type(exc).__name__
         else:
-            slot.update(data=data, last_success=iso(ctx.now), failing_since=None,
-                        newest=data.pop("newest", None) or slot["newest"], error=None)
-            log("%s: ok, %d records" % (module.NAME, len(data["records"])))
-            continue
+            problem, newest = data.pop("problem", None), data.pop("newest", None) or slot["newest"]
+            if problem is None:
+                slot.update(data=data, last_success=iso(ctx.now), failing_since=None, newest=newest, error=None)
+                log("%s: ok, %d records" % (module.NAME, len(data["records"])))
+                continue
+            slot.update(data=data, newest=newest)
+            error = problem
         slot.update(error=error, failing_since=slot["failing_since"] or iso(ctx.now))
         log("%s: FAILED: %s" % (module.NAME, error))
 
@@ -51,23 +54,32 @@ def source_status(ctx, saved):
             since = parse_time(slot["last_success"] or slot["failing_since"])
             row["stale"] = bool(slot["error"] and since and
                                 ctx.now - since > dt.timedelta(hours=module.STALE_HOURS))
+        row["date_only"] = getattr(module, "DATE_ONLY", False)
+        row["note"] = ""
+        if row["enabled"] and slot and slot["last_success"] and hasattr(module, "note"):
+            row["note"] = module.note(slot["data"], ctx.now)
         rows.append(row)
     return rows
 
 
 def assemble(ctx, saved):
-    reports, articles, bursts = [], [], []
+    reports, articles, bursts, documents, news = [], [], [], [], []
     for module in ALL:
         slot = saved["sources"].get(module.NAME)
         if not slot:
             continue
         records = slot["data"].get("records", [])
-        if module.KIND == "news":
-            articles += records
+        if module.KIND == "policy":
+            if slot["data"]:
+                try:
+                    documents += module.events(slot["data"], ctx.now)
+                except Exception as exc:  # one source's bad record must not stop the page
+                    slot["error"] = "records could not be shown (%s)" % type(exc).__name__
         else:
-            reports += records
+            {"outage": reports, "news": articles, "military": news}[module.KIND].extend(records)
         bursts += slot["data"].get("bursts", [])
     explained, signals, long_running = match.build(reports, articles, saved["news"], ctx.now)
+    explained = match.best_first(explained + match.document_events(documents, ctx.now))
     events = explained + signals + long_running
     match.check_causes(events)
     saved["news"] = {r["id"]: e["related_news"] for e in events if e["related_news"] for r in e["reports"]}
@@ -85,7 +97,8 @@ def assemble(ctx, saved):
         if s["stale"]:
             notices.append({"kind": "stale", "source": s["label"], "time": s["last_success"]})
     return {"built_at": iso(ctx.now), "page_stale_hours": PAGE_STALE_HOURS, "notices": notices,
-            "events": explained, "signals": signals, "long_running": long_running, "sources": sources}
+            "events": explained, "signals": signals, "long_running": long_running,
+            "military": match.military(news, ctx.now), "sources": sources}
 
 
 def _pack(saved):

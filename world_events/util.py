@@ -80,9 +80,9 @@ def safe_url(url, allow_http=False):
     return url
 
 
-def make_cause(quote, said_by, link):
+def make_cause(quote, said_by, link, cap=400):
     """A cause needs all three: the words, who said them and where."""
-    quote, said_by, link = clean(quote, 400), clean(said_by, 60), safe_url(link)
+    quote, said_by, link = clean(quote, cap), clean(said_by, 60), safe_url(link)
     if not (quote and said_by and link):
         return None
     return {"quote": quote, "said_by": said_by, "link": link}

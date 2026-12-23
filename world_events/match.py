@@ -13,9 +13,9 @@ MIN_SCORE = 20
 NEWS_BEFORE = dt.timedelta(hours=6)
 NEWS_AFTER = dt.timedelta(hours=24)
 NEWS_MAX = 3
-# What the page calls an event's "cause" text, by kind. Kinds other than outage come in later stages.
-CAUSE_LABELS = {"outage": "Likely cause", "cisa": "What the flaws are",
-                "advisory": "Reason given", "bill": "Subject"}
+# What the page calls an event's "cause" text, by kind. A presidential document has none.
+CAUSE_LABELS = {"outage": "Likely cause", "exploited_flaw": "What the flaws are",
+                "advisory": "Reason given", "congress": "Subject", "presidential": ""}
 
 
 def _interval(r, now):
@@ -141,17 +141,68 @@ def score(members, started, is_open, now, confidence):
             parts["depth"] = 10
     if confidence == "multiple_sources":
         parts["agreement"] = 15
-    age = now - started
-    if age <= dt.timedelta(hours=24):
-        parts["fresh"] = 20
-    elif age <= dt.timedelta(hours=72) or is_open:
-        parts["fresh"] = 10
+    if _fresh(started, is_open, now):
+        parts["fresh"] = _fresh(started, is_open, now)
     total = sum(parts.values())
     if confidence == "signal_only" and total > SIGNAL_CAP:
         parts["cap"] = SIGNAL_CAP - total
         total = SIGNAL_CAP
     parts["total"] = total
     return parts
+
+
+def _fresh(started, is_open, now):
+    age = now - started
+    if age <= dt.timedelta(hours=24):
+        return 20
+    if age <= dt.timedelta(hours=72) or is_open:
+        return 10
+    return 0
+
+
+def document_events(events, now):
+    """Label and score dated documents; drop the old and the low."""
+    out = []
+    for event in events:
+        parts = {"base": event.pop("base")}
+        parts.update(event.pop("extras"))
+        fresh = _fresh(parse_time(event["started"]), False, now)
+        if fresh:
+            parts["fresh"] = fresh
+        parts["total"] = sum(parts.values())
+        listed = parse_time(event.pop("listed_from"))
+        if parts["total"] < MIN_SCORE or now - listed > dt.timedelta(days=LIST_DAYS):
+            continue
+        event.update(score=parts, cause_label=CAUSE_LABELS[event["kind"]], long_running=False)
+        out.append(event)
+    return out
+
+
+def best_first(events):
+    events = sorted(events, key=lambda e: e["id"])
+    events.sort(key=lambda e: (e["score"]["total"], e["started"]), reverse=True)
+    return events
+
+
+def signal_rows(signals):
+    """Unexplained signals by country, for display only. First in each row is the strongest, then newest."""
+    rows = {}
+    for event in signals:  # already best first
+        rows.setdefault(event["places"][0]["country"], []).append(event)
+    return list(rows.values())
+
+
+def military(items, now):
+    """Newest first, one entry per story across the feeds."""
+    cutoff = iso(now - dt.timedelta(days=LIST_DAYS))
+    out, links, headlines = [], set(), set()
+    for item in sorted(items, key=lambda i: (i["time"], i["link"]), reverse=True):
+        key = re.sub(r"\W+", "", item["headline"].casefold())
+        if item["time"] >= cutoff and item["link"] not in links and key not in headlines:
+            links.add(item["link"])
+            headlines.add(key)
+            out.append(item)
+    return out
 
 
 def build_event(members, now):
@@ -249,8 +300,7 @@ def build(reports, articles, earlier_news, now):
             e["related_news"] = related(e, articles, seen)
         e["long_running"] = old
         events.append(e)
-    events.sort(key=lambda e: e["id"])
-    events.sort(key=lambda e: (e["score"]["total"], e["started"]), reverse=True)
+    events = best_first(events)
     explained = [e for e in events if not e["long_running"] and e["confidence"] != "signal_only"]
     signals = [e for e in events if not e["long_running"] and e["confidence"] == "signal_only"]
     return explained, signals, [e for e in events if e["long_running"]]
@@ -259,8 +309,9 @@ def build(reports, articles, earlier_news, now):
 def check_causes(events):
     """A cause without words, name and link must never reach the page."""
     for e in events:
-        c = e["cause"]
-        if c is not None and not (c.get("quote") and c.get("said_by") and c.get("link", "").startswith("https://")):
+        for c in [e["cause"]] + e.get("more_causes", []):
+            if c is None or (c.get("quote") and c.get("said_by") and c.get("link", "").startswith("https://")):
+                continue
             raise ValueError("cause without quote, name and link in %s" % e["id"])
 
 

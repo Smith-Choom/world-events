@@ -26,10 +26,15 @@ $reported
 </section>
 <section aria-labelledby="h-signals">
 <h2 id="h-signals">Unexplained signals</h2>
-<p>A measurement dropped. Nobody we read has said why, or that anything happened.</p>
+<p>A measurement dropped. Nobody we read has said why, or that anything happened. One entry per country: the strongest, newest drop, with the others folded under it.</p>
 $signals
 </section>
 $long_running
+<section aria-labelledby="h-military">
+<h2 id="h-military">Military news</h2>
+<p>News headlines, not alerts. Newest first.</p>
+$military
+</section>
 <section aria-labelledby="h-sources">
 <h2 id="h-sources">Sources</h2>
 <table>
@@ -42,7 +47,7 @@ $sources
 </section>
 </main>
 <footer>
-<p>Headlines, short quotes and links belong to their publishers. Outage reports: <a href="https://netblocks.org/" rel="noopener noreferrer">NetBlocks</a>. Outage signals: <a href="https://ioda.inetintel.cc.gatech.edu/" rel="noopener noreferrer">IODA, Georgia Tech</a>. News matching: <a href="https://www.gdeltproject.org/" rel="noopener noreferrer">the GDELT Project</a>.$credit_cloudflare</p>
+<p>Headlines, short quotes and links belong to their publishers. Outage reports: <a href="https://netblocks.org/" rel="noopener noreferrer">NetBlocks</a>. Outage signals: <a href="https://ioda.inetintel.cc.gatech.edu/" rel="noopener noreferrer">IODA, Georgia Tech</a>. News matching: <a href="https://www.gdeltproject.org/" rel="noopener noreferrer">the GDELT Project</a>. Exploited flaws: CISA. Advisories: U.S. Department of State. Presidential documents: the Federal Register. Bills: Congress.gov. Military news: USNI News, US Navy, US Air Force.$credit_cloudflare</p>
 <p>The same information as data: <a href="data.json">data.json</a>.</p>
 </footer>
 </body>
@@ -52,7 +57,8 @@ $sources
 <article>
 <h3>$title</h3>
 <p class="when">$when</p>
-<p>Where: $where</p>
+$where
+$facts
 $cause
 <p>How sure: $confidence</p>
 <p>Seen by:</p>
@@ -64,6 +70,7 @@ $news
 <summary>Why is this here? Score $total</summary>
 <p>$why</p>
 </details>
+$more
 </article>
 </li>
 <!--block list-->
@@ -77,6 +84,47 @@ $items
 <h2 id="h-long">Still going for more than a week</h2>
 $body
 </section>
+<!--block where-->
+<p>Where: $text</p>
+<!--block fact-->
+<p>$text</p>
+<!--block cause_said-->
+<p class="cause">$label: $who says: <q>$quote</q> (<a href="$link" rel="noopener noreferrer">source</a>)</p>
+<!--block reason_none-->
+<p class="cause">Reason given: the opening of the advisory states none that can be quoted (<a href="$link" rel="noopener noreferrer">read it</a>).</p>
+<!--block flaws-->
+<p class="cause">$label:</p>
+<ul>
+$items
+</ul>
+<!--block flaws_folded-->
+<details>
+<summary>$label: all $count, in CISA's words</summary>
+<ul>
+$items
+</ul>
+</details>
+<!--block flaw-->
+<li>$about. $who says: <q>$quote</q> (<a href="$link" rel="noopener noreferrer">the list</a>)</li>
+<!--block document-->
+<li><a href="$link" rel="noopener noreferrer">$label</a></li>
+<!--block more-->
+<details>
+<summary>$count more $drops in $country since $since</summary>
+<ul>
+$items
+</ul>
+</details>
+<!--block drop-->
+<li>$title. $when IODA chart: $links</li>
+<!--block chart-->
+<a href="$link" rel="noopener noreferrer">$number</a>
+<!--block military-->
+<ul>
+$items
+</ul>
+<!--block military_item-->
+<li><a href="$link" rel="noopener noreferrer">$headline</a> ($outlet, $time)</li>
 <!--block cause_netblocks-->
 <p class="cause">$label: $who says: <q>$quote</q> (<a href="$link" rel="noopener noreferrer">the post</a>)</p>
 <!--block cause_cloudflare-->
@@ -97,4 +145,4 @@ $items
 <!--block notice-->
 <p class="warning">⚠ $text</p>
 <!--block source-->
-<tr><th scope="row"><a href="$home" rel="noopener noreferrer">$label</a></th><td>$status</td><td>$checked</td><td>$newest</td></tr>
+<tr><th scope="row"><a href="$home" rel="noopener noreferrer">$label</a></th><td>$status<br>$note</td><td>$checked</td><td>$newest</td></tr>
