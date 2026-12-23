@@ -260,6 +260,15 @@ class Page:
 
     # ---- shared pieces
 
+    def missed(self, *names):
+        """The places whose last try failed, though not yet for long: when each was last read."""
+        return m(*[m(" ", self.silent(n)) for n in names if self.source(n)["enabled"] and self.source(n)["error"]])
+
+    def quiet(self, value, line, *names):
+        """A row with nothing new. It has a check mark only when the last try to read each of these places worked."""
+        missed = self.missed(*names)
+        return value, "even" if missed else "calm", m(line, missed)
+
     def title(self, x):
         where = join(places(x)[:3]) if x.get("places") else None
         if x["kind"] == "update":
@@ -816,7 +825,7 @@ class Page:
         lead = ""
         if not everything:
             lead = (p(self.silent("netblocks"), "lead") if self.down("netblocks")
-                    else p(m(strong("None reported."), " ", self.no_outage()), "lead"))
+                    else p(m(strong("None reported."), " ", self.no_outage(), self.missed("netblocks", "cloudflare")), "lead"))
         aside = ""
         if self.dips:
             aside = p(go(w("dip.see", n=count(len(self.dips), "internet dip")), "dips"), "aside")
@@ -918,7 +927,7 @@ class Page:
             items.append((name, w("all.dip", date=stamp(x["started"], precise(x)), state=state,
                                   org=join(x["reported_by"])), self.links_line([self.charts(x)])))
         return self.panel("dips", self.dips_heading() if self.dips else w("dips.heading"), m(
-            p(w("dips.lead" if self.dips else "dips.lead.none"), "lead"), *[self.dip(g) for g in self.groups],
+            p(w("dips.lead") if self.dips else m(w("dips.lead.none"), self.missed("ioda")), "lead"), *[self.dip(g) for g in self.groups],
             self.every("dips-all", words.TOPICS["dips"], self.topic_list(items), ["ioda"],
                        [("ioda", "IODA’s own site")])))
 
@@ -1015,7 +1024,7 @@ class Page:
                                               w("cyber.do.maker", product_or=either), other))
         if not articles:
             articles = [p(self.silent("cisa") if self.down("cisa")
-                          else m(strong(w("cyber.none")), " ", w("row.cyber.none")))]
+                          else m(strong(w("cyber.none")), " ", w("row.cyber.none"), self.missed("cisa")))]
         lines = []
         for f in self.flaws:
             cve = tag("span", f["cve"], cls="nb")
@@ -1062,7 +1071,7 @@ class Page:
             top = [self.travel_article(x) for x in self.travel]
         else:
             top = [p(self.silent("advisories") if self.down("advisories")
-                     else m(strong(w("travel.none")), " ", self.travel_since()), "lead")]
+                     else m(strong(w("travel.none")), " ", self.travel_since(), self.missed("advisories")), "lead")]
         levels = tag("ul", m(*[tag("li", m(strong("Level %d" % k), tag("span", v))) for k, v in words.LEVELS.items()]),
                      cls="lv")
         items = []
@@ -1190,7 +1199,7 @@ class Page:
         elif self.down("fedreg"):
             top = [p(self.silent("fedreg"), "lead")]
         else:
-            top = [p(m(strong(w("order.none")), " ", w("row.wash.none"), " ", self.congress_words()), "lead")]
+            top = [p(m(strong(w("order.none")), " ", w("row.wash.none"), " ", self.congress_words(), self.missed("fedreg")), "lead")]
         lines = [self.policy_line(x) for x in _newest(self.orders + self.bills)]
         listed = self.topic_list(lines)
         if self.named:
@@ -1350,7 +1359,7 @@ class Page:
                     w("row.update", org=updates[0]["said"]["said_by"], n_updates=self.n_updates()))
         if self.down("netblocks"):
             return "Could not check", "even", self.silent("netblocks")
-        return "None reported", "calm", self.no_outage()
+        return self.quiet("None reported", self.no_outage(), "netblocks", "cloudflare")
 
     def no_outage(self):
         """Names only the sources that were in fact read."""
@@ -1363,7 +1372,7 @@ class Page:
         if not self.flaws:
             if self.down("cisa"):
                 return "Could not check", "even", self.silent("cisa")
-            return "No new ones", "calm", w("row.cyber.none")
+            return self.quiet("No new ones", w("row.cyber.none"), "cisa")
         home = self.home_rows()
         in_home = [f for f in self.flaws if f["row"] in home]
         if len(in_home) == 1:
@@ -1380,7 +1389,7 @@ class Page:
         if not self.travel:
             if self.down("advisories"):
                 return "Could not check", "even", self.silent("advisories")
-            return "No changes", "calm", self.travel_since()
+            return self.quiet("No changes", self.travel_since(), "advisories")
         x = (self.raised or self.travel)[0]
         total, up = len(self.travel), len(self.raised)
         if up == total:
@@ -1434,7 +1443,7 @@ class Page:
             return bills, "", m(line, " " if congress else "", congress)
         if self.down("fedreg"):
             return "Could not check", "even", self.silent("fedreg")
-        return "No new security orders", "calm", m(w("row.wash.none"), " " if congress else "", congress)
+        return self.quiet("No new security orders", m(w("row.wash.none"), " " if congress else "", congress), "fedreg")
 
     def topic_rows(self):
         """One entry for each topic beside the map. A new topic is one more entry here and its panel."""
@@ -1458,7 +1467,7 @@ class Page:
         else:
             unsure = self.down("ioda")
             first = w("strip.dips.unsure" if unsure else "strip.dips.none")
-            second = self.silent("ioda") if unsure else w("strip.dips.quiet")
+            second = self.silent("ioda") if unsure else m(w("strip.dips.quiet"), self.missed("ioda"))
             mark, link = "", "What is a dip?"
         return tag("a", m(mark, tag("span", m(strong(first), tag("span", second, cls="soft"))),
                           tag("span", link, cls="go")), cls="strip", href="#dips", data_open="dips")

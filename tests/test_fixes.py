@@ -313,5 +313,37 @@ class DaysAndYears(Folder):
         run(self.folder, warned(day="Wed, 09 Jul 2025 12:00:00 GMT"))
         self.assertIn("A government warning of Jul 9, 2025", text(read(self.folder, "index.html")))
 
+
+class CheckMark(Folder):
+    ROWS = {"outages": "netblocks", "cyber": "cisa", "travel": "advisories", "washington": "fedreg"}
+
+    def calm(self, ident):
+        page = read(self.folder, "index.html")
+        start = page.index('<a class="row" href="#%s"' % ident)
+        return 'class="n calm"' in page[start:page.index("</a>", start)], row(page, ident)
+
+    def test_each_row_after_one_failed_try(self):
+        internet = Internet()
+        internet.netblocks = [dict(internet.netblocks[0], created_at="2026-12-01T00:00:00Z")]
+        internet.ioda = []
+        for flaw in internet.cisa["vulnerabilities"]:
+            flaw["dateAdded"] = "2026-12-01"
+        for order in internet.fedreg["results"]:
+            order["publication_date"] = "2026-12-01"
+        run(self.folder, internet)
+        for ident in self.ROWS:
+            self.assertTrue(self.calm(ident)[0], ident)
+        self.assertNotIn("has not answered", strip(read(self.folder, "index.html")))
+        internet.broken = {name: "timeout" for name in (*self.ROWS.values(), "ioda")}
+        run(self.folder, internet, "2026-12-23T19:00:00Z")
+        since = "has not answered since Dec 23 at 12:00 PM Eastern."
+        for ident in self.ROWS:
+            with self.subTest(ident):
+                calm, line = self.calm(ident)
+                self.assertFalse(calm)
+                self.assertIn(since, line)
+                self.assertIn(since, part(read(self.folder, "index.html"), ident).split("Everything on")[0])
+        self.assertIn(since, strip(read(self.folder, "index.html")))
+
 if __name__ == "__main__":
     unittest.main()
