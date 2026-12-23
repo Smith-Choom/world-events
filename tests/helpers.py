@@ -88,6 +88,18 @@ def articles(rows=None):
 NOW = "2026-12-23T17:00:00Z"
 
 
+FEEDS = ("usni", "navy", "airforce")
+NEW = ("cisa", "advisories", "fedreg", "congress") + FEEDS
+HOSTS = (("mastodon", "netblocks"), ("ioda", "ioda"), ("gdelt", "gdelt"), ("cloudflare", "cloudflare"),
+         ("cisa", "cisa"), ("cadataapi.state.gov", "advisories"), ("federalregister", "fedreg"),
+         ("api.congress.gov", "congress"), ("usni.org", "usni"), ("navy.mil", "navy"), ("af.mil", "airforce"))
+
+
+def raw(name):
+    with open(os.path.join(HERE, "fixtures", name), "rb") as f:
+        return f.read()
+
+
 class Internet:
     """Answers every address the pipeline asks for. Set .broken[name] to fail a source."""
 
@@ -99,12 +111,18 @@ class Internet:
         self.ioda = [alert("region", "2951", "2026-12-23T04:00:00Z", 28, 176)]
         self.gkg = fixture("gdelt_rows.json")
         self.cloudflare = [fixture_cloudflare()]
+        self.cisa = fixture("cisa.json")
+        self.advisories = fixture("advisories.json")
+        self.fedreg = fixture("fedreg.json")
+        self.congress = fixture("congress.json")
+        self.feeds = {n: raw(n + ".xml") for n in FEEDS}
 
     def __call__(self, url, headers=None, **kw):
         self.asked.append((url, headers or {}))
-        name = ("netblocks" if "mastodon" in url else "ioda" if "ioda" in url else
-                "gdelt" if "gdelt" in url else "cloudflare" if "cloudflare" in url else "state")
+        name = next((n for part, n in HOSTS if part in url), "published")
         mode = self.broken.get(name)
+        if name == "cisa" and "github" not in url:
+            mode = mode or self.broken.get("cisa_primary")
         if mode == "timeout":
             raise FetchError("%s timed out" % name)
         if mode == "403":
@@ -126,6 +144,20 @@ class Internet:
             return 200, gkg_zip(self.gkg)
         if name == "cloudflare":
             return 200, body({"success": True, "result": {"annotations": self.cloudflare}})
+        if name in ("cisa", "advisories", "fedreg"):
+            return 200, body(getattr(self, name))
+        if name == "congress":
+            if "offset=" in url:
+                return 200, body({"bills": self.congress["bills"]})
+            kind, number = url.split("?")[0].split("/")[-2:]
+            detail = self.congress["details"].get("%s_%s" % (kind, number))
+            if detail is None:
+                if self.congress.get("no_more_details"):
+                    raise FetchError("api.congress.gov answered 404", 404)
+                detail = {"policyArea": {"name": "Energy"}}
+            return 200, body({"bill": detail})
+        if name in self.feeds:
+            return 200, self.feeds[name]
         raise FetchError("state answered 404", 404)
 
 

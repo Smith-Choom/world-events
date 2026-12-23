@@ -15,12 +15,12 @@ import urllib.error
 import urllib.request
 from unittest import mock
 
-from helpers import HERE, Internet, alert, at, fixture, gkg_zip, ioda_records, read, run
+from helpers import HERE, NEW, Internet, alert, at, fixture, gkg_zip, ioda_records, read, run
 from world_events import net, pipeline, state as memory
 from world_events.sources import SourceError, gdelt
 from world_events.util import clean, safe_url, when
 
-SOURCES = ("netblocks", "ioda", "gdelt", "cloudflare")
+SOURCES = ("netblocks", "ioda", "gdelt", "cloudflare") + NEW
 TOKEN = "cf-SECRET-7d1f0c9a2b"
 CONGRESS = "congress-SECRET-5e8a41"
 ENV = {"CLOUDFLARE_API_TOKEN": TOKEN, "CONGRESS_API_KEY": CONGRESS}
@@ -49,7 +49,8 @@ class FailedSources(Folder):
                     self.assertIn("Failed on the last try", read(folder, "index.html"))
                     # The last good data is still there.
                     state = json.loads(read(folder, "state.json"))
-                    self.assertTrue(state["sources"][name]["data"]["records"])
+                    kept = "levels" if name == "advisories" else "records"
+                    self.assertTrue(state["sources"][name]["data"][kept])
 
     def test_every_source_down_on_the_first_run(self):
         internet = Internet()
@@ -224,7 +225,7 @@ class Memory(Folder):
         internet.broken = {n: "timeout" for n in SOURCES}
         data = run(self.folder, internet, "2026-12-23T17:30:00Z")
         self.assertEqual(self.reset_notices(data)[0]["time"], "2026-12-23T17:00:00Z")
-        self.assertEqual(data["events"], [])
+        self.assertEqual([e for e in data["events"] if e["kind"] == "outage"], [])
         self.assertEqual(len(data["signals"]), 1)
         self.assertNotIn("javascript:", read(self.folder, "index.html"))
 
@@ -338,11 +339,12 @@ class Keys(Folder):
                 internet.broken = {n: mode for n in SOURCES}
                 run(self.folder, internet, "2026-12-23T23:00:00Z", env=ENV, log=logged.append)
         sent = [(u, h) for u, h in internet.asked if h]
-        self.assertTrue(sent, "the Cloudflare key was never sent")
+        self.assertEqual({k for _, h in sent for k in h}, {"Authorization", "X-Api-Key"}, "a key was never sent")
         for url, headers in internet.asked:
             self.assertNotIn(TOKEN, url)
-            if headers:
-                self.assertIn("api.cloudflare.com", url)
+            self.assertNotIn(CONGRESS, url)
+            for value in (headers or {}).values():
+                self.assertIn("api.cloudflare.com" if TOKEN in value else "api.congress.gov", url)
         text = stream.getvalue() + "\n".join(logged)
         for root, _, names in os.walk(self.folder):
             for name in names:
@@ -405,7 +407,10 @@ class LabelAndFilterLog(Folder):
     def test_cause_label_is_a_field_and_no_cause_keeps_its_own_words(self):
         data = run(self.folder, Internet())
         for event in data["events"] + data["signals"]:
-            self.assertEqual((event["kind"], event["cause_label"]), ("outage", "Likely cause"))
+            if event["kind"] == "outage":
+                self.assertEqual(event["cause_label"], "Likely cause")
+            else:
+                self.assertEqual((event["kind"], event["cause_label"]), ("exploited_flaw", "What the flaws are"))
         page = read(self.folder, "index.html")
         self.assertIn("Likely cause: NetBlocks says:", page)
         self.assertIn(">No explanation found yet.<", page)

@@ -1,0 +1,164 @@
+{
+ "bills": [
+  {
+   "congress": 119,
+   "type": "S",
+   "number": "1744",
+   "title": "PORCUPINE Act",
+   "latestAction": {
+    "actionDate": "2026-12-18",
+    "text": "Presented to President."
+   }
+  },
+  {
+   "congress": 119,
+   "type": "HR",
+   "number": "1919",
+   "title": "Anti-CBDC Surveillance State Act",
+   "latestAction": {
+    "actionDate": "2026-12-18",
+    "text": "Received in the Senate and Read twice and referred to the Committee on Banking, Housing, and Urban Affairs."
+   }
+  },
+  {
+   "congress": 119,
+   "type": "S",
+   "number": "527",
+   "title": "Prescription Pricing for the People Act of 2025",
+   "latestAction": {
+    "actionDate": "2026-12-21",
+    "actionTime": "10:11:36",
+    "text": "Held at the desk."
+   }
+  },
+  {
+   "congress": 119,
+   "type": "S",
+   "number": "1316",
+   "title": "Strong Communities Act of 2025",
+   "latestAction": {
+    "actionDate": "2026-12-21",
+    "actionTime": "10:11:49",
+    "text": "Held at the desk."
+   }
+  },
+  {
+   "congress": 119,
+   "type": "S",
+   "number": "855",
+   "title": "Royalty Transparency Act",
+   "latestAction": {
+    "actionDate": "2026-12-16",
+    "actionTime": "19:14:13",
+    "text": "Held at the desk."
+   }
+  },
+  {
+   "congress": 119,
+   "type": "HR",
+   "number": "2290",
+   "title": "World War II Women's Memorial Location Act",
+   "latestAction": {
+    "actionDate": "2026-12-22",
+    "text": "Presented to President."
+   }
+  },
+  {
+   "congress": 119,
+   "type": "HR",
+   "number": "3187",
+   "title": "To require the Secretary of Agriculture to convey a parcel of property of the Forest Service to Perry County, Arkansas, and for other purposes.",
+   "latestAction": {
+    "actionDate": "2026-12-22",
+    "text": "Presented to President."
+   }
+  },
+  {
+   "congress": 119,
+   "type": "HR",
+   "number": "2493",
+   "title": "Improving Care in Rural America Reauthorization Act of 2025",
+   "latestAction": {
+    "actionDate": "2026-12-18",
+    "text": "Presented to President."
+   }
+  },
+  {
+   "congress": 119,
+   "type": "S",
+   "number": "1744",
+   "title": "PORCUPINE Act",
+   "latestAction": {
+    "actionDate": "2026-12-18",
+    "text": "Presented to President."
+   }
+  },
+  {
+   "congress": 119,
+   "type": "HR",
+   "number": "197",
+   "title": "Lake Winnibigoshish Land Exchange Act of 2025",
+   "latestAction": {
+    "actionDate": "2026-12-22",
+    "text": "Presented to President."
+   }
+  },
+  {
+   "congress": 119,
+   "type": "HR",
+   "number": "1681",
+   "title": "Expediting Federal Broadband Deployment Reviews Act",
+   "latestAction": {
+    "actionDate": "2026-12-18",
+    "text": "Presented to President."
+   }
+  },
+  {
+   "congress": 119,
+   "type": "HR",
+   "number": "6392",
+   "title": "Home School Graduation Recognition Act",
+   "latestAction": {
+    "actionDate": "2026-12-18",
+    "text": "Presented to President."
+   }
+  },
+  {
+   "congress": 119,
+   "type": "S",
+   "number": "1262",
+   "title": "A bill to require the Secretary of Agriculture to release a reversionary interest in certain land in the Black River State Forest in Millston, Wisconsin, and for other purposes.",
+   "latestAction": {
+    "actionDate": "2026-12-21",
+    "actionTime": "13:22:24",
+    "text": "Motion to reconsider laid on the table Agreed to without objection."
+   }
+  }
+ ],
+ "details": {
+  "s_1744": {
+   "policyArea": {
+    "name": "International Affairs"
+   },
+   "legislationUrl": "https://www.congress.gov/bill/119th-congress/senate-bill/1744"
+  },
+  "hr_7613": {
+   "policyArea": {
+    "name": "Transportation and Public Works"
+   },
+   "legislationUrl": "https://www.congress.gov/bill/119th-congress/house-bill/7613"
+  },
+  "s_4600": {
+   "policyArea": {
+    "name": "International Affairs"
+   },
+   "legislationUrl": "https://www.congress.gov/bill/119th-congress/senate-bill/4600"
+  },
+  "hr_7257": {
+   "policyArea": {
+    "name": "Energy"
+   },
+   "legislationUrl": "https://www.congress.gov/bill/119th-congress/house-bill/7257"
+  }
+ }
+}
