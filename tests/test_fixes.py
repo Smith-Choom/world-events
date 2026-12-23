@@ -237,5 +237,51 @@ class OneItemWithoutDate(Folder):
         self.assertIsNone(next(s for s in data["sources"] if s["name"] == "ukgov")["error"])
         self.assertEqual(len([s for s in data["usru"]["statements"] if s["who"] == "UK government"]), 1)
 
+
+def notice():
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import notify
+    return notify
+
+
+class Issues:
+    """A stand-in for the gh command. `runs` is how the latest finished runs ended."""
+
+    def __init__(self, runs=()):
+        self.open, self.calls, self.runs = {}, [], list(runs)
+
+    def __call__(self, *args):
+        if args[0] == "api":
+            if any("/runs" in a for a in args):
+                return "".join(r + "\n" for r in self.runs)
+            return "".join(json.dumps({"number": n, "title": t, "user": "github-actions[bot]"}) + "\n"
+                           for n, t in self.open.items())
+        self.calls.append(args[1])
+        if args[1] == "create":
+            self.open[len(self.calls)] = args[3]
+        else:
+            self.open.pop(int(args[2]))
+        return ""
+
+
+class ComesAndGoes(unittest.TestCase):
+    def day(self, answers):
+        gh, start = Issues(), at("2026-12-23T00:00:00Z")
+        good = start
+        for step in range(60):
+            now = start + dt.timedelta(minutes=30 * step)
+            ok = answers(step)
+            good = now if ok else good
+            source = {"label": "NetBlocks", "enabled": True, "error": None if ok else "timed out",
+                      "last_success": iso(good), "stale": not ok and now - good > dt.timedelta(hours=3)}
+            notice().notify([source], gh, now=now)
+        return gh.calls
+
+    def test_a_source_that_comes_and_goes_opens_none(self):
+        self.assertEqual(self.day(lambda step: step % 8 == 0), [])
+
+    def test_a_silent_one_opens_one(self):
+        self.assertEqual(self.day(lambda step: step == 0), ["create"])
+
 if __name__ == "__main__":
     unittest.main()

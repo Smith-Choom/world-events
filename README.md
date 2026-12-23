@@ -34,7 +34,7 @@ Done here on 2026-12-23. For a copy of this repository, do these in order. Actio
 5. Commit and push.
 6. **Actions > Publish page > Run workflow**, then open `https://<account>.github.io/world-events/`. The first build says "History was reset"; that is expected.
 7. Optional: **Settings > Secrets and variables > Actions**, add `CLOUDFLARE_API_TOKEN` and `CONGRESS_API_KEY`.
-8. To hear about failures: turn on email for failed Actions runs, and watch the repository's issues. One issue opens per source that stops answering and closes when it returns.
+8. To hear about failures: turn on email for failed Actions runs, and watch the repository's issues. One issue opens per source that has not answered for a day and closes when it returns.
 
 To switch off again, put the `# ` back, then **Settings > Pages > Unpublish site**.
 
