@@ -46,7 +46,8 @@ class FailedSources(Folder):
                     self.assertTrue(status[name]["error"])
                     self.assertEqual(status[name]["last_success"], "2026-12-23T17:00:00Z")
                     self.assertEqual([s for s in status.values() if s["error"]], [status[name]])
-                    self.assertIn("Failed on the last try", read(folder, "index.html"))
+                    page = read(folder, "index.html")
+                    self.assertTrue("Did not answer on the last try." in page or "Has not answered since" in page)
                     # The last good data is still there.
                     state = json.loads(read(folder, "state.json"))
                     kept = "levels" if name == "advisories" else "records"
@@ -57,8 +58,9 @@ class FailedSources(Folder):
         internet.broken = {n: "timeout" for n in SOURCES}
         run(self.folder, internet, env=ENV)
         page = read(self.folder, "index.html")
-        self.assertIn("Nothing reported", page)
-        self.assertIn("never", page)
+        self.assertIn("We could not check 3 of our sources", page)
+        self.assertIn("Has not answered yet.", page)
+        self.assertNotIn("Nobody we read has reported one", page)
 
     def test_netblocks_falls_back_to_rss(self):
         rss = (b'<rss><channel><item><link>https://mastodon.social/@netblocks/117825216803643062</link>'
@@ -83,7 +85,7 @@ class FailedSources(Folder):
         self.assertFalse([n for n in data["notices"] if n["kind"] == "stale"])
         data = run(self.folder, internet, "2026-12-23T20:30:00Z")
         self.assertEqual([n["source"] for n in data["notices"] if n["kind"] == "stale"], ["IODA"])
-        self.assertIn("⚠ <b>IODA</b> is out of date since", read(self.folder, "index.html"))
+        self.assertIn("IODA has not answered since Dec 23 at 12:00 PM Eastern.", read(self.folder, "index.html"))
         internet.broken = {}
         data = run(self.folder, internet, "2026-12-23T21:00:00Z")
         self.assertFalse([n for n in data["notices"] if n["kind"] == "stale"])
@@ -112,7 +114,7 @@ class Burst(Folder):
         internet.ioda = fixture("ioda_burst.json")["data"]
         data = run(self.folder, internet, "2026-12-21T19:00:00Z")
         self.assertEqual(data["signals"], [])
-        self.assertIn("<b>IODA</b> appears to have had a measurement problem", read(self.folder, "index.html"))
+        self.assertIn("countries seemed to dip in the same minute.", read(self.folder, "index.html"))
         first = ioda_records([alert("country", "PY", "2026-12-21T10:00:00Z", 10, 200)], "2026-12-21T12:00:00Z")
         faulty = [alert("country", c, "2026-12-21T17:00:00Z", 300, 307) for c in ("PY", "AD", "LK", "NG", "KZ")]
         self.assertEqual([r["open"] for r in ioda_records(faulty, "2026-12-21T18:00:00Z", first)["records"]], [True])
@@ -158,8 +160,7 @@ class StalePage(Folder):
     def test_page_carries_what_the_browser_needs(self):
         run(self.folder, Internet())
         page = read(self.folder, "index.html")
-        self.assertIn('data-built="2026-12-23T17:00:00Z" data-stale-hours="2"', page)
-        self.assertIn('<div class="warnings" hidden>\n<p id="old-page" role="alert" hidden>⚠ <b>This page is old:</b>', page)
+        self.assertIn('<p hidden class="band" data-old="2026-12-23T17:00:00Z" data-hours="2">', page)
         self.assertIn('<script src="app.js"></script>', page)
         # And for a reader without script.
         self.assertIn("If that is more than 2 hours ago, this page is out of date.", page)
@@ -169,20 +170,32 @@ class StalePage(Folder):
         run(self.folder, Internet())
         program = """
 const fs = require('fs');
-const out = [];
+const out = [], Real = Date;
 for (const hours of [1, 3]) {
-  const warning = {hidden: true};
-  global.document = {body: {dataset: {built: '2026-12-23T17:00:00Z', staleHours: '2'}},
-                     getElementById: () => warning, addEventListener: () => {}};
+  const now = Real.parse('2026-12-23T17:00:00Z') + hours * 3600000;
+  global.Date = class extends Real {
+    constructor(...a) { super(...(a.length ? a : [now])); }
+    static now() { return now; }
+  };
+  const band = {hidden: true, dataset: {old: '2026-12-23T17:00:00Z', hours: '2'}};
+  const stub = {querySelector: () => stub, addEventListener: () => {}, open: false,
+                classList: {add: () => {}, remove: () => {}}};
+  global.location = {search: '', hash: '', pathname: ''};
+  global.localStorage = {getItem: () => null, setItem: () => {}};
+  global.document = {readyState: 'complete', documentElement: {dataset: {}, classList: {add: () => {}, remove: () => {}}},
+                     querySelectorAll: s => s === '[data-old]' ? [band] : [], querySelector: () => stub,
+                     getElementById: () => null, addEventListener: () => {}};
+  global.getComputedStyle = () => ({getPropertyValue: () => ''});
+  global.addEventListener = () => {};
   global.setInterval = () => {};
-  Date.now = () => Date.parse('2026-12-23T17:00:00Z') + hours * 3600000;
   eval(fs.readFileSync(process.argv[1], 'utf8'));
-  out.push(warning.hidden);
+  out.push(band.hidden);
 }
 console.log(JSON.stringify(out));
 """
         done = subprocess.run(["node", "-e", program, os.path.join(self.folder, "out", "app.js")],
-                              capture_output=True, text=True, check=True)
+                              capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(json.loads(done.stdout), [True, False])
 
 
@@ -390,17 +403,16 @@ class Reading(Folder):
     def test_page_structure(self):
         run(self.folder, Internet())
         page = read(self.folder, "index.html")
-        for part in ('<html lang="en">', "Content-Security-Policy", "default-src 'none'", '<main id="main"',
-                     "Skip to the alerts", '<ul class="srcs">', "<dt>How sure</dt>", "<details"):
+        for part in ('<html lang="en" ', "Content-Security-Policy", "default-src 'none'", '<main>',
+                     "How sure is this?", "<details"):
             self.assertIn(part, page)
-        for part in (" style=", " onclick=", " onload=", "<style"):
+        for part in (" style=", " onclick=", " onload="):
             self.assertNotIn(part, page)
-        # Reported events come before unexplained signals.
-        self.assertLess(page.index("Alerts, most important first"), page.index("Signals without explanation"))
+        # Reported events come before unexplained dips.
+        self.assertLess(page.index('id="outages"'), page.index('id="dips"'))
         # State is said in words, not only shown.
-        self.assertIn("✓ Working", page)
-        self.assertIn("Off: waiting for its key", page)
-
+        self.assertIn("Working. Last checked at", page)
+        self.assertIn("Not connected yet.", page)
 
 
 class LabelAndFilterLog(Folder):
@@ -414,7 +426,7 @@ class LabelAndFilterLog(Folder):
             else:  # a presidential document has no such text
                 self.assertEqual((event["kind"], event["cause_label"]), ("presidential", ""))
         page = read(self.folder, "index.html")
-        self.assertIn("<dt>Likely cause</dt><dd><p>NetBlocks says:", page)
+        self.assertIn("NetBlocks says: “", page)
         self.assertIn(">No explanation found yet.<", page)
 
     def test_each_drop_let_through_is_logged_with_why(self):

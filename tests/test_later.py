@@ -54,18 +54,18 @@ class Later(unittest.TestCase):
             internet = Internet()
             internet.ioda = []
             internet.netblocks = [post(1, DOWN, "2026-12-22T08:00:00Z")]
-            event = run(folder, internet, "2026-12-22T09:00:00Z")["events"]
-            event = [e for e in event if e["kind"] == "outage"][0]
+            data = run(folder, internet, "2026-12-22T09:00:00Z")
+            event = [e for e in data["events"] if e["kind"] == "outage"][0]
             self.assertEqual((event["later_posts"], event["no_report_allowed"], event["unchecked_since"]),
                              ([], True, None))
-            self.assertIn("We have seen no report that it is over.", render._over(render.blocks(), event))
+            self.assertIn("We have seen no report that it is over.", render.Page(data).over(event))
 
             internet.broken = {"netblocks": "timeout"}
             data = run(folder, internet, "2026-12-22T10:00:00Z")
             event = [e for e in data["events"] if e["kind"] == "outage"][0]
             self.assertEqual((event["no_report_allowed"], event["unchecked_since"]), (False, "2026-12-22T09:00:00Z"))
-            words = render._over(render.blocks(), event)
-            self.assertIn("We could not check since", words)
+            words = render.Page(data).over(event)
+            self.assertIn("We could not check for newer posts since", words)
             self.assertNotIn("no report", words)
 
             internet.broken = {}
@@ -76,16 +76,9 @@ class Later(unittest.TestCase):
                              ["Internet connectivity has been partially restored in #Iraq."])
             self.assertEqual((event["ended"], event["no_report_allowed"]), (None, False))
             self.assertEqual((data["updates"]["count"], [e for e in data["events"] if e["kind"] == "update"]), (0, []))
-            words = render._over(render.blocks(), event)
+            words = render.Page(data).outage(event)
             self.assertIn("NetBlocks posted again on ", words)
             self.assertNotIn("no report", words)
-
-
-class Ageing(unittest.TestCase):
-    def test_an_alert_still_open_after_a_week_is_in_a_closed_list(self):
-        folded = render.blocks()["more_items"].template
-        self.assertIn("<details>", folded)
-        self.assertNotIn("<details open", folded)
 
 
 class LeadIn(unittest.TestCase):

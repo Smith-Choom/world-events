@@ -1,537 +1,1054 @@
-"""Data to HTML. Markup lives in web/template.html; every value is escaped here."""
+"""Data to the page. Markup is built here and in web/template.html; every value from the data is escaped here.
+
+Each sentence comes from words.py or is a word-for-word quote with its source.
+"""
+import base64
 import hashlib
 import html
 import os
-import re
 import shutil
 import string
 
-from . import worldmap
-from .match import CAUSE_LABELS, signal_rows
-from .util import safe_url, when
+from . import words, worldmap
+from .match import LABELS
+from .util import EASTERN, MONTHS, parse_time, safe_url
 
 WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
-SIGNALS_SHOWN = 10  # rows: one per country
-SAME_SHOWN = 3
-MILITARY_SHOWN = 10
-FLAWS_SHOWN = 3
-BASES = {"update": "post about internet service", "exploited_flaw": "exploited flaws", "advisory": "advisory changed level",
-         "presidential": "presidential document", "congress": "bill status"}
-CONFIDENCE = {
-    "signal_only": ("Signal only", "", "A machine measured a drop. Nobody has said what it is."),
-    "single_source": ("Single source", "sure_half", "One source has reported it."),
-    "multiple_sources": ("Multiple sources", "sure_full",
-                         "More than one source agrees that it happened. That is not agreement on why."),
-}
-KINDS = {"outage": "Internet outage", "update": "Internet service update", "exploited_flaw": "Software flaws", "advisory": "Travel advisory",
-         "presidential": "Presidential document", "congress": "Bill in Congress"}
-PIN_GAP = 40  # map units: markers of one alert or signal closer than this would overlap on a computer
-PARTS = {"extent": "how widespread", "depth": "how deep the drop", "due": "fix due within 3 days",
-         "ransomware": "known use in ransomware", "agreement": "more than one source",
-         "fresh": "recent or still going", "cap": "limit for unexplained signals"}
-FEEDS = {"bgp": "routed networks", "ping-slash24": "networks answering checks"}
+LIST_SHOWN = 8   # items of an "Everything on ..." list before "Show all"
+LATER_SHOWN = 3
+NATURAL_EARTH = "https://www.naturalearthdata.com/about/terms-of-use/"
+CLOUDFLARE_LICENCE = "https://creativecommons.org/licenses/by-nc/4.0/"
+CHECK_MARK = '<svg class="chk" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 11l5 5 9-12"/></svg>'
 
 
-def blocks():
-    with open(os.path.join(WEB, "template.html"), encoding="utf-8") as f:
-        pieces = re.split(r"<!--block (\w+)-->\n", f.read())
-    return {name: string.Template(body.rstrip("\n")) for name, body in zip(pieces[1::2], pieces[2::2])}
+class Markup(str):
+    """Markup that is already safe."""
 
 
 def e(value):
-    return html.escape(str(value), quote=True)
+    return value if isinstance(value, Markup) else Markup(html.escape(str(value), quote=True))
 
 
-def _link(url, allow_http=False):
-    return e(safe_url(url, allow_http) or "#")
+def m(*parts):
+    return Markup("".join(e(part) for part in parts))
 
 
-def _said(t, c, label):
-    if c.get("about"):
-        return t["flaw"].substitute(about=e(c["about"]), who=e(c["said_by"]), quote=e(c["quote"]),
-                                    link=_link(c["link"]))
-    return t["cause_said"].substitute(label=e(label), who=e(c["said_by"]), quote=e(c["quote"]), link=_link(c["link"]))
+def w(ident, **fields):
+    """A sentence from words.py with its fields escaped."""
+    return Markup(str(e(words.T[ident])).format(**{key: e(value) for key, value in fields.items()}))
 
 
-def _cause(t, event):
-    cause = event["cause"]
-    if event["kind"] == "exploited_flaw" and cause:
-        items = [_said(t, c, "") for c in [cause] + event["more_causes"]]
-        if len(items) > FLAWS_SHOWN:
-            return t["flaws_folded"].substitute(label=e(event["cause_label"]), count=len(items), items="\n".join(items))
-        return t["flaws"].substitute(label=e(event["cause_label"]), items="\n".join(items))
-    if not cause:
-        if event["kind"] == "outage":
-            return t["cause_none"].substitute()
-        if event["kind"] == "advisory":
-            return t["reason_none"].substitute(link=_link(event["reports"][0]["link"]))
-        return ""
-    if event["kind"] != "outage":
-        return _said(t, cause, event["cause_label"])
-    quote, block = cause["quote"], "cause_netblocks"
-    if cause["said_by"] == "Cloudflare Radar":
-        quote, block = quote.replace("_", " ").capitalize(), "cause_cloudflare"
-    return t[block].substitute(label=e(event["cause_label"]), who=e(cause["said_by"]), quote=e(quote),
-                               link=_link(cause["link"]))
+def tag(name, body="", **attrs):
+    out_attrs = ""
+    for key, value in attrs.items():
+        if value is None or value == "":
+            continue
+        out_attrs += ' %s="%s"' % ("class" if key == "cls" else key.replace("_", "-"), e(value))
+    return Markup("<%s%s>%s</%s>" % (name, out_attrs, e(body), name))
 
 
-def _when(event):
-    dated = {"exploited_flaw": "Added %s", "advisory": "Advisory dated %s", "presidential": "Signed %s",
-             "congress": "Latest action %s"}
-    if event["kind"] in dated:
-        return dated[event["kind"]] % when(event["started"], "date") + " (date only)."
-    if event["kind"] == "update":
-        return "Posted %s." % when(event["started"], event["time_precision"])
-    kind = "Reported" if event["start_kind"] == "reported" else "Started"
-    text = "%s %s" % (kind, when(event["started"], event["time_precision"]))
-    if event["open"]:
-        return text + ". Still going at the last check."
-    if event["ended"]:
-        return "%s. Ended %s." % (text, when(event["ended"], event["time_precision"]))
-    if event["start_kind"] == "reported":
-        return text + ". The start time was not given."
-    return text + "."
+def p(body, cls=None):
+    return tag("p", body, cls=cls)
 
 
-def _where(places):
-    if not places:
-        return "not stated"
-    names = [p["name"] for p in places]
-    extra = " and %d more" % (len(names) - 6) if len(names) > 6 else ""
-    return "; ".join(names[:6]) + extra
+def strong(body):
+    return tag("strong", body)
 
 
-def _over(t, event):
-    """For a reported outage: what was posted afterwards, or that no report of an end was seen."""
-    out = [t["para"].substitute(text=e("NetBlocks posted again on %s:" % when(p["time"]))) + "\n" +
-           t["cause_netblocks"].substitute(label=e("Later post"), who=e(p["said_by"]), quote=e(p["quote"]),
-                                           link=_link(p["link"]))
-           for p in event.get("later_posts", [])]
-    if not event.get("ended"):
-        if event.get("unchecked_since"):
-            out.append(para_html(t, e("We could not check since %s." % when(event["unchecked_since"]))))
-        elif event.get("no_report_allowed"):
-            out.append(para_html(t, e("We have seen no report that it is over.")))
-    return "\n".join(out)
+def out(text, url):
+    """A link that leaves the page, or nothing when the address is not an ordinary web link."""
+    safe = safe_url(url, allow_http=True)
+    if not safe:
+        return Markup("")
+    return tag("a", m(text, Markup('<span class="ext" aria-hidden="true">&nbsp;↗</span>'
+                                   '<span class="vh"> (opens in a new tab)</span>')),
+               href=safe, target="_blank", rel="noopener noreferrer")
 
 
-def _report(t, r):
-    if r["source"] not in ("ioda", "netblocks", "cloudflare"):
-        return t["document"].substitute(link=_link(r["link"]), label=e(r["title"]))
-    if r["source"] == "ioda":
-        v = r["values"]
-        label = "IODA"
-        text = "%s: %s %d of the usual %d, from %s%s" % (
-            r["title"].split(": ", 1)[0], FEEDS.get(v.get("feed"), v.get("feed", "signal")),
-            v.get("value", 0), v.get("normal", 0), when(r["start"]),
-            " to " + when(r["end"]) if r["end"] else ", not yet recovered")
-    else:
-        label = "NetBlocks" if r["source"] == "netblocks" else "Cloudflare Radar"
-        text = "%s (%s %s)" % (r["title"], "posted" if r["time_kind"] == "reported" else "start", when(r["start"]))
-    return t["report"].substitute(link=_link(r["link"]), label=e(label), text=e(text))
+def go(text, ident):
+    """A link that opens another part of the page."""
+    return tag("a", text, href="#" + ident, data_open=ident)
 
 
-def _why(event):
-    score = event["score"]
-    base = BASES.get(event["kind"]) or (
-        "outage signal" if event["confidence"] == "signal_only" else "reported outage")
-    parts = ["%d %s" % (score["base"], base)]
-    parts += ["%+d %s" % (score[k], label) for k, label in PARTS.items() if k in score]
-    return "%s = %d points." % (" ".join(parts), score["total"])
+def join(items):
+    items = [e(item) for item in items]
+    if len(items) < 2:
+        return Markup("".join(items))
+    return Markup(", ".join(items[:-1]) + " and " + items[-1])
 
 
-def _more(t, row):
-    """The other drops in a row's country, each span still listed."""
-    others = sorted(row[1:], key=lambda ev: ev["started"])
-    if not others:
-        return ""
-    items = "\n".join(t["drop"].substitute(
-        title=e(ev["title"]), when=e(_when(ev)),
-        links=", ".join(t["chart"].substitute(link=_link(r["link"]), number=n)
-                        for n, r in enumerate(ev["reports"][:8], 1))) for ev in others)
-    return t["more"].substitute(
-        count=len(others), drops="drop" if len(others) == 1 else "drops",
-        country=e(others[0]["places"][0]["name"].split(", ")[-1]), since=e(when(others[0]["started"])), items=items)
+def count(n, one, many=None):
+    return "%d %s" % (n, one if n == 1 else many or one + "s")
 
 
-def _id(prefix, event):
+# ---- times
+
+def _day(t):
+    return "%s %d" % (MONTHS[t.month - 1], t.day)
+
+
+def clock(t):
+    local = t.astimezone(EASTERN)
+    return "%d:%02d %s" % (local.hour % 12 or 12, local.minute, "AM" if local.hour < 12 else "PM")
+
+
+def dd(text, date=False, zone=True):
+    """"Dec 21 at 11:22 AM Eastern", or only the day. A source's date is never converted."""
+    t = parse_time(text)
+    if t is None:
+        return "an unknown date"
+    if date or len(text) == 10:
+        return _day(t)
+    local = t.astimezone(EASTERN)
+    return "%s at %s%s" % (_day(local), clock(t), " Eastern" if zone else "")
+
+
+def utc(text):
+    t = parse_time(text)
+    return "an unknown time" if t is None else "%s, %02d:%02d UTC" % (_day(t), t.hour, t.minute)
+
+
+def _stamped(name, text, date, body):
+    """A span the script fills with "2 days ago". An unreadable time gets no span."""
+    if parse_time(text) is None:
+        return e(body)
+    return tag("span", body, **{"data_" + name: text[:10] if date else text})
+
+
+def ago(text, date=False):
+    return _stamped("ago", text, date, "")
+
+
+def when(text, date=False):
+    return _stamped("when", text, date, "on " + dd(text, date))
+
+
+def stamp(text, date=False):
+    return m(dd(text, date, zone=False), _stamped("after", text, date, ""))
+
+
+def length(start, end):
+    minutes = (parse_time(end) - parse_time(start)).total_seconds() / 60
+    if minutes < 55:
+        return "%d minutes" % (max(1, round(minutes / 10)) * 10)
+    return "1 hour" if minutes < 90 else "%d hours" % round(minutes / 60)
+
+
+def precise(event):
+    """True when only the day is known."""
+    return event.get("time_precision") == "date"
+
+
+# ---- places
+
+def place_name(place):
+    """A plain name that is not read as something else: "Washington state, US"."""
+    country, region, name = place.get("country"), place.get("region"), place.get("name", "")
+    if (country, region) in words.REGIONS:
+        return words.REGIONS[(country, region)]
+    if not region:
+        return name
+    if country == "US":
+        return "%s, US" % region
+    if region.casefold() in words.COMPASS:
+        return "%s region, %s" % (region, country_of(place))
+    return name
+
+
+def country_of(place):
+    return place.get("name", "").split(", ")[-1]
+
+
+def brief(name):
+    """For a list of places in one line: "Lagos (Nigeria)"."""
+    if name == words.REGIONS[("US", "Washington")]:
+        return "Washington state"
+    head, comma, rest = name.partition(", ")
+    return "%s (%s)" % (head, rest) if comma else head
+
+
+def places(event):
+    return [place_name(place) for place in event.get("places", [])]
+
+
+def _ident(prefix, event):
     """A page address for an event that stays the same between builds and holds no feed text."""
     return "%s-%s" % (prefix, hashlib.sha256(event["id"].encode("utf-8", "replace")).hexdigest()[:10])
 
 
-def _sure(t, event):
-    name, fill, _ = CONFIDENCE[event["confidence"]]
-    return t["sure"].substitute(name=e(name), fill=t[fill].substitute() if fill else "")
+def _moved(travel):
+    level, before = travel.get("level"), travel.get("previous_level")
+    if not level or not before or level == before:
+        return 0
+    return 1 if level > before else -1
 
 
-def _news(t, event):
-    if not event["related_news"]:
-        return ""
-    return t["news"].substitute(items="\n".join(
-        t["news_item"].substitute(link=_link(a["link"], True), headline=e(a["headline"]),
-                                  outlet=e(a["outlet"]), seen=e(when(a["seen"])))
-        for a in event["related_news"]))
+def _newest(items, key="started"):
+    return sorted(items, key=lambda item: item[key], reverse=True)
 
 
-def _same(t, event, refs):
-    """Links to the entries this one may be one and the same with."""
-    known = [refs[i] for i in event.get("possibly_same", []) if i in refs]
-    if not known:
-        return ""
-    links = ", ".join(t["same_link"].substitute(id=ident, name=e(name)) for ident, name in known[:SAME_SHOWN])
-    if len(known) > SAME_SHOWN:
-        links += " and %d more" % (len(known) - SAME_SHOWN)
-    return t["same"].substitute(links=links)
+def _official(travel):
+    return travel.get("level_words") or words.LEVELS.get(travel.get("level"), "")
 
 
-def _rows(t, event, refs):
-    """Where, when, the reason, how sure and who saw it: the same questions for every alert."""
-    def row(name, value):
-        return t["row"].substitute(name=e(name), value=value)
-
-    def para(text):
-        return t["para"].substitute(text=e(text))
-
-    out = []
-    if event["places"] or event["kind"] in ("outage", "update"):
-        where = _where(event["places"])
-        if event.get("narrower"):
-            where = "Somewhere in %s. The post names a place we cannot put on the map; see its words." % where
-        out.append(row("Where", para(where)))
-    since = para(_when(event))
-    if event.get("restored"):
-        since += "\n" + t["restored"].substitute(link=_link(event["restored"]))
-    out.append(row("Since when" if event["kind"] == "outage" else "When", since))
-    over = _over(t, event)
-    if over:
-        out.append(row("Is it over?", over))
-    if event.get("facts"):
-        out.append(row("Details", "\n".join(para(f) for f in event["facts"])))
-    cause, value = event["cause"], _cause(t, event)
-    if value:
-        if cause and cause["said_by"] == "NetBlocks" and "amid " in cause["quote"].casefold():
-            value += t["note"].substitute(text=e(
-                "“Amid” says what was going on at the time. It is not proof of the cause."))
-        out.append(row(event["cause_label"], value))
-    # Where no cause could be read, or the place is unsure, the reader gets the post's own words.
-    said = event.get("said")
-    if said and (not cause or event.get("narrower")):
-        out.append(row(CAUSE_LABELS["update"], t["cause_netblocks"].substitute(
-            label=e(CAUSE_LABELS["update"]), who=e(said["said_by"]), quote=e(said["quote"]),
-            link=_link(said["link"]))))
-    out.append(row("How sure", para_html(t, _sure(t, event)) +
-                   t["note"].substitute(text=e(CONFIDENCE[event["confidence"]][2]))))
-    reports = event["reports"]
-    shown = [_report(t, r) for r in reports[:8]]
-    if len(reports) > 8:
-        shown.append("<li>%d more measurements are in data.json.</li>" % (len(reports) - 8))
-    same = _same(t, event, refs)
-    if same:
-        out.append(row("Possibly the same event", same))
-    out.append(row("Seen by", "<ul>\n%s\n</ul>" % "\n".join(shown)))
-    return "\n".join(out)
+def _product(flaw):
+    for row in words.PRODUCTS:
+        if flaw["what"].startswith(row[0]):
+            return row
+    return None
 
 
-def para_html(t, markup):
-    """A paragraph around markup that is already safe."""
-    return t["para"].substitute(text=markup)
+def _named(flaw):
+    """CISA's own name for a product that is not in the table."""
+    return ("%s %s" % (flaw.get("maker", ""), flaw.get("product", ""))).strip()
 
 
-def _alert_events(data):
-    """Everything a person or an agency reported, whether or not a reason was given."""
-    return data["events"] + [ev for ev in data["long_running"] if ev.get("confidence") != "signal_only"]
+class Page:
+    def __init__(self, data):
+        self.data = data
+        self.sources = {s["name"]: s for s in data["sources"]}
+        events = _newest(data["events"])
 
+        def kind(name):
+            return [ev for ev in events if ev["kind"] == name]
 
-def _old_drops(data):
-    return [ev for ev in data["long_running"] if ev.get("confidence") == "signal_only"]
+        self.outages, self.updates = kind("outage"), kind("update")
+        self.long = [ev for ev in data["long_running"] if ev.get("confidence") != "signal_only"]
+        self.dips = data["signals"] + [ev for ev in data["long_running"] if ev.get("confidence") == "signal_only"]
+        self.travel, self.orders, self.bills = kind("advisory"), kind("presidential"), kind("congress")
+        self.flaws = [dict(flaw, event=ev, row=_product(flaw))
+                      for ev in _newest(kind("exploited_flaw")) for flaw in ev["flaws"]]
+        self.raised = [ev for ev in self.travel if _moved(ev) == 1]
+        self.security = [ev for ev in self.orders if ev["document"].get("national_security")]
+        self.ids, self.by_id = {}, {}
+        for prefix, group in (("o", self.outages + self.long), ("u", self.updates), ("t", self.travel)):
+            for ev in group:
+                self.ids[ev["id"]] = _ident(prefix, ev)
+        for ev in self.dips:
+            self.ids[ev["id"]] = "dip-" + ev["places"][0]["country"]
+        for ev in self.outages + self.long + self.updates + self.dips:
+            self.by_id[ev["id"]] = ev
+        groups = {}
+        for ev in _newest(self.dips):
+            groups.setdefault(ev["places"][0]["country"], []).append(ev)
+        self.groups = sorted(groups.values(), key=lambda g: not any(ev["open"] for ev in g))
 
+    # ---- sources
 
-def _signal_groups(data):
-    shown = signal_rows(data["signals"])[:SIGNALS_SHOWN]
-    return [("Still going when last checked", [r for r in shown if any(ev["open"] for ev in r)]),
-            ("Already over", [r for r in shown if not any(ev["open"] for ev in r)]),
-            ("Still going for more than a week", signal_rows(_old_drops(data)))]
+    def source(self, name):
+        return self.sources.get(name) or {"name": name, "label": LABELS.get(name, name), "home": "", "enabled": False,
+                                          "stale": False, "error": None, "last_success": None, "note": ""}
 
+    def down(self, name):
+        s = self.source(name)
+        return bool(name in self.sources and s["enabled"] and (s["stale"] or (s["error"] and not s["last_success"])))
 
-def _refs(data):
-    """Event id to (where it is on the page, what it is called there)."""
-    refs = {ev["id"]: (_id("e", ev), "Alert %d" % n) for n, ev in enumerate(_alert_events(data), 1)}
-    count = 0
-    for _, group in _signal_groups(data):
-        for row in group:
-            for ev in row:
-                refs[ev["id"]] = (_id("s", row[0]), "Signal %s" % _letter(count))
-            count += 1
-    return refs
+    def off(self, name):
+        return name in self.sources and not self.sources[name]["enabled"]
 
+    def silent(self, name):
+        s = self.source(name)
+        if s["last_success"]:
+            return w("row.unsure", org=s["label"], date=dd(s["last_success"]))
+        return w("row.unsure.never", org=s["label"])
 
-def _alerts(t, data, refs):
-    """The list, and one full account for each entry in it."""
-    events = _alert_events(data)
-    if not events:
-        empty = t["empty"].substitute(text="Nothing reported in the last 7 days.")
-        return empty, "", []
-    fresh, old, sheets, pinned = [], [], [], []
-    for number, event in enumerate(events, 1):
-        ident = _id("e", event)
-        item = t["item"].substitute(id=ident, number=number, title=e(event["title"]), when=e(_when(event)),
-                                    sure=_sure(t, event))
-        (fresh if number <= len(data["events"]) else old).append(item)
-        sheets.append(t["sheet"].substitute(
-            id=ident, number=number, count=len(events), kind=e(KINDS[event["kind"]]), title=e(event["title"]),
-            rows=_rows(t, event, refs), news=_news(t, event), why=e(_why(event))))
-        pinned.append((ident, str(number), event, event["places"]))
-    listing = t["items"].substitute(items="\n".join(fresh)) if fresh else t["empty"].substitute(
-        text="Nothing reported in the last 7 days.")
-    if old:
-        listing += "\n" + t["more_items"].substitute(items="\n".join(old))
-    return listing, "\n".join(sheets), pinned
+    # ---- shared pieces
 
+    def title(self, x):
+        where = join(places(x)[:3]) if x.get("places") else None
+        if x["kind"] == "update":
+            org = x["said"]["said_by"]
+            return w("update.title", org=org, place=where) if where else w("update.title.noplace", org=org)
+        if x.get("confidence") == "signal_only":
+            return w("dip.title", country=country_of(x["places"][0]))
+        return w("outage.title", place=where) if where else w("outage.title.noplace")
 
-def _letter(n):
-    return chr(ord("a") + n) if n < 26 else _letter(n // 26 - 1) + _letter(n % 26)
+    def same(self, x):
+        return [self.by_id[i] for i in x.get("possibly_same", []) if i in self.by_id]
 
+    def same_count(self):
+        return sum(1 for x in self.outages if any(y in self.outages for y in self.same(x)))
 
-def _signals(t, data, refs):
-    rows = signal_rows(data["signals"])
-    groups = _signal_groups(data)
-    out, pinned, count = [], [], 0
-    for heading, group in groups:
+    def same_words(self):
+        n = self.same_count()
+        return w("status.same", n=n) if n < len(self.outages) else w("status.same.all")
+
+    def n_updates(self):
+        return count(len(self.updates), "update")
+
+    def later(self, x):
+        return [q for q in x.get("later_posts") or [] if q.get("quote") and safe_url(q.get("link"))][:LATER_SHOWN]
+
+    def over(self, x, short=False):
+        if x.get("ended"):
+            return w("outage.open.over", ago=ago(x["ended"], precise(x)), date=dd(x["ended"], precise(x)))
+        if x.get("open"):
+            return w("outage.open.still")
+        posts = self.later(x)
+        if posts and short:
+            return w("status.later", org=posts[0]["said_by"], when=when(posts[0]["time"]))
+        if x.get("unchecked_since"):
+            return w("outage.open.unchecked", date=dd(x["unchecked_since"]))
+        if x.get("no_report_allowed") and not posts:
+            return w("outage.open.unknown")
+        return Markup("")
+
+    def report_links(self, x):
+        seen, links = set(), []
+
+        def add(words_id, org, url):
+            if url and url not in seen:
+                seen.add(url)
+                link = out(w(words_id, org=org), url)
+                if link:
+                    links.append(link)
+
+        for r in x.get("reports", []):
+            label = r.get("org") or self.source(r["source"])["label"]
+            add({"ioda": "link.chart", "cloudflare": "link.record"}.get(r["source"], "link.post"), label, r.get("link"))
+        add("link.back", self.source("netblocks")["label"], x.get("restored"))
+        cause = x.get("cause")
+        if x["kind"] == "outage" and cause:
+            add("link.evidence", cause["said_by"], cause.get("link"))
+        return links
+
+    def why(self, x):
+        score = x["score"]
+        parts = ", ".join("%s %s" % (words.POINTS.get(k, k), v) for k, v in score.items() if k != "total")
+        return p(m(strong("Why it is on this page:"), " ", parts, ". Total %s points." % score["total"]))
+
+    def rows(self, rows):
+        return tag("dl", m(*[tag("div", m(tag("dt", name), tag("dd", value))) for name, value in rows]))
+
+    def details(self, body, label="Details"):
+        return tag("details", m(tag("summary", label), tag("div", body)), cls="det")
+
+    def back(self, ident):
+        return p(go(w("all.go", topic=words.TOPICS[ident]), ident + "-all"), "nojs")
+
+    def article(self, ident, heading, lead, rows, links=(), extra=""):
+        links = [link for link in links if link]
+        return tag("article", m(
+            tag("h3", heading), p(lead, "lead"), self.rows(rows) if rows else "",
+            p(m(*links), "links") if links else "", extra), cls="item", id=ident, tabindex="-1")
+
+    def same_row(self, x):
+        same = self.same(x)
+        if not same:
+            return []
+        entries = [w("outage.same.item", title=go(self.title(y), self.ids[y["id"]]), orgs=join(y["reported_by"]))
+                   for y in same]
+        return [("Possibly the same event", w("outage.same", entry=join(entries)))]
+
+    # ---- opened alerts
+
+    def outage(self, x):
+        cause, org, date = x.get("cause"), x["reported_by"][0], precise(x)
+        when_id = "outage.when.reported" if x.get("start_kind") == "reported" else "outage.when.started"
+        later = [p(m(w("outage.later", org=q["said_by"], date=dd(q["time"]), quote=q["quote"]), " ",
+                     out(w("link.post", org=q["said_by"]), q["link"])), "later") for q in self.later(x)]
+        where = join(places(x)) if x.get("places") else w("outage.where.none")
+        if x.get("places") and x.get("narrower"):
+            where = w("outage.where.narrower", place=where)
+        if not cause:
+            likely = w("outage.cause.none")
+        elif cause["said_by"] == "Cloudflare Radar":
+            likely = w("outage.cause.listed", org=cause["said_by"],
+                       quote=cause["quote"].replace("_", " ").capitalize())
+        else:
+            likely = w("outage.cause", org=cause["said_by"], quote=cause["quote"])
+            if "amid " in cause["quote"].casefold():
+                likely = m(likely, p(w("outage.cause.amid"), "soft"))
+        sure = (w("sure.one", org=words.ORGS.get(org, org)) if x.get("confidence") == "single_source"
+                else w("sure.many", n=len(x["reported_by"]), orgs=join(x["reported_by"])))
+        rows = [("Where", where),
+                ("Since when", m(w(when_id, ago=ago(x["started"], date), date=dd(x["started"], date)), " ",
+                                 self.over(x), *later)),
+                ("Likely cause", likely), ("How sure is this?", sure)] + self.same_row(x)
+        n = len(x.get("related_news", []))
+        if n:
+            see = go(w("outage.related.see" if n > 1 else "outage.related.see.one"), "outages-rel")
+            rows.append(("Possibly related", w("outage.related", n=n, see=see) if n > 1
+                         else w("outage.related.one", see=see)))
+        rows.append(("Do I need to do anything?", w("outage.do")))
+        said = x.get("said")
+        tech = m(p(m(strong("%s’s own words:" % said["said_by"]), " “", said["quote"], "”")) if said else "",
+                 p(m(strong("Exact time of the report:"), " ",
+                     dd(x["started"], True) if date else utc(x["started"]))),
+                 self.why(x))
+        return self.article(self.ids[x["id"]], self.title(x), w("outage.what", org=org), rows, self.report_links(x),
+                            m(self.details(tech), self.back("outages")))
+
+    def update(self, x):
+        said = x["said"]
+        rows = [("Where", join(places(x)) if x.get("places") else w("update.where.none")),
+                ("When", w("update.when", ago=ago(x["started"]), date=dd(x["started"]))),
+                ("What the post says", w("update.words", org=said["said_by"], quote=said["quote"])),
+                ("How sure is this?", w("update.sure", org=words.ORGS.get(said["said_by"], said["said_by"])))]
+        rows += self.same_row(x) + [("Do I need to do anything?", w("outage.do"))]
+        tech = m(p(m(strong("Exact time of the post:"), " ", utc(x["started"]))), self.why(x))
+        return self.article(self.ids[x["id"]], self.title(x), w("update.what"), rows, self.report_links(x),
+                            m(self.details(tech), self.back("outages")))
+
+    # ---- "Everything on ..."
+
+    def topic_list(self, items, empty="all.empty"):
+        """items: (name, line, links)."""
+        n = len(items)
+        if not n:
+            return p(w(empty))
+        rows = [tag("li", m(strong(name), tag("span", line), links),
+                    cls="x" if i >= LIST_SHOWN else None, tabindex="-1" if i >= LIST_SHOWN else None)
+                for i, (name, line, links) in enumerate(items)]
+        more = ""
+        if n > LIST_SHOWN:
+            label = w("all.more", n=n)
+            more = tag("button", label, type="button", cls="more", aria_expanded="false", data_more=label)
+        return m(p(w("all.count", n=n) if n > 1 else w("all.count.one"), "soft"), tag("ul", m(*rows), cls="lst"), more)
+
+    def every(self, ident, topic, body, names, full):
+        """The full list for a topic, what is missing from it, and the sources' own pages."""
+        notes = []
+        for name in names:
+            s = self.source(name)
+            if self.down(name):
+                notes.append(p(w("all.down", org=s["label"], date=dd(s["last_success"])) if s["last_success"]
+                               else self.silent(name), "soft"))
+            elif self.off(name):
+                notes.append(p(w("all.off", org=s["label"]), "soft"))
+        links = [out(text, self.source(name)["home"]) for name, text in full]
+        return tag("section", m(tag("h3", w("all.title", topic=topic)), body, *notes, p(m(*links), "links full")),
+                   cls="all", id=ident, tabindex="-1")
+
+    def panel(self, ident, heading, body):
+        topic = w("all.go", topic=words.TOPICS[ident]) if ident in words.TOPICS else None
+        return tag("section", m(tag("h2", heading, id=ident + "-h"), body), cls="panel", id=ident, tabindex="-1",
+                   aria_labelledby=ident + "-h", data_topic=topic)
+
+    def links_line(self, links):
+        return tag("span", m(*links), cls="go2")
+
+    def outage_line(self, x):
+        if x["kind"] == "update":
+            line = [w("all.update", date=stamp(x["started"]), org=join(x["reported_by"]))]
+        else:
+            line = [w("all.reported", date=stamp(x["started"], precise(x)), orgs=join(x["reported_by"]))]
+        if x in self.long:
+            line.append(w("all.long"))
+        line += [w("all.same", entry=self.title(y)) for y in self.same(x)[:1]]
+        newer = [out(w("link.newer", org=q["said_by"], date=dd(q["time"], zone=False)), q["link"])
+                 for q in self.later(x)]
+        return self.title(x), Markup(" ".join(line)), self.links_line(self.report_links(x) + newer)
+
+    def related(self):
+        found, seen = [], set()
+        for x in self.outages + self.long:
+            for story in x.get("related_news", []):
+                if story["link"] not in seen:
+                    seen.add(story["link"])
+                    found.append((story, x))
+        if not found:
+            return ""
+        items = [tag("li", m(out(story["headline"], story["link"]) or e(story["headline"]),
+                             tag("span", w("rel.item", date=stamp(story["seen"]), outlet=story["outlet"],
+                                           entry=self.title(x)))))
+                 for story, x in sorted(found, key=lambda f: f[0]["seen"], reverse=True)]
+        return tag("section", m(tag("h3", w("rel.title")), p(w("rel.lead")), tag("ul", m(*items), cls="lst")),
+                   cls="rel", id="outages-rel", tabindex="-1")
+
+    def outage_panel(self):
+        everything = _newest(self.outages + self.long + self.updates)
+        lead = ""
+        if not everything:
+            lead = (p(self.silent("netblocks"), "lead") if self.down("netblocks")
+                    else p(m(strong("None reported."), " ", w("row.outage.none")), "lead"))
+        aside = ""
+        if self.dips:
+            aside = p(go(w("dip.see", n=count(len(self.dips), "internet dip")), "dips"), "aside")
+        return self.panel("outages", "Internet outages", m(
+            lead, *[self.outage(x) for x in self.outages + self.long], *[self.update(x) for x in self.updates],
+            self.every("outages-all", words.TOPICS["outages"],
+                       self.topic_list([self.outage_line(x) for x in everything]), ["netblocks", "cloudflare"],
+                       [("netblocks", "NetBlocks’ own site")]),
+            self.related(), aside))
+
+    # ---- dips
+
+    def regions(self, x):
+        found = []
+        for place in x["places"]:
+            region = place.get("region")
+            # "Eastern district, Hong Kong" loses its country here: the sentence adds it.
+            name = words.REGIONS.get((place.get("country"), region), region or "").partition(", ")[0]
+            if region and name not in found:
+                found.append(name)
+        return found
+
+    def charts(self, x):
+        reports, org = [r for r in x["reports"] if safe_url(r.get("link"))], self.source("ioda")["label"]
+        if len(reports) == 1:
+            return out(w("link.chart", org=org), reports[0]["link"])
+        seen, links = {}, []
+        for r in reports:
+            place = (r.get("places") or x["places"])[0]
+            name = (self.regions({"places": [place]}) or [country_of(place)])[0]
+            seen[name] = seen.get(name, 0) + 1
+            links.append(out("%s %d" % (name, seen[name]) if seen[name] > 1 else name, r["link"]))
+        if not links:
+            return Markup("")
+        return m(tag("span", w("link.charts", org=org), cls="lead2"), " ", *links)
+
+    def dip(self, group):
+        x = next((ev for ev in group if ev["open"]), group[0])
+        country, date = country_of(x["places"][0]), precise(x)
+        regions = join(self.regions(x)) if self.regions(x) else None
+        it = "It" if len(group) == 1 else "The newest one" if x is group[0] else "The one still going"
+        started = {"ago": ago(x["started"], date), "date": dd(x["started"], date)}
+        if x["open"]:
+            since = w("dip.when.open", It=it, **started)
+        elif x.get("ended"):
+            since = w("dip.when.over", It=it, length=length(x["started"], x["ended"]), **started)
+        else:
+            since = w("outage.when.started", **started)
+        if len(group) > 1:
+            first = parse_time(group[-1]["started"])
+            since = m(since, " ", w("dip.more", n=len(group), date=_day(first.astimezone(EASTERN))))
+        ratios = [r["values"]["ratio"] for r in x["reports"] if "ratio" in r.get("values", {})]
+        size = w("dip.people")
+        if ratios:
+            size = m(w("dip.size", k=max(1, min(10, round((1 - min(ratios)) * 10)))), " ", size)
+        rows = [("Where", m(regions, ", ", country) if regions else country), ("Since when", since),
+                ("Likely cause", w("outage.cause.none"))] + self.same_row(x) + [
+                ("How big", size), ("How sure is this?", w("sure.machine"))]
+        spans = [tag("li", w("dip.span", title=ev["title"], start=utc(ev["started"]),
+                             end=utc(ev["ended"]) if ev.get("ended") else "still going")) for ev in group]
+        state = w("dip.going" if x["open"] else "dip.over")
+        if len(group) > 1:
+            state = m(state, " · ", w("dip.count", n=len(group)))
+        lead = w("dip.what", regions=m(regions, " in ", country) if regions else country)
+        body = m(p(lead, "lead"), self.rows(rows), p(self.charts(x), "links"),
+                 self.details(m(p(w("dip.measured")), tag("ul", m(*spans)), self.why(x))), self.back("dips"))
+        head = m(tag("span", w("dip.title", country=country), cls="t"), tag("span", state, cls="st"))
+        return tag("details", m(tag("summary", head), tag("div", body)), cls="item dip",
+                   id="dip-" + x["places"][0]["country"])
+
+    def dips_heading(self):
+        n = len(self.dips)
+        return w("strip.dips", n=n) if n > 1 else w("strip.dips.one")
+
+    def dip_panel(self):
         items = []
-        for row in group:
-            event, letter = row[0], _letter(count)
-            count += 1
-            ident = _id("s", event)
-            items.append(t["signal"].substitute(
-                id=ident, letter=letter, title=e(event["title"]), when=e(_when(event)), cause=_cause(t, event),
-                sure=_sure(t, event), rows=_rows(t, event, refs), news=_news(t, event), why=e(_why(event)),
-                more=_more(t, row)))
-            places = []
-            for ev in row:
-                places += [p for p in ev["places"] if p not in places]
-            pinned.append((ident, letter, event, places))
-        if items:
-            out.append(t["sig_group"].substitute(heading=e(heading), items="\n".join(items)))
-    if not out:
-        out.append(t["empty"].substitute(text="No unexplained signals right now."))
-    if len(rows) > SIGNALS_SHOWN:
-        out.append(t["empty"].substitute(text=e(
-            "%d more countries with lower-scored signals are not shown here; they are in data.json."
-            % (len(rows) - SIGNALS_SHOWN))))
-    return "\n".join(out), pinned
+        for x in _newest(self.dips):
+            name = country_of(x["places"][0])
+            if self.regions(x):
+                name = m(join(self.regions(x)), ", ", name)
+            state = w("dip.going" if x["open"] else "dip.over")
+            items.append((name, w("all.dip", date=stamp(x["started"], precise(x)), state=state,
+                                  org=join(x["reported_by"])), self.links_line([self.charts(x)])))
+        return self.panel("dips", self.dips_heading() if self.dips else w("dips.heading"), m(
+            p(w("dips.lead" if self.dips else "dips.lead.none"), "lead"), *[self.dip(g) for g in self.groups],
+            self.every("dips-all", words.TOPICS["dips"], self.topic_list(items), ["ioda"],
+                       [("ioda", "IODA’s own site")])))
 
+    # ---- security holes
 
-def _place_name(place, narrower=False):
-    if place.get("region"):
-        return place["name"]
-    why = "the post names a place we cannot mark" if narrower else "the country; no closer place is given"
-    return "%s (%s)" % (place["name"], why)
+    def flaw_words(self, flaws):
+        return tag("ul", m(*[tag("li", m(f["name"], " (", f["cve"], "): “", f["what"], "”")) for f in flaws]))
 
+    def home_article(self, row, flaws):
+        update_address = row[5]
+        # "Install the latest update" only when every one of these flaws says so and points at an update page.
+        install = bool(update_address) and all(
+            (f.get("maker_link") or "").startswith(update_address) and f.get("required_action", "").startswith("Apply")
+            for f in flaws)
+        added = max(f["added"] for f in flaws)
+        rows = [("Since when", w("cyber.when", ago=ago(added, True), date=dd(added, True))),
+                ("Who is behind it?", w("cyber.who")),
+                ("How sure is this?", w("sure.one", org=words.ORGS["CISA"])),
+                ("Do I need to do anything?",
+                 strong(w("cyber.do.update" if install else "cyber.do.maker", product_or=row[3])))]
+        links, seen = [], set()
+        for f in flaws:
+            if f.get("maker_link") and f["maker_link"] not in seen:
+                seen.add(f["maker_link"])
+                links.append(out(w("link.read", org=f["maker"]), f["maker_link"]))
+        due = [f["due"] for f in flaws if f.get("due")]
+        known = "known" if any(f.get("ransomware") for f in flaws) else "not known"
+        tech = m(p(strong(w("cyber.words"))), self.flaw_words(flaws),
+                 p(w("cyber.fixby", date=dd(min(due), True) if due else "not given", known=known)),
+                 self.why(flaws[0]["event"]))
+        return self.article(None, w("cyber.title", product=row[1]), w("cyber.what"), rows, links, self.details(tech))
 
-def _listed(numbers):
-    return numbers[0] if len(numbers) == 1 else "%s and %s" % (", ".join(numbers[:-1]), numbers[-1])
+    def rest_article(self, heading, lead, flaws):
+        return self.article(None, heading, lead, [], (),
+                            self.details(self.flaw_words(flaws), w("cyber.words.these", n=len(flaws))))
 
+    def home_rows(self):
+        found = []
+        for f in self.flaws:
+            if f["row"] and f["row"][4] == "home" and f["row"] not in found:
+                found.append(f["row"])
+        return found
 
-def _merged(known):
-    """(name, (x, y)) to (x, y, names): places whose markers would overlap share one at their middle."""
-    groups = [[(name, at)] for name, at in known]
+    def cyber_panel(self):
+        home = self.home_rows()
+        articles = [self.home_article(row, [f for f in self.flaws if f["row"] == row]) for row in home]
+        work = [f for f in self.flaws if f["row"] and f["row"][4] != "home"]
+        if work:
+            heading = w("cyber.rest.work.more" if home else "cyber.rest.work", n=len(work))
+            articles.append(self.rest_article(heading, w("cyber.do.work"), work))
+        other = [f for f in self.flaws if not f["row"]]
+        if other:
+            # Who uses these is not known, so nobody is said to.
+            names = list(dict.fromkeys(_named(f) for f in other))
+            either = names[0] if len(names) == 1 else "%s or %s" % (", ".join(names[:-1]), names[-1])
+            articles.append(self.rest_article(w("cyber.rest.other", n=len(other)),
+                                              w("cyber.do.maker", product_or=either), other))
+        if not articles:
+            articles = [p(self.silent("cisa") if self.down("cisa")
+                          else m(strong(w("cyber.none")), " ", w("row.cyber.none")))]
+        lines = []
+        for f in self.flaws:
+            cve = tag("span", f["cve"], cls="nb")
+            link = (out(w("link.read", org=f["maker"]), f["maker_link"]) if f.get("maker_link")
+                    else out(w("link.cisa"), f.get("link")))
+            if f["row"]:
+                line = w("all.flaw", what=f["row"][2], date=stamp(f["added"], True), cve=cve)
+            else:
+                line = w("all.flaw.unknown", date=stamp(f["added"], True), cve=cve)
+            lines.append((f["row"][1] if f["row"] else _named(f), line, self.links_line([link])))
+        return self.panel("cyber", "Cyber threats", m(
+            p(w("cyber.intro"), "lead"), *articles,
+            self.every("cyber-all", words.TOPICS["cyber"], self.topic_list(lines), ["cisa"],
+                       [("cisa", "CISA’s full list")])))
 
-    def middle(group):
-        return tuple(sum(at[axis] for _, at in group) / len(group) for axis in (0, 1))
+    # ---- travel
 
-    while True:
-        close = []
-        for i in range(len(groups)):
-            for j in range(i + 1, len(groups)):
-                (a, b), (c, d) = middle(groups[i]), middle(groups[j])
-                apart = (a - c) ** 2 + (b - d) ** 2
-                if apart < PIN_GAP ** 2:
-                    close.append((apart, i, j))
-        if not close:
-            return [middle(g) + ([name for name, _ in g],) for g in groups]
-        _, i, j = min(close)
-        groups[i] += groups.pop(j)
+    def travel_since(self):
+        since = self.data.get("advisories", {}).get("since")
+        now, start = parse_time(self.data["built_at"]), parse_time(since)
+        if not start:
+            return Markup("")
+        if (now - start).days > 7:
+            return w("row.travel.week")
+        return w("row.travel.none", since=_day(start.astimezone(EASTERN)))
 
+    def travel_article(self, x):
+        moved = _moved(x)
+        heading = {1: "travel.title", -1: "travel.title.lowered", 0: "travel.title.changed"}[moved]
+        if moved:
+            lead = w("travel.what", country=x["country"], old=x["previous_level"], new=x["level"], official=_official(x))
+        else:
+            lead = w("travel.what.changed", country=x["country"], new=x["level"], official=_official(x))
+        cause = x.get("cause")
+        rows = [("Since when", w("travel.when", date=dd(x.get("advisory_date"), True), when=when(x.get("noticed")))),
+                ("Reason given", w("travel.cause", quote=cause["quote"]) if cause else w("travel.cause.none")),
+                ("Do I need to do anything?", w("travel.do"))]
+        return self.article(self.ids[x["id"]], w(heading, country=x["country"]), lead, rows,
+                            [out(w("link.read", org="the State Department"), x.get("link"))], self.back("travel"))
 
-def _map(t, alerts, signals):
-    """Markers for known places only, and the same places in words."""
-    markers, words, nowhere = [], [], []
-    for pinned, is_signal in ((alerts, False), (signals, True)):
-        kind = "Signal" if is_signal else "Alert"
-        for ident, mark, event, places in pinned:
-            if not places:
-                nowhere.append(mark)
-                continue
-            names, known = [], []
-            for place in places:
-                at = worldmap.point(place)
-                if not at:
-                    names.append(_place_name(place, event.get("narrower")) + " (position not known, so not marked)")
-                    continue
-                names.append(_place_name(place, event.get("narrower")))
-                known.append((place["name"], worldmap.xy(*at)))
-            for x, y, here in _merged(known):
-                markers.append((x, y, ident, mark, is_signal, "%s %s: %s, %s" % (
-                    kind, mark, ", ".join(here), event["title"])))
-            words.append(t["place"].substitute(sig=" sig" if is_signal else "", mark=mark, id=ident, kind=kind,
-                                               names=e("; ".join(names))))
-    halves = []
-    land = _land()
-    for index, (west, east, label) in enumerate(worldmap.HALVES):
-        x0, width = worldmap.left(west), worldmap.left(east) - worldmap.left(west)
-        pins = []
-        # Signals first, so that an alert is drawn on top of them.
-        for x, y, ident, mark, is_signal, name in sorted(markers, key=lambda m: not m[4]):
-            if x0 <= x < x0 + width or (index == 1 and x >= x0 + width):
-                pins.append(t["pin"].substitute(
-                    id=ident, mark=mark, label=e(name), x="%.2f" % ((x - x0) / width * 100),
-                    y="%.2f" % (y / worldmap.HEIGHT * 100),
-                    shape=t["circle" if is_signal else "square"].substitute()))
-        halves.append(t["half"].substitute(
-            side="west" if index == 0 else "east", box="%.1f 0 %.1f %d" % (x0, width, worldmap.HEIGHT),
-            label=e(label), pins="\n".join(pins),
-            land=(t["land"].substitute(d=e(land)) if index == 0 else "") + t["use"].substitute()))
-    notes = []
-    if nowhere:
-        alert_marks = [m for m in nowhere if m.isdigit()]
-        if alert_marks:
-            one = len(alert_marks) == 1
-            notes.append("%s %s %s no place, so %s not on the map." % (
-                "Alert" if one else "Alerts", _listed(alert_marks), "has" if one else "have",
-                "it is" if one else "they are"))
-    return t["map"].substitute(
-        halves="\n".join(halves),
-        places=t["places"].substitute(items="\n".join(words)) if words else t["empty"].substitute(
-            text="No alert or signal has a place to show."),
-        notes="\n".join(t["note"].substitute(text=e(n)) for n in notes))
+    def travel_panel(self):
+        if self.travel:
+            top = [self.travel_article(x) for x in self.travel]
+        else:
+            top = [p(self.silent("advisories") if self.down("advisories")
+                     else m(strong(w("travel.none")), " ", self.travel_since()), "lead")]
+        levels = tag("ul", m(*[tag("li", m(strong("Level %d" % k), tag("span", v))) for k, v in words.LEVELS.items()]),
+                     cls="lv")
+        items = []
+        for x in _newest(self.travel):
+            if x.get("previous_level"):
+                name = w("travel.line", country=x["country"], old=x["previous_level"], new=x["level"])
+            else:
+                name = e(x["country"])
+            items.append((name, w("all.travel", date=stamp(x.get("advisory_date"), True)),
+                          self.links_line([out(w("link.read", org="the State Department"), x.get("link"))])))
+        return self.panel("travel", "Travel warnings", m(
+            *top, tag("article", m(tag("h3", w("travel.levels.title")), p(w("travel.levels")), levels), cls="item"),
+            self.every("travel-all", words.TOPICS["travel"], self.topic_list(items, "travel.empty"), ["advisories"],
+                       [("advisories", "The State Department’s full list of countries")])))
 
+    # ---- White House, Congress, military
 
-def _land():
-    with open(os.path.join(WEB, "land.txt"), encoding="ascii") as f:
-        return f.read().strip()
+    def order_article(self, x):
+        doc = x["document"]
+        if doc.get("signed"):
+            key = "order.what" if doc.get("type") == "Executive Order" else "order.what.other"
+            lead = w(key, date=dd(doc["signed"], True))
+        else:
+            lead = w("order.published", date=dd(doc.get("published"), True))
+        heading = x["title"]
+        rows = [("When was it published?", w("order.when", date=dd(doc.get("published"), True))),
+                ("What does it say?", w("order.says"))]
+        return self.article(None, heading, lead, rows,
+                            [out(w("link.read", org="the " + x.get("publisher", "Federal Register")), x.get("link"))])
 
+    def policy_line(self, x):
+        if x["kind"] == "congress":
+            bill = x["bill"]
+            step = words.STEPS.get(bill["status"], "latest action")
+            return (bill.get("title") or bill["code"],
+                    w("all.bill", Step=step[0].upper() + step[1:], date=stamp(bill["action_date"], True)),
+                    self.links_line([out(w("link.read", org="Congress.gov"), x.get("link"))]))
+        doc = x["document"]
+        kind = doc.get("type") or "Document"
+        if doc.get("signed"):
+            line = w("all.order", type=kind, date=stamp(doc["signed"], True))
+        else:
+            line = w("all.order.unsigned", type=kind, date=stamp(doc.get("published"), True))
+        link = out(w("link.read", org="the " + x.get("publisher", "Federal Register")), x.get("link"))
+        return x["title"], line, self.links_line([link])
 
-def _summary(data):
-    updates = data.get("updates", {}).get("count", 0)
-    alerts = len(_alert_events(data)) - updates
-    drops = data["signals"] + _old_drops(data)
-    first = "%d alert%s." % (alerts, "" if alerts == 1 else "s") if alerts else ""
-    if updates:
-        # Never "No alerts." while a post that could not be sorted is listed.
-        first += " NetBlocks %sposted %d update%s that could not be sorted." % (
-            "also " if alerts else "", updates, "" if updates == 1 else "s")
-    first = first.strip() or "No alerts."
-    if not drops:
-        return first + " No unexplained signals."
-    countries = len({ev["places"][0]["country"] for ev in drops})
-    going = sum(1 for ev in drops if ev["open"])
-    return "%s %d measured drop%s in %d %s %s no explanation; %s still going at the last check." % (
-        first, len(drops), "" if len(drops) == 1 else "s", countries,
-        "country" if countries == 1 else "countries", "has" if len(drops) == 1 else "have",
-        "none was" if not going else "%d %s" % (going, "was" if going == 1 else "were"))
+    def military(self):
+        items = _newest(self.data["military"], "time")
+        lines = []
+        for item in (i for i in items if not i["community"]):
+            outlet = item["outlet"] if item["outlet"].startswith("USNI") else "the " + item["outlet"]
+            lines.append((item["headline"], w("all.news", date=stamp(item["time"]), outlet=outlet),
+                          self.links_line([out(w("link.read", org=outlet), item["link"])])))
+        body = self.topic_list(lines)
+        left = [i for i in items if i["community"]]
+        if left:
+            label = w("all.community", n=len(left)) if len(left) > 1 else w("all.community.one")
+            body = m(body, self.details(tag("ul", m(*[tag("li", out(i["headline"], i["link"])) for i in left])), label))
+        return self.every("military-all", words.TOPICS["military"], body, ["usni", "navy", "airforce"],
+                          [("usni", "USNI News"), ("navy", "US Navy"), ("airforce", "US Air Force")])
 
+    def washington_panel(self):
+        if self.orders:
+            top = [self.order_article(x) for x in self.orders]
+        elif self.down("fedreg"):
+            top = [p(self.silent("fedreg"), "lead")]
+        else:
+            top = [p(m(strong(w("order.none")), " ", w("row.wash.none"), " ",
+                       w("row.wash.congress") if self.unchecked("congress") else ""), "lead")]
+        lines = [self.policy_line(x) for x in _newest(self.orders + self.bills)]
+        return self.panel("washington", "White House, Congress, military", m(
+            *top,
+            self.every("washington-all", words.TOPICS["washington"],
+                       m(self.topic_list(lines), p(w("order.delay"), "soft")), ["fedreg", "congress"],
+                       [("fedreg", "All presidential documents at the Federal Register"),
+                        ("congress", "Congress.gov")]),
+            self.military()))
 
-def _military(t, items):
-    if not items:
-        return t["empty"].substitute(text="No military news read in the last 7 days.")
-    def listed(found):
-        return t["military"].substitute(items="\n".join(
-            t["military_item"].substitute(link=_link(i["link"]), headline=e(i["headline"]), outlet=e(i["outlet"]),
-                                          time=e(when(i["time"]))) for i in found))
+    # ---- about
 
-    kept = [i for i in items if not i["community"]][:MILITARY_SHOWN]
-    out = listed(kept) if kept else ""
-    left = [i for i in items if i["community"]]
-    if left:
-        heading = "%d community item%s left out" % (len(left), "" if len(left) == 1 else "s")
-        out += "\n" + t["community"].substitute(
-            heading=e(heading), them="it" if len(left) == 1 else "them", list=listed(left))
-    return out.strip()
+    def source_state(self, s):
+        if not s["enabled"]:
+            return w("about.off")
+        if not s["last_success"]:
+            return w("about.never")
+        if self.down(s["name"]):
+            return w("about.down", date=dd(s["last_success"]))
+        t = parse_time(s["last_success"])
+        return w("about.missed" if s["error"] else "about.working", time=clock(t) if t else "an unknown time")
 
-
-def _warnings(t, data):
-    """What the reader should not miss: nothing answered, or a source out of date."""
-    asked = [s for s in data["sources"] if s["enabled"]]
-    if asked and all(s["error"] for s in asked):
-        return [t["warn"].substitute(subject="No source answered", text=e(
-            "on the last try: %s. Things may be missing." % ", ".join(s["label"] for s in asked)))]
-    out = []
-    for n in data["notices"]:
-        if n["kind"] == "stale":
-            since = ("since %s" % when(n["time"]).split(" (")[0]) if n["time"] else "and never read successfully"
-            out.append(t["warn"].substitute(subject=e(n["source"]), text=e("is out of date %s." % since)))
-    return out
-
-
-def _notes(t, notices):
-    """What the reader cannot act on. It is kept with the sources."""
-    out = []
-    for n in notices:
+    def notice(self, n):
         if n["kind"] == "reset":
-            out.append(t["data_note"].substitute(subject="History", text=e(
-                "was reset on %s. Older events may be missing and no changes are reported across that date."
-                % when(n["time"]))))
-        elif n["kind"] == "ioda_problem":
-            out.append(t["data_note"].substitute(subject="IODA", text=e(
-                "appears to have had a measurement problem: %d countries changed in the same minute on %s. "
-                "Those readings are left out." % (n["countries"], when(n["time"])))))
-    return out
+            return w("about.reset", date=dd(n["time"]))
+        if n["kind"] == "ioda_problem":
+            return w("about.ioda", date=dd(n["time"]), n=n["countries"])
+        if n["kind"] == "stale":
+            if not n.get("time"):
+                return w("row.unsure.never", org=n["source"])
+            return w("row.unsure", org=n["source"], date=dd(n["time"]))
+        return Markup("")
+
+    def about_panel(self):
+        def article(heading, body):
+            return tag("article", m(tag("h3", heading), body), cls="item")
+
+        notes = [p(self.notice(n)) for n in self.data["notices"]]
+        listed = []
+        for s in self.data["sources"]:
+            topic = words.SOURCE_TOPICS.get(s["name"], "")
+            line = m(topic, ". " if topic else "", self.source_state(s), " " if s.get("note") else "",
+                     s.get("note") or "")
+            listed.append(tag("li", m(out(s["label"], s["home"]) or e(s["label"]), tag("span", line))))
+        how = [p(w("about.how.%d" % n)) for n in (1, 2, 3)]
+        how.append(p(w("about.owners")))
+        how.append(p(m("Map outlines: ", out("Natural Earth", NATURAL_EARTH), ", public domain.")))
+        if self.source("cloudflare")["enabled"]:
+            how.append(p(m("Outage records: Cloudflare Radar, ", out("CC BY-NC 4.0", CLOUDFLARE_LICENCE), ".")))
+        how.append(p(tag("a", "The same information as data", href="data.json")))
+        return self.panel("about", "About this page", m(
+            article("Notes about today", m(*notes)) if notes else "",
+            article("Where this comes from", tag("ul", m(*listed), cls="lst")),
+            article("How this page works", m(*how))))
+
+    # ---- the first screen
+
+    def status(self):
+        outages, updates, lines = self.outages, self.updates, []
+        bad = [name for name in words.TOP_SOURCES if self.down(name)]
+        downs = []
+        for name, what in words.MISSING.items():
+            if not self.down(name):
+                continue
+            s = self.source(name)
+            if s["last_success"]:
+                downs.append(w("status.down.sub", org=s["label"], date=dd(s["last_success"]),
+                               what=what.replace("new ", "")))
+            else:
+                downs.append(self.silent(name))
+        used_update = False
+        org = updates[0]["said"]["said_by"] if updates else ""
+        if len(outages) == 1:
+            x = outages[0]
+            head = (w("status.outage.one", place=join(places(x)[:3])) if x.get("places")
+                    else w("status.outage.noplace"))
+            key = "status.outage.sub" if x.get("start_kind") == "reported" else "status.outage.began"
+            lines.append(w(key, when=when(x["started"], precise(x)), over=self.over(x, True)))
+        elif outages:
+            head = w("status.outage.many", n=len(outages))
+            if self.same_count():
+                lines.append(self.same_words())
+        elif self.raised:
+            x = self.raised[0]
+            head = w("status.travel", country=x["country"])
+            lines.append(w("status.travel.sub", old=x["previous_level"], new=x["level"], official=_official(x)))
+        elif bad:
+            head = (w("status.unsure", what=words.MISSING[bad[0]]) if len(bad) == 1
+                    else w("status.unsure.many", n=len(bad)))
+        elif len(self.flaws) == 1:
+            head = w("status.cyber.one")
+            lines.append(w("status.cyber.sub.one"))
+        elif self.flaws:
+            head = w("status.cyber", n=len(self.flaws))
+            lines.append(w("status.cyber.sub"))
+        elif self.security:
+            x = self.security[0]
+            head = w("status.order" if x["document"].get("signed") else "status.order.unsigned", title=x["title"])
+        elif updates:
+            used_update = True
+            head = w("status.update")
+            lines.append(w("status.update.sub", org=org, n_updates=self.n_updates(), when=when(updates[0]["started"])))
+        else:
+            head = w("status.none")
+            asked = [s for s in self.data["sources"] if s["enabled"]]
+            # "Every connected source answered" only when it is so.
+            if not any(s["stale"] or s["error"] for s in asked):
+                built = self.data["built_at"]
+                lines.append(w("status.none.sub", upd=tag("span", "on " + dd(built), data_upd=built)))
+        if outages and self.raised:
+            lines.append(w("status.travel.also", country=self.raised[0]["country"]))
+        if updates and not outages and not used_update:
+            lines.append(w("status.update.also", org=org, n_updates=self.n_updates()))
+        subs = ([p(Markup(" ".join(lines)), "sub")] if lines else []) + [p(line, "sub") for line in downs]
+        return tag("div", m(tag("h1", head), *subs), cls="status")
+
+    def outage_row(self):
+        outages, updates = self.outages, self.updates
+        if outages:
+            where = [places(x)[0] if x.get("places") else w("row.outage.noplace") for x in outages]
+            if len(outages) == 1:
+                if not outages[0].get("places"):
+                    line = m(where[0], ". ", w("outage.where.none"))
+                else:
+                    line = w("row.outage.one" if outages[0].get("cause") else "row.outage.nocause", place=where[0])
+            else:
+                shown = [x if isinstance(x, Markup) else brief(x) for x in where]
+                if len(shown) > 3:
+                    shown = shown[:3] + [w("row.outage.more", n=len(shown) - 3)]
+                line = w("row.outage.many", places=join(shown))
+            if self.same_count():
+                line = m(line, " ", self.same_words())
+            if updates:
+                line = m(line, " ", w("row.outage.also", org=updates[0]["said"]["said_by"], n_updates=self.n_updates()))
+            return str(len(outages)), "", line
+        going = [x for x in self.long if x.get("open")]
+        if going:
+            x = going[0]
+            where = places(x)[0] if x.get("places") else w("row.outage.noplace")
+            return "No new ones", "even", w("row.outage.long", place=where)
+        if updates:
+            return ("No outage confirmed", "even",
+                    w("row.update", org=updates[0]["said"]["said_by"], n_updates=self.n_updates()))
+        if self.down("netblocks"):
+            return "Could not check", "even", self.silent("netblocks")
+        return "None reported", "calm", w("row.outage.none")
+
+    def cyber_row(self):
+        if not self.flaws:
+            if self.down("cisa"):
+                return "Could not check", "even", self.silent("cisa")
+            return "No new ones", "calm", w("row.cyber.none")
+        home = self.home_rows()
+        in_home = [f for f in self.flaws if f["row"] in home]
+        if len(in_home) == 1:
+            line = w("row.cyber.one", product=home[0][1])
+        elif home:
+            line = w("row.cyber.some", products=join(row[1] for row in home))
+        elif all(f["row"] for f in self.flaws):
+            line = w("row.cyber.work")
+        else:
+            line = w("row.cyber.plain")
+        return str(len(self.flaws)), "", line
+
+    def travel_row(self):
+        if not self.travel:
+            if self.down("advisories"):
+                return "Could not check", "even", self.silent("advisories")
+            return "No changes", "calm", self.travel_since()
+        x = (self.raised or self.travel)[0]
+        total, up = len(self.travel), len(self.raised)
+        if up == total:
+            value = "%d raised" % up
+        elif all(_moved(t) == -1 for t in self.travel):
+            value = "%d lowered" % total
+        else:
+            value = count(total, "change")
+        key = {1: "row.travel.up", -1: "row.travel.down", 0: "row.travel.changed"}[_moved(x)]
+        return value, "", w(key, country=x["country"], new=x["level"], official=_official(x))
+
+    def unchecked(self, name):
+        """Not connected, or the last try did not work."""
+        return self.off(name) or bool(self.source(name)["error"])
+
+    def washington_row(self):
+        congress = w("row.wash.congress") if self.unchecked("congress") else ""
+        bills = count(len(self.bills), "bill")
+        if self.security:
+            x = self.security[0]
+            all_orders = all(o["document"].get("type") == "Executive Order" for o in self.security)
+            value = count(len(self.security), "order" if all_orders else "document")
+            if self.bills:
+                value += ", " + bills
+            signed = x["document"].get("signed")
+            line = (w("row.wash.order", title=x["title"], date=dd(signed, True)) if signed
+                    else w("row.wash.unsigned", title=x["title"]))
+            return value, "", m(line, " " if congress else "", congress)
+        if self.bills:
+            bill = self.bills[0]["bill"]
+            return bills, "", w("row.wash.bill", step=words.STEPS.get(bill["status"], "had a new action"),
+                                title=bill.get("title") or bill["code"])
+        if self.down("fedreg"):
+            return "Could not check", "even", self.silent("fedreg")
+        return "No new orders", "calm", m(w("row.wash.none"), " " if congress else "", congress)
+
+    def topic_rows(self):
+        """One entry for each topic beside the map. A new topic is one more entry here and its panel."""
+        return [("outages", "Internet outages") + self.outage_row(), ("cyber", "Cyber threats") + self.cyber_row(),
+                ("travel", "Travel warnings") + self.travel_row(),
+                ("washington", "White House, Congress, military") + self.washington_row()]
+
+    def row(self, ident, label, value, cls, line):
+        number = tag("span", m(Markup(CHECK_MARK) if cls == "calm" else "", value), cls=("n " + cls).strip())
+        return tag("a", m(tag("span", m(tag("span", label), number), cls="hd"), tag("span", line, cls="s")),
+                   cls="row", href="#" + ident, data_open=ident)
+
+    def strip(self):
+        if self.dips:
+            countries = count(len(self.groups), "country", "countries")
+            going = sum(1 for x in self.dips if x["open"])
+            second = (w("strip.dips.open", c=countries, open=going) if going
+                      else w("strip.dips.over", c=countries))
+            mark, first, link = tag("i", "?", cls="k q", aria_hidden="true"), self.dips_heading(), "See where"
+        else:
+            unsure = self.down("ioda")
+            first = w("strip.dips.unsure" if unsure else "strip.dips.none")
+            second = self.silent("ioda") if unsure else w("strip.dips.quiet")
+            mark, link = "", "What is a dip?"
+        return tag("a", m(mark, tag("span", m(strong(first), tag("span", second, cls="soft"))),
+                          tag("span", link, cls="go")), cls="strip", href="#dips", data_open="dips")
+
+    # ---- the map
+
+    def markers(self):
+        """(point, address on the page, sign, class, name on the map, name read out). Known places only."""
+        found = []
+
+        def add(x, sign, cls):
+            seen = set()
+            for place in x.get("places", []):
+                at = worldmap.point(place)
+                if not at or at in seen:
+                    continue
+                seen.add(at)
+                name = place_name(place)
+                if name == words.REGIONS[("US", "Washington")]:
+                    name = brief(name)
+                found.append((at, self.ids[x["id"]], sign, cls, name, self.title(x)))
+
+        for x in self.outages + [ev for ev in self.long if ev.get("open")]:
+            add(x, "!", "al")
+        for x in self.updates:
+            add(x, "i", "up")
+        for x in self.raised:
+            at = x.get("places") and worldmap.point({"country": x["places"][0]["country"]})
+            if at:
+                found.append((at, self.ids[x["id"]], "!", "al", x["country"] + ": travel",
+                              w("travel.title", country=x["country"])))
+        for group in self.groups:
+            place = group[0]["places"][0]
+            at = worldmap.point({"country": place["country"]})
+            if at:
+                found.append((at, "dip-" + place["country"], "?", "q", country_of(place), self.title(group[0])))
+        return found
+
+    def map(self, land):
+        """The map, and the style rules that put its markers in place."""
+        markers, rules, halves = self.markers(), [], []
+        for index, (west, east, label) in enumerate(worldmap.HALVES):
+            x0, width = worldmap.left(west), worldmap.left(east) - worldmap.left(west)
+            pins = []
+            for at, ident, sign, cls, name, spoken in markers:
+                if not (west <= at[0] < east or (index == 1 and at[0] == east)):
+                    continue
+                x, y = worldmap.xy(*at)
+                number = "pin%d" % (len(rules) + 1)
+                rules.append("#%s{left:%.2f%%;top:%.2f%%}" % (number, (x - x0) / width * 100,
+                                                              y / worldmap.HEIGHT * 100))
+                pins.append(tag("a", m(tag("i", sign), tag("b", name)), cls="pin " + cls, id=number,
+                                href="#" + ident, data_open=ident, aria_label=spoken))
+            defs = Markup('<defs><path id="land" d="%s"/></defs>' % e(land)) if index == 0 else ""
+            svg = Markup('<svg viewBox="%.1f 0 %.1f %d" role="img" aria-label="%s">%s<use href="#land"/></svg>'
+                         % (x0, width, worldmap.HEIGHT, e(label), defs))
+            halves.append(tag("div", m(svg, *pins), cls="half " + ("west" if index == 0 else "east")))
+        legend = [tag("span", m(tag("i", sign, cls="k " + cls, aria_hidden="true"), " ", text))
+                  for cls, sign, text in (("al", "!", "Someone reported it"),
+                                          ("up", "i", "Update, no outage confirmed"),
+                                          ("q", "?", "Dip nobody has explained"))
+                  if any(marker[3] == cls for marker in markers)]
+        return (m(tag("div", m(*halves), cls="map"),
+                  p(m(*legend) if legend else "Nothing to mark on the map right now.", "legend")),
+                Markup("".join(rules)))
+
+    def html(self, shell, land):
+        built, hours = self.data["built_at"], int(self.data["page_stale_hours"])
+        band = tag("p", w("old.band", when=when(built), date=dd(built)), cls="band", data_old=built, data_hours=hours)
+        band = Markup(band.replace("<p ", "<p hidden ", 1))
+        drawn, rules = self.map(land)
+        panels = [self.outage_panel(), self.cyber_panel(), self.travel_panel(), self.washington_panel(),
+                  self.dip_panel(), self.about_panel()]
+        digest = base64.b64encode(hashlib.sha256(rules.encode("utf-8")).digest()).decode("ascii")
+        return shell.substitute(
+            style_hash=digest, pins=rules, band=band,
+            updated=tag("span", "Updated " + dd(built), data_upd=built, data_pre="Updated "),
+            stale=w("old.nojs", n=hours), status=self.status(),
+            rows="\n".join(self.row(*row) for row in self.topic_rows()), map=drawn, strip=self.strip(),
+            about=go("About this page", "about"), panels="\n".join(panels))
 
 
-def _source(t, s):
-    if not s["enabled"]:
-        state, status = "off", "– Off: waiting for its key"
-    elif s["stale"]:
-        state, status = "stale", "⚠ Out of date: " + (s["error"] or "not answering")
-    elif s["error"]:
-        state, status = "failed", "⚠ Failed on the last try: " + s["error"]
-    else:
-        state, status = "ok", "✓ Working"
-    newest = "none yet"
-    if s["newest"]:
-        newest = when(s["newest"], "date" if s["date_only"] else "minute")
-    return t["source"].substitute(
-        state=state, home=_link(s["home"]), label=e(s["label"]), status=e(status), note=e(s["note"]),
-        checked=e(when(s["last_success"]) if s["last_success"] else "never"),
-        newest=e(newest))
+def _read(name, encoding="utf-8"):
+    with open(os.path.join(WEB, name), encoding=encoding) as f:
+        return f.read()
+
+
+def page(data):
+    return Page(data).html(string.Template(_read("template.html")), _read("land.txt", "ascii").strip())
 
 
 def check(event):
     """Raises when this event could not be written out. Nothing is kept."""
-    t = blocks()
-    _when(event)
-    _cause(t, event)
-    _rows(t, event, {})
-    _news(t, event)
-    _why(event)
-    if event["confidence"] == "signal_only":
-        event["places"][0]["country"]  # signals are listed by country
-    for place in event["places"]:
-        _place_name(place)
-        at = worldmap.point(place)
-        if at:
-            worldmap.xy(*at)
-    "%s %s" % (event["title"], event["score"]["total"])
-    event["title"].encode("utf-8")
-
-
-def page(data):
-    t = blocks()
-    refs = _refs(data)
-    listing, sheets, alert_pins = _alerts(t, data, refs)
-    signals, signal_pins = _signals(t, data, refs)
-    warnings, notes = _warnings(t, data), _notes(t, data["notices"])
-    pointer = t["pointer"].substitute(count=len(notes), notes="note" if len(notes) == 1 else "notes") if notes else ""
-    cloudflare_on = any(s["name"] == "cloudflare" and s["enabled"] for s in data["sources"])
-    return t["page"].substitute(
-        built_iso=e(data["built_at"]), built=e(when(data["built_at"])), stale_hours=int(data["page_stale_hours"]),
-        warn_box="data-warn" if warnings else "hidden", warnings="\n".join(warnings), pointer=pointer,
-        notes="\n".join(notes), summary=e(_summary(data)),
-        listing=listing, sheets=sheets, signals=signals, map=_map(t, alert_pins, signal_pins),
-        military=_military(t, data["military"]),
-        sources="\n".join(_source(t, s) for s in data["sources"]),
-        credit_cloudflare=' Outage records: Cloudflare Radar, <a href="https://creativecommons.org/licenses/by-nc/4.0/" '
-                          'rel="noopener noreferrer">CC BY-NC 4.0</a>.' if cloudflare_on else "") + "\n"
+    data = {"built_at": event["updated"], "page_stale_hours": 2, "sources": [], "events": [], "signals": [],
+            "long_running": [], "military": [], "notices": [], "advisories": {}}
+    if event.get("confidence") == "signal_only":
+        event["places"][0]["country"]  # dips are listed by country
+        data["long_running" if event.get("long_running") else "signals"].append(event)
+    else:
+        data["long_running" if event.get("long_running") else "events"].append(event)
+    page(data).encode("utf-8")
 
 
 def write(out_dir, data):

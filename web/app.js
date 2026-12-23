@@ -1,138 +1,55 @@
-// Text size, colours, one open alert at a time, and the "this page is old" warning.
-// The page holds everything without this script; all it does is arrange it.
-"use strict";
-(function () {
-  var root = document.documentElement;
-
-  function stored(key) {
-    try { return localStorage.getItem("we-" + key); } catch (err) { return null; }
-  }
-  function store(key, value) {
-    try { localStorage.setItem("we-" + key, value); } catch (err) { /* private browsing */ }
-  }
-  // Before the page is drawn, so that a remembered choice does not flash.
-  if (root) {
-    var size = stored("size"), theme = stored("theme");
-    if (size === "2" || size === "3") { root.setAttribute("data-size", size); }
-    if (theme === "light" || theme === "dark") { root.setAttribute("data-theme", theme); }
-  }
-
-  // Worked out in the reader's browser, so it appears even when the job that builds the page has stopped.
-  function check() {
-    var built = Date.parse(document.body.dataset.built);
-    var limit = Number(document.body.dataset.staleHours) * 3600000;
-    var warning = document.getElementById("old-page");
-    if (!warning) { return; }
-    warning.hidden = !(Date.now() - built > limit);
-    // The box shows if the page was built with a warning in it, or has grown old since.
-    var box = warning.parentNode;
-    if (box) { box.hidden = warning.hidden && !box.hasAttribute("data-warn"); }
-  }
-
-  function arrange() {
-    var desk = document.querySelector(".desk");
-    if (!desk) { return; }
-    var sheets = Array.prototype.slice.call(document.querySelectorAll(".sheet"));
-    var links = Array.prototype.slice.call(document.querySelectorAll(".list a[data-for]"));
-    var current = sheets.length ? sheets[0].id : "";
-    var device = window.matchMedia("(prefers-color-scheme: dark)");
-
-    function wide() { return getComputedStyle(desk).getPropertyValue("--wide").trim() === "1"; }
-
-    function mark() {
-      var size = root.getAttribute("data-size") || "1";
-      var theme = root.getAttribute("data-theme") || (device.matches ? "dark" : "light");
-      document.querySelectorAll("[data-set-size]").forEach(function (b) {
-        b.setAttribute("aria-pressed", String(b.getAttribute("data-set-size") === size));
-      });
-      document.querySelectorAll("[data-set-theme]").forEach(function (b) {
-        b.setAttribute("aria-pressed", String(b.getAttribute("data-set-theme") === theme));
-      });
-    }
-
-    function route(focus) {
-      var id = location.hash.slice(1);
-      var target = id ? document.getElementById(id) : null;
-      var sheet = !!target && target.classList.contains("sheet");
-      if (sheet) { current = id; }
-      var reading = sheet && !wide();
-      root.classList.toggle("reading", reading);
-      sheets.forEach(function (s) { s.classList.toggle("on", s.id === current && (wide() || reading)); });
-      links.forEach(function (a) {
-        var open = wide() && a.getAttribute("data-for") === current;
-        a.setAttribute("aria-current", String(open));
-        a.querySelector(".now").textContent = open ? "· Open now" : "";
-      });
-      if (!focus || !target) { return; }
-      var account = target.querySelector("details.account");
-      if (account) { account.open = true; }
-      target.focus({preventScroll: true});
-      if (reading) { window.scrollTo(0, 0); } else { target.scrollIntoView({block: "nearest"}); }
-    }
-
-    document.addEventListener("click", function (event) {
-      var button = event.target.closest("button");
-      if (button && button.hasAttribute("data-set-size")) {
-        root.setAttribute("data-size", button.getAttribute("data-set-size"));
-        store("size", button.getAttribute("data-set-size"));
-        mark();
-        route(false);
-      } else if (button && button.hasAttribute("data-set-theme")) {
-        root.setAttribute("data-theme", button.getAttribute("data-set-theme"));
-        store("theme", button.getAttribute("data-set-theme"));
-        mark();
-      } else if (button && button.classList.contains("disp")) {
-        var shown = document.getElementById("ctrl").classList.toggle("show");
-        button.setAttribute("aria-expanded", String(shown));
-      } else if (button && button.classList.contains("back")) {
-        history.pushState(null, "", "#alerts");
-        route(false);
-        var link = links.filter(function (a) { return a.getAttribute("data-for") === current; })[0];
-        if (link) { link.focus(); }
-      } else {
-        // Links to an alert or a signal, from the list, the map or the words under it.
-        var anchor = event.target.closest("a");
-        var href = anchor ? anchor.getAttribute("href") : "";
-        if (/^#[es]-/.test(href || "") && !(event.metaKey || event.ctrlKey || event.shiftKey)) {
-          event.preventDefault();
-          history.pushState(null, "", href);
-          route(true);
-        }
-      }
-    });
-    window.addEventListener("popstate", function () { route(true); });
-    window.addEventListener("hashchange", function () { route(false); });
-    window.addEventListener("resize", function () { route(false); });
-    if (device.addEventListener) { device.addEventListener("change", mark); }
-    root.classList.add("js");
-    mark();
-    route(true);
-  }
-
-  // Community items are listed under their heading; here the heading becomes a button that folds them.
-  function fold() {
-    var heading = document.querySelector && document.querySelector(".community h3");
-    if (!heading) { return; }
-    var list = heading.parentNode.querySelector("ul");
-    var button = document.createElement("button");
-    button.type = "button";
-    function set(open) {
-      list.hidden = !open;
-      button.setAttribute("aria-expanded", String(open));
-      button.textContent = heading.getAttribute(open ? "data-hide" : "data-show");
-    }
-    button.addEventListener("click", function () { set(list.hidden); });
-    set(false);
-    heading.textContent = "";
-    heading.appendChild(button);
-  }
-
-  function start() {
-    fold();
-    check();
-    setInterval(check, 60000);
-    document.addEventListener("visibilitychange", check);
-    if (document.querySelector) { arrange(); }
-  }
-  if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", start); } else { start(); }
-}());
+// Text size, colors, "2 days ago", opened answers beside the map or in a window, and map names that do not
+// cover each other. The page holds everything without this script.
+(function(){"use strict";var d=document.documentElement,q=new URLSearchParams(location.search);d.classList.add('js');
+function all(s,r){return [].slice.call((r||document).querySelectorAll(s))}
+function get(k,ok,v){var s=null;try{s=localStorage.getItem('we-'+k)}catch(x){}s=q.get(k)||s;return ok.indexOf(s)<0?v:s}
+/* before the page is drawn, so that a remembered choice does not flash */
+d.dataset.size=get('size',['1','2','3'],'1');d.dataset.theme=get('theme',['auto','light','dark'],'auto');
+function start(){
+function mark(){all('button[data-size],button[data-theme]').forEach(function(b){var k=b.dataset.size?'size':'theme';b.setAttribute('aria-pressed',String(d.dataset[k]===b.dataset[k]))})}mark();
+/* times: the page holds dates, the words "2 days ago" are worked out here, on the Eastern calendar */
+var now,ET=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}),HM=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'});
+function days(s){return Math.round((Date.parse(ET.format(now))-Date.parse(s.length===10?s:ET.format(new Date(s))))/864e5)}
+function ago(s){var n=days(s),m=Math.floor((now-new Date(s))/6e4);if(s.length>10&&m<60)return m<1?'just now':m===1?'1 minute ago':m+' minutes ago';if(s.length>10&&n===0){var h=Math.round(m/60);return h===1?'1 hour ago':h+' hours ago'}return n<=0?'today':n===1?'yesterday':n+' days ago'}
+function times(){now=new Date();all('[data-ago]').forEach(function(x){x.textContent=ago(x.dataset.ago)+', '});all('[data-after]').forEach(function(x){x.textContent=', '+ago(x.dataset.after)});all('[data-when]').forEach(function(x){x.textContent=ago(x.dataset.when)});
+all('[data-upd]').forEach(function(x){if(days(x.dataset.upd)===0)x.textContent=(x.dataset.pre||'')+'today at '+HM.format(new Date(x.dataset.upd)).replace(/\u202f/g,' ')+' Eastern'});
+all('[data-old]').forEach(function(x){if(now-new Date(x.dataset.old)>x.dataset.hours*36e5){x.hidden=false;d.classList.add('old')}})}
+times();setInterval(times,60000);document.addEventListener('visibilitychange',times);
+/* opened answers: beside the map on wide screens, in a window on narrow ones */
+var store=document.getElementById('store'),dlg=document.querySelector('dialog'),body=dlg.querySelector('.in'),board=document.querySelector('.board'),slot=document.querySelector('.slot .in'),last=null,cur=null;
+function wide(){return getComputedStyle(board).getPropertyValue('--wide').trim()==='1'}
+function put(){if(cur){store.appendChild(cur);cur.classList.remove('solo');cur=null}board.classList.remove('on');all('.pin[aria-current]').forEach(function(x){x.removeAttribute('aria-current')});d.classList.remove('shut')}
+function route(){var id=location.hash.slice(1),t=id?document.getElementById(id):null,pan=t&&t.closest('.panel');put();if(!pan){if(dlg.open)dlg.close();return}
+cur=pan;var one=t.classList.contains('item'),part=t!==pan&&!one,w=wide();if(one){all('.item',pan).forEach(function(i){i.classList.toggle('on',i===t)});if(t.tagName==='DETAILS')t.open=true;pan.classList.add('solo')}
+all('.topic').forEach(function(x){x.hidden=!one||!pan.dataset.topic;x.textContent=pan.dataset.topic||'';x.href='#'+pan.id+'-all';x.dataset.open=pan.id+'-all'});
+all('.pin').forEach(function(x){if(x.dataset.open===id)x.setAttribute('aria-current','true')});
+if(w){if(dlg.open)dlg.close();slot.appendChild(pan);board.classList.add('on')}else{body.appendChild(pan);d.classList.add('shut');if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
+if(part){t.focus({preventScroll:true});t.scrollIntoView();return}
+document.querySelector(w?'.slot .close':'dialog .close').focus({preventScroll:true});if(w&&board.getBoundingClientRect().top<0)board.scrollIntoView()}
+function open(id){history.pushState(null,'','#'+id);route()}
+function shut(){if(location.hash)history.pushState(null,'',location.pathname+location.search);route();if(last&&last.getClientRects().length)last.focus({preventScroll:true});else{var v=document.querySelector('main a.row');if(v&&last)v.focus({preventScroll:true})}if(board.getBoundingClientRect().top<0&&wide())scrollTo(0,0)}
+addEventListener('popstate',route);dlg.addEventListener('cancel',function(x){x.preventDefault();shut()});dlg.addEventListener('click',function(x){if(x.target===dlg)shut()});
+addEventListener('keydown',function(x){if(x.key==='Escape'&&board.classList.contains('on'))shut()});
+/* map labels: flip or hide a name that would cover another; move "!" off "!" and "?" off "!" */
+function labels(){all('.map').forEach(function(m){var ps=all('.pin',m);ps.forEach(function(x){x.style.marginLeft=''});
+function at(x){return x.querySelector('i').getBoundingClientRect()}function by(x,n){x.style.marginLeft=((parseFloat(x.style.marginLeft)||-22)+n)+'px'}
+var al=ps.filter(function(x){return x.classList.contains('al')});
+al.forEach(function(x,i){al.slice(0,i).forEach(function(y){var o=at(x),t=at(y),dx=o.left-t.left;if(Math.abs(o.top-t.top)<34&&Math.abs(dx)<38){var n=(38-Math.abs(dx))/2,g=dx<0?-1:1;by(x,g*n);by(y,-g*n)}})});
+var set=al.map(at);ps.forEach(function(x){if(al.indexOf(x)>=0)return;var o=at(x),near=set.filter(function(t){return t.top<o.bottom+3&&o.top<t.bottom+3}),c=[0];
+near.forEach(function(t){c.push(t.left-6-o.right,t.right+6-o.left)});c.sort(function(p,q){return Math.abs(p)-Math.abs(q)});
+var n=c.find(function(n){return !near.some(function(t){return t.left<o.right+n+3&&o.left+n<t.right+3})});if(n)by(x,n);set.push(at(x))});
+var box=m.getBoundingClientRect(),taken=ps.map(function(x){return x.querySelector('i').getBoundingClientRect()});ps.sort(function(x,y){return y.classList.contains('al')-x.classList.contains('al')});
+ps.forEach(function(x){var b=x.querySelector('b'),own=x.querySelector('i').getBoundingClientRect(),first=x.classList.contains('lft');b.style.visibility='';
+function ok(){var r=b.getBoundingClientRect();if(!r.width)return true;return r.left>=box.left&&r.right<=box.right&&r.top>=box.top&&r.bottom<=box.bottom&&!taken.some(function(t){return !(t.left===own.left&&t.top===own.top)&&t.left<r.right+3&&r.left<t.right+3&&t.top<r.bottom&&r.top<t.bottom})}
+/* beside the marker on its own side, then the other, then under it, then over it */
+var found=[first?'lft':'',first?'':'lft','low','high'].some(function(w){x.classList.remove('lft','low','high');if(w)x.classList.add(w);return ok()});
+if(!found){x.classList.remove('low','high');x.classList.toggle('lft',first);b.style.visibility='hidden';return}if(b.getClientRects().length)taken.push(b.getBoundingClientRect())})})}
+labels();var was=wide();function fit(){labels();if(wide()!==was){was=wide();route()}}addEventListener('resize',fit);
+document.addEventListener('click',function(x){var b=x.target.closest('button,a');if(!b)return;
+if(b.dataset.open){x.preventDefault();if(!cur)last=b;open(b.dataset.open);return}
+if(b.classList.contains('close'))return shut();
+if(b.classList.contains('more')){var l=b.previousElementSibling,o=l.classList.toggle('open');b.setAttribute('aria-expanded',String(o));b.textContent=o?'Show fewer':b.dataset.more;if(o)l.querySelector('.x').focus({preventScroll:true});else{l.parentNode.scrollIntoView();b.focus({preventScroll:true})}return}
+if(b.classList.contains('disp')){b.setAttribute('aria-expanded',String(document.getElementById('ctrl').classList.toggle('show')));return}
+if(b.dataset.size||b.dataset.theme){var k=b.dataset.size?'size':'theme';d.dataset[k]=b.dataset[k];try{localStorage.setItem('we-'+k,b.dataset[k])}catch(y){}mark();fit()}});
+route();if(location.hash)addEventListener('load',function(){setTimeout(function(){scrollTo(0,0);route()},0)})}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();

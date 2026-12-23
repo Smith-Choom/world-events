@@ -2,6 +2,7 @@
 import unittest
 
 from helpers import build, fake_post, fixture
+from test_page import only, outage, row, state, status
 from world_events import render
 
 NOW = "2026-12-21T18:00:00Z"
@@ -17,16 +18,16 @@ class RealPosts(unittest.TestCase):
 
 
 class Updates(unittest.TestCase):
-    def data(self, updates, alerts):
-        events = [{"kind": "update"}] * updates + [{"kind": "outage"}] * alerts
-        return {"updates": {"count": updates}, "events": events, "signals": [], "long_running": []}
+    def page(self, updates, alerts):
+        said = next(e for e in state("update")["events"] if e["kind"] == "update")
+        posts = [dict(said, id="%s %d" % (said["id"], n)) for n in range(updates)]
+        return render.page(only(*posts + [outage(n) for n in range(alerts)], updates={"count": updates}))
 
     def test_an_update_is_never_hidden_by_a_calm_line(self):
-        self.assertEqual(render._summary(self.data(1, 0)),
-                         "NetBlocks posted 1 update that could not be sorted. No unexplained signals.")
-        self.assertEqual(render._summary(self.data(2, 1)),
-                         "1 alert. NetBlocks also posted 2 updates that could not be sorted. No unexplained signals.")
-        self.assertEqual(render._summary(self.data(0, 0)), "No alerts. No unexplained signals.")
+        self.assertIn("NetBlocks posted 1 update", status(self.page(1, 0)))
+        self.assertNotIn("No new alerts", status(self.page(1, 0)))
+        self.assertIn("NetBlocks also posted 2 updates.", row(self.page(2, 1), "outages"))
+        self.assertIn("No new alerts", status(self.page(0, 0)))
 
 
 if __name__ == "__main__":

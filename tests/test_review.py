@@ -72,9 +72,10 @@ class RecoveryPosts(unittest.TestCase):
         explained = build(records, "2026-12-23T12:00:00Z")[0]
         event = [e for e in explained if e["places"][0]["country"] == "IQ"][0]
         self.assertEqual(event["ended"], "2026-12-22T20:00:00Z")
-        rows = render._rows(render.blocks(), event, {})
-        self.assertIn('<a href="https://mastodon.social/@netblocks/3" rel="noopener noreferrer">'
-                      "NetBlocks reports service restored</a>", rows)
+        rows = render.Page({"built_at": "2026-12-23T12:00:00Z", "sources": [], "events": [event], "signals": [],
+                            "long_running": []}).outage(event)
+        self.assertIn('href="https://mastodon.social/@netblocks/3"', rows)
+        self.assertIn("NetBlocks posted that service is back", rows)
         saved = common.clean_report([r for r in records if r.get("restored")][0])
         self.assertEqual(saved["restored"], "https://mastodon.social/@netblocks/3")
 
@@ -170,10 +171,9 @@ class Merging(unittest.TestCase):
         explained = build([post], "2026-12-23T17:00:00Z")[0]
         old = dict(explained[0], long_running=True, open=True)
         self.assertIsNone(old["cause"])
-        data = {"events": [], "signals": [], "long_running": [old]}
-        self.assertEqual(render._summary(data), "1 alert. No unexplained signals.")
-        self.assertEqual(render._alert_events(data), [old])
-        self.assertEqual(render._old_drops(data), [])
+        page = render.Page({"built_at": "2026-12-23T17:00:00Z", "sources": [], "events": [], "signals": [],
+                            "long_running": [old]})
+        self.assertEqual((page.long, page.dips), ([old], []))
 
 
 class SilentServer:
@@ -263,17 +263,13 @@ class BadNumbers(Folder):
                 self.assertTrue(data["signals"], (key, bad))
 
     def test_the_filter_log_and_one_event_cannot_stop_the_page(self):
-        original = filterlog.update, render._when
-        self.addCleanup(lambda: (setattr(filterlog, "update", original[0]), setattr(render, "_when", original[1])))
+        original = filterlog.update, render.Page.dip
+        self.addCleanup(lambda: (setattr(filterlog, "update", original[0]), setattr(render.Page, "dip", original[1])))
 
         def boom(*args):
             raise ZeroDivisionError
 
-        def one_bad(event):
-            if event["kind"] == "outage" and event["confidence"] == "signal_only":
-                boom()
-            return original[1](event)
-        filterlog.update, render._when = boom, one_bad
+        filterlog.update, render.Page.dip = boom, boom
         data = run(self.folder, Internet())
         self.assertEqual(data["signals"], [])
         self.assertTrue(data["events"])

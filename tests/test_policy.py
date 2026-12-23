@@ -42,8 +42,10 @@ class Flaws(Folder):
         self.assertEqual(len(new["more_causes"]), 1)
         self.assertTrue(events["cisa:2026-12-18"]["title"].startswith("Ten software flaws"))
         page = read(self.folder, "index.html")
-        self.assertIn("<dt>What the flaws are</dt><dd><details>\n<summary>All 10, in CISA", page)
-        self.assertIn("Added Dec 22, 2026 (date only).", page)
+        self.assertIn("CISA’s own words", page)
+        for flaw in new["flaws"]:
+            self.assertIn("Listed by CISA as <span class=\"nb\">%s</span>" % flaw["cve"], page)
+        self.assertNotRegex(page, r"On the list since [^<]*\d:\d\d")
         self.assertNotIn("Dec 21, 2026, ", page)
 
     def test_ransomware_and_a_far_due_date(self):
@@ -101,7 +103,9 @@ class Advisories(Folder):
                          "Reconsider travel to the United Arab Emirates due to terrorism and armed conflict.")
         self.assertEqual(event["places"][0]["country"], "AE")
         self.assertIn("It was Level 3: Reconsider Travel.", event["facts"])
-        self.assertIn("<dt>Reason given</dt><dd><p>State Department says:", read(self.folder, "index.html"))
+        page = read(self.folder, "index.html")
+        self.assertIn("The State Department says: “Reconsider travel to the United Arab Emirates", page)
+        self.assertIn("Travel warning raised for United Arab Emirates", page)
 
     def test_level_down(self):
         (event,), _ = self.two_runs(Russia=3)
@@ -117,7 +121,7 @@ class Advisories(Folder):
     def test_no_reason_is_said_so_and_never_made_up(self):
         (event,), _ = self.two_runs(Antigua=3)
         self.assertIsNone(event["cause"])
-        self.assertIn("states none that can be quoted", read(self.folder, "index.html"))
+        self.assertIn("No reason found in the notice.", read(self.folder, "index.html"))
 
     def test_a_country_that_disappears_says_nothing_and_keeps_its_level(self):
         run(self.folder, self.internet())
@@ -181,7 +185,7 @@ class Bills(Folder):
         data = run(self.folder, internet)
         self.assertFalse(status(data)["congress"]["enabled"])
         self.assertFalse([u for u, h in internet.asked if "congress" in u])
-        self.assertIn("Off: waiting for its key", read(self.folder, "index.html"))
+        self.assertIn("Not connected yet.", read(self.folder, "index.html"))
 
     def test_statuses_and_subject(self):
         data = run(self.folder, Internet(), env=ENV)
@@ -231,7 +235,9 @@ class Military(Folder):
         headlines = [i["headline"] for i in data["military"]]
         self.assertEqual(len(headlines), len(set(headlines)))
         self.assertFalse(any(e["id"].startswith(("usni", "navy")) for e in data["events"]))
-        self.assertIn("News headlines, not alerts.", read(self.folder, "index.html"))
+        page = read(self.folder, "index.html")
+        self.assertIn("Everything on the military", page)
+        self.assertIn('href="%s"' % data["military"][0]["link"], page)
 
     def test_old_items_leave(self):
         data = run(self.folder, Internet(), "2027-01-10T17:00:00Z")
@@ -323,10 +329,11 @@ class RepeatsByCountry(Folder):
                               alert("region", "2951", "2026-12-23T%02d:00:00Z" % (hour + 2), 176, 176)]
         data = run(self.folder, internet)
         self.assertEqual(len(data["signals"]), 3)
-        self.assertEqual(len(match.signal_rows(data["signals"])), 1)
         page = read(self.folder, "index.html")
-        self.assertIn("2 more drops in Nigeria since Dec 22, 9:00 PM Eastern (Dec 23 02:00 UTC)", page)
-        self.assertEqual(page.count("IODA chart:"), 2)
+        self.assertEqual(page.count('class="item dip"'), 1)
+        self.assertIn("There were 3 dips here since Dec 22.", page)
+        self.assertEqual(page.count("IODA chart: Nigeria"), 0)
+        self.assertEqual(page.count("Dip in "), 0)
         log = json.loads(read(self.folder, "filter-log.json"))
         self.assertEqual([e["listed"] for e in log.values()], ["signals"] * 3)
 

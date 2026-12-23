@@ -34,10 +34,11 @@ class CommunityNews(Folder):
         left = [i for i in data["military"] if i["community"]]
         self.assertTrue(left)
         page = read(self.folder, "index.html")
-        section = page[page.index('<div class="community">'):]
-        self.assertIn("%d community item" % len(left), section)
+        label = "%d community stories left out of this list" % len(left) if len(left) > 1 \
+            else "1 community story left out of this list"
+        start = page.index(label)
         for item in left:
-            self.assertGreater(page.index(item["link"]), page.index('<div class="community">'))
+            self.assertGreater(page.index('href="%s"' % item["link"]), start)
 
 class Vetoes(Folder):
     def bill(self, day, text, internet, now):

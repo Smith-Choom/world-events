@@ -83,9 +83,9 @@ class Merges(unittest.TestCase):
     def test_a_town_we_cannot_place_shows_the_words(self):
         event = build([fake_post("Internet disrupted in Basra, #Iraq after a fiber cut")], NOW)[0][0]
         self.assertTrue(event["narrower"])
-        rows = render._rows(render.blocks(), event, {})
-        self.assertIn("Somewhere in Iraq", rows)
-        self.assertIn("Internet disrupted in Basra", rows)
+        data = {"built_at": NOW, "sources": [], "events": [event], "signals": [], "long_running": []}
+        self.assertIn("Somewhere in Iraq. The post names a place we cannot put on the map.",
+                      render.Page(data).outage(event))
 
 
 if __name__ == "__main__":

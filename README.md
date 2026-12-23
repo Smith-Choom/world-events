@@ -42,8 +42,10 @@ To switch off again, put the `# ` back.
 | `world_events/sources/` | one adapter per source; add a file and list it in `__init__.py` |
 | `world_events/match.py` | same event, possibly related, score |
 | `world_events/state.py` | memory between runs, lost and damaged |
-| `web/template.html`, `web/style.css` | all of the markup and looks |
-| `web/app.js` | the "this page is old" warning, one alert open at a time, text size and colors; the content needs no script |
+| `world_events/render.py` | builds the page from the events: which sentence, list and marker shows |
+| `world_events/words.py` | every sentence on the page, the table of products, plain region names |
+| `web/template.html`, `web/style.css` | the frame of the page and its looks |
+| `web/app.js` | the "this page is old" warning, opening a topic or an alert, text size and colors; the content needs no script |
 | `world_events/worldmap.py`, `web/land.txt` | the map: where a known place goes, and the Natural Earth outlines |
 | `tools/build_map.py` | rebuilds the outlines and place points from downloaded Natural Earth files |
 | `tools/probe.py` | asks each source once; run on GitHub by the Probe workflow |

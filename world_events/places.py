@@ -74,7 +74,7 @@ for _code, (_iso, _name) in REGIONS.items():
 _ACTOR = r"(?!['’]s (?:\w+ )?(?:spate|strategy|attacks?|drones?|missiles?|military|war|threats?|campaign|forces|invasion|strikes?)\b)"
 
 # Plain "Washington" usually means the government, so the state needs a clue.
-_WASHINGTON = re.compile(r"(?:[Ww]estern|[Ee]astern|[Cc]entral|[Nn]orthern|[Ss]outhern) Washington"
+_WASHINGTON = re.compile(r"(?:[Ww]estern|[Ee]astern|[Cc]entral|[Nn]orthern|[Ss]outhern) Washington(?!,? D\.?C\b)"
                          r"|Washington [Ss]tate|[Ss]tate of Washington")
 
 
@@ -108,6 +108,8 @@ def find_places(text, hashtags=()):
     if not found:
         for tag in hashtags:
             for name, (iso, region) in _NAMES:
+                if name == "Washington" and not _WASHINGTON.search(text):
+                    continue  # "#Washington" alone does not say which one
                 if fold(name).replace(" ", "") == fold(tag):
                     found.append((iso, region))
     # A country with named regions is described by the regions.

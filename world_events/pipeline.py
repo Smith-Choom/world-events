@@ -257,7 +257,7 @@ def run(out_dir, state_path, state_url=None, env=None, now=None, fetch=net_fetch
     if ioda_slot and not ioda_slot["error"]:  # old data must not look like a longer drop
         try:
             saved["filter_log"] = filterlog.update(dict(saved["filter_log"]), ioda_slot["data"].get("records", []),
-                                                   data, now, render.SIGNALS_SHOWN)
+                                                   data, now)
         except Exception as exc:  # a record for later review is never worth the page
             log("filter log: not updated (%s)" % type(exc).__name__)
     saved["saved_at"] = iso(now)

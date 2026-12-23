@@ -1,240 +1,47 @@
-<!--block page-->
 <!doctype html>
-<html lang="en">
+<html lang="en" data-size="1" data-theme="auto">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'sha256-$style_hash'; script-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>World Events</title>
 <link rel="stylesheet" href="style.css">
+<style>$pins</style>
 <script src="app.js"></script>
 </head>
-<body data-built="$built_iso" data-stale-hours="$stale_hours">
-<a class="skip" href="#main">Skip to the alerts</a>
+<body>
+$band
 <div class="wrap">
-<header class="top">
-<div>
-<h1>World Events</h1>
-<p>Updated <strong><time datetime="$built_iso">$built</time></strong></p>
-<p class="note">If that is more than $stale_hours hours ago, this page is out of date.</p>
-</div>
+<header>
+<p class="name">World Events</p>
+<p class="upd">$updated<span class="nojs">$stale</span></p>
 <button type="button" class="disp" aria-expanded="false" aria-controls="ctrl">Text size and colors</button>
 <div class="ctrl" id="ctrl">
-<div role="group" aria-label="Text size"><span>Text size</span><button type="button" data-set-size="1">Normal</button><button type="button" data-set-size="2">Large</button><button type="button" data-set-size="3">Largest</button></div>
-<div role="group" aria-label="Colors"><span>Colors</span><button type="button" data-set-theme="light">Light</button><button type="button" data-set-theme="dark">Dark</button></div>
+<div role="group" aria-label="Text size"><span>Text size</span><button type="button" data-size="1">Normal</button><button type="button" data-size="2">Large</button><button type="button" data-size="3">Largest</button></div>
+<div role="group" aria-label="Colors"><span>Colors</span><button type="button" data-theme="auto">Same as device</button><button type="button" data-theme="light">Light</button><button type="button" data-theme="dark">Dark</button></div>
 </div>
 </header>
-<nav aria-label="On this page"><a href="#alerts">Alerts</a><a href="#signals">Signals</a><a href="#map">Map</a><a href="#news">Military news</a><a href="#sources">Sources</a></nav>
-<div class="warnings" $warn_box>
-<p id="old-page" role="alert" hidden>⚠ <b>This page is old:</b> built more than $stale_hours hours ago.</p>
-$warnings
+<main>
+$status
+<div class="board">
+<div class="rail">
+<div class="rows">
+$rows
 </div>
-$pointer
-<main id="main" tabindex="-1">
-<p class="sum">$summary</p>
-<div class="deskbox">
-<div class="desk" id="alerts">
-<div class="list">
-<h2>Alerts, most important first</h2>
-$listing
+<div class="slot" role="region" aria-label="Full answer"><div class="bar"><button type="button" class="close">Back to the overview</button><a class="topic" href="#" hidden></a></div><div class="in"></div></div>
 </div>
-<div class="sheets">
-$sheets
-</div>
-</div>
-</div>
-<section id="signals" aria-labelledby="h-signals">
-<h2 id="h-signals">Signals without explanation</h2>
-<p>Machines measured these drops. Nobody we read has said why, or that anything happened. One entry per country: the strongest, newest drop, with the others folded under it.</p>
-$signals
-</section>
-<section id="map" aria-labelledby="h-map">
-<h2 id="h-map">Map</h2>
+<div class="mapcol">
 $map
-</section>
-<div class="two">
-<section id="news" aria-labelledby="h-military">
-<h2 id="h-military">Military news</h2>
-<p>News headlines, not alerts. Newest first.</p>
-$military
-</section>
-<section id="sources" aria-labelledby="h-sources">
-<h2 id="h-sources">Are the sources working?</h2>
-$notes
-<ul class="srcs">
-$sources
-</ul>
-</section>
+$strip
+</div>
 </div>
 </main>
-<footer>
-<p>Headlines, short quotes and links belong to their publishers. Outage reports: <a href="https://netblocks.org/" rel="noopener noreferrer">NetBlocks</a>. Outage signals: <a href="https://ioda.inetintel.cc.gatech.edu/" rel="noopener noreferrer">IODA, Georgia Tech</a>. News matching: <a href="https://www.gdeltproject.org/" rel="noopener noreferrer">the GDELT Project</a>. Exploited flaws: CISA. Advisories: U.S. Department of State. Presidential documents: the Federal Register. Bills: Congress.gov. Military news: USNI News, US Navy, US Air Force. Map outlines and places: <a href="https://www.naturalearthdata.com/about/terms-of-use/" rel="noopener noreferrer">Natural Earth</a>, public domain.$credit_cloudflare</p>
-<p>The same information as data: <a href="data.json">data.json</a>.</p>
-</footer>
+<footer>$about</footer>
+<div id="store">
+$panels
 </div>
+</div>
+<dialog aria-label="Full answer"><div class="bar"><button type="button" class="close">Back to the overview</button><a class="topic" href="#" hidden></a></div><div class="in"></div></dialog>
 </body>
 </html>
-<!--block item-->
-<li><a href="#$id" data-for="$id"><span class="k">$number</span><span><b>$title</b><span class="m">$when</span><span class="m">$sure <span class="now"></span></span></span></a></li>
-<!--block items-->
-<ol>
-$items
-</ol>
-<!--block more_items-->
-<details>
-<summary>Still going for more than a week</summary>
-<ol>
-$items
-</ol>
-</details>
-<!--block sheet-->
-<article class="sheet" id="$id" tabindex="-1" aria-labelledby="t-$id">
-<button type="button" class="back">← Back to the list</button>
-<p class="note">Alert $number of $count. $kind</p>
-<h3 id="t-$id">$title</h3>
-<dl class="facts">
-$rows
-</dl>
-$news
-<p class="why"><strong>Why is this here?</strong> $why</p>
-</article>
-<!--block row-->
-<div><dt>$name</dt><dd>$value</dd></div>
-<!--block para-->
-<p>$text</p>
-<!--block note-->
-<p class="note">$text</p>
-<!--block sure-->
-<span class="sure"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle class="o" cx="10" cy="10" r="8"/>$fill</svg>$name</span>
-<!--block sure_half-->
-<path class="f" d="M10 2a8 8 0 0 0 0 16z"/>
-<!--block sure_full-->
-<circle class="f" cx="10" cy="10" r="8"/>
-<!--block sig_group-->
-<h3>$heading</h3>
-<ul class="sigs">
-$items
-</ul>
-<!--block signal-->
-<li id="$id" tabindex="-1">
-<span class="k sig" aria-hidden="true">$letter</span>
-<div>
-<h4><span class="vh">Signal $letter: </span>$title</h4>
-<p>$when</p>
-$cause
-<p>$sure</p>
-<details class="account">
-<summary>Full account<span class="vh"> of signal $letter</span></summary>
-<dl class="facts">
-$rows
-</dl>
-$news
-<p class="why"><strong>Why is this here?</strong> $why</p>
-</details>
-$more
-</div>
-</li>
-<!--block map-->
-<div class="map">
-$halves
-</div>
-<p class="legend"><span><span class="k" aria-hidden="true">1</span> Numbered square: an alert</span> <span><span class="k sig" aria-hidden="true">a</span> Lettered circle: a signal without explanation</span></p>
-$places
-$notes
-<!--block half-->
-<div class="half $side"><svg class="land" viewBox="$box" role="img" aria-label="$label">$land</svg><svg class="pins" width="100%" height="100%">
-$pins
-</svg></div>
-<!--block land-->
-<defs><path id="land" d="$d"/></defs>
-<!--block use-->
-<use href="#land"/>
-<!--block pin-->
-<a href="#$id" aria-label="$label"><svg x="$x%" y="$y%" width="1" height="1" overflow="visible"><circle class="ring" r="21"/><rect class="hit" x="-22" y="-22" width="44" height="44"/>$shape<text text-anchor="middle" y="6">$mark</text></svg></a>
-<!--block square-->
-<rect class="mark" x="-14" y="-14" width="28" height="28" rx="3"/>
-<!--block circle-->
-<circle class="mark sig" r="14"/>
-<!--block places-->
-<ul class="places">
-$items
-</ul>
-<!--block place-->
-<li><span class="k$sig" aria-hidden="true">$mark</span> <a href="#$id">$kind $mark</a>: $names</li>
-<!--block source-->
-<li class="$state"><p class="sn"><a href="$home" rel="noopener noreferrer">$label</a></p><p class="sw">$status</p><p>Last successful check: $checked. Newest record: $newest. $note</p></li>
-<!--block military-->
-<ul class="news">
-$items
-</ul>
-<!--block military_item-->
-<li><a href="$link" rel="noopener noreferrer">$headline</a><span class="by">$outlet, $time</span></li>
-<!--block community-->
-<div class="community">
-<h3 data-show="$heading. Show $them" data-hide="$heading. Hide $them">$heading</h3>
-$list
-</div>
-<!--block warn-->
-<p>⚠ <b>$subject</b> $text</p>
-<!--block data_note-->
-<p class="note"><b>$subject</b> $text</p>
-<!--block pointer-->
-<p class="pointer">$count $notes about the data. <a href="#sources">See sources</a></p>
-<!--block empty-->
-<p>$text</p>
-<!--block cause_said-->
-<p>$who says: <q>$quote</q> (<a href="$link" rel="noopener noreferrer">source</a>)</p>
-<!--block reason_none-->
-<p>The opening of the advisory states none that can be quoted (<a href="$link" rel="noopener noreferrer">read it</a>).</p>
-<!--block flaws-->
-<ul>
-$items
-</ul>
-<!--block flaws_folded-->
-<details>
-<summary>All $count, in CISA's words</summary>
-<ul>
-$items
-</ul>
-</details>
-<!--block flaw-->
-<li>$about. $who says: <q>$quote</q> (<a href="$link" rel="noopener noreferrer">the list</a>)</li>
-<!--block restored-->
-<p><a href="$link" rel="noopener noreferrer">NetBlocks reports service restored</a>.</p>
-<!--block same-->
-<p>$links</p>
-<p class="note">Kept apart: we cannot tell whether these are one event.</p>
-<!--block same_link-->
-<a href="#$id">$name</a>
-<!--block document-->
-<li><a href="$link" rel="noopener noreferrer">$label</a></li>
-<!--block more-->
-<details>
-<summary>$count more $drops in $country since $since</summary>
-<ul>
-$items
-</ul>
-</details>
-<!--block drop-->
-<li>$title. $when IODA chart: $links</li>
-<!--block chart-->
-<a href="$link" rel="noopener noreferrer">$number</a>
-<!--block cause_netblocks-->
-<p>$who says: <q>$quote</q> (<a href="$link" rel="noopener noreferrer">the post</a>)</p>
-<!--block cause_cloudflare-->
-<p>$who lists it as: <q>$quote</q> (<a href="$link" rel="noopener noreferrer">the evidence it cites</a>)</p>
-<!--block cause_none-->
-<p>No explanation found yet.</p>
-<!--block report-->
-<li><a href="$link" rel="noopener noreferrer">$label</a>: $text</li>
-<!--block news-->
-<aside class="rel" aria-label="Possibly related news">
-<h4>Possibly related</h4>
-<p class="note">Matched by place, time and topic only. We have not confirmed a connection.</p>
-<ul>
-$items
-</ul>
-</aside>
-<!--block news_item-->
-<li><a href="$link" rel="noopener noreferrer">$headline</a><span class="by">$outlet, seen $seen</span></li>

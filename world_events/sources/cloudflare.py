@@ -36,7 +36,7 @@ def normalize(row):
         start = parse_time(row["startDate"])
         end = parse_time(row.get("endDate"))
         codes = [c for c in row.get("locations") or [] if c in COUNTRIES]
-        if start is None or not codes:
+        if start is None:
             return None
         outage = row.get("outage") or {}
         scope = clean(row.get("scope"), 120)
@@ -56,8 +56,9 @@ def normalize(row):
             networks = ["AS%d" % int(n) for n in row.get("asns") or []]
         kind = str(outage.get("outageType") or "")
         where = scope or ", ".join(p["name"] for p in places)
-        names = ", ".join(country_name(c) for c in codes)
-        title = "Internet outage: %s%s" % (names, " (%s)" % where if where != names else "")
+        # No location given: it is listed with no place, and so gets no marker and merges with nothing.
+        names = ", ".join(country_name(c) for c in codes) or "place not given"
+        title = "Internet outage: %s%s" % (names, " (%s)" % where if where and where != names else "")
         return report(NAME, _origin(linked), "cloudflare:%s" % clean(str(row.get("id") or iso(start) + ",".join(codes)), 100),
                       link, iso(start), places, title, end=iso(end) if end else None, open_=end is None,
                       network=networks[0] if networks else None, cause=cause,

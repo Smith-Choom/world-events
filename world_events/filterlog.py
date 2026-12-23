@@ -4,7 +4,6 @@ Nothing here changes what the page shows. All of it is public data.
 """
 import datetime as dt
 
-from .match import signal_rows
 from .sources import ioda
 from .util import clean, iso, number, parse_time
 
@@ -13,25 +12,23 @@ MAX_ENTRIES = 3000
 LISTS = ("reported", "signals", "signals, under the cut", "long-running", "not listed")
 
 
-def _placement(data, shown):
+def _placement(data):
     """report id -> (which list its event is on, the event's score, how sure).
 
-    The signals list shows one row per country, so "shown" counts rows.
+    Every dip is on the page. "signals, under the cut" stays in LISTS for entries saved before that.
     """
     out = {}
-    on_page = {event["id"] for row in signal_rows(data["signals"])[:shown] for event in row}
     for name, events in (("reported", data["events"]), ("signals", data["signals"]),
                          ("long-running", data["long_running"])):
         for event in events:
-            where = "signals, under the cut" if name == "signals" and event["id"] not in on_page else name
             for r in event["reports"]:
-                out[r["id"]] = (where, event["score"]["total"], event["confidence"])
+                out[r["id"]] = (name, event["score"]["total"], event["confidence"])
     return out
 
 
-def update(log, records, data, now, shown):
+def update(log, records, data, now):
     """Add or refresh one entry per drop that passed the filter."""
-    places = _placement(data, shown)
+    places = _placement(data)
     for r in records:
         v = r["values"]
         if not all(k in v for k in ("ratio", "value", "normal", "feed")):

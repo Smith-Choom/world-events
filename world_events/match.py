@@ -216,14 +216,6 @@ def best_first(events):
     return events
 
 
-def signal_rows(signals):
-    """Unexplained signals by country, for display only. First in each row is the strongest, then newest."""
-    rows = {}
-    for event in signals:  # already best first
-        rows.setdefault(event["places"][0]["country"], []).append(event)
-    return list(rows.values())
-
-
 def military(items, now):
     """Newest first, one entry per story across the feeds."""
     cutoff = iso(now - dt.timedelta(days=LIST_DAYS))

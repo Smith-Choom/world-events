@@ -287,3 +287,13 @@ Flight tracking, accounts, paid services, ThousandEyes, AI summaries, non-Englis
 - There is no "new since your last visit" mark, because the mock-up has none.
 - Warnings share one box, one line each, only for what the reader should not miss: a source out of date, no source answered, the whole page old. The history reset (7 days) and the IODA measurement problem (48 hours after the faulty minute) are notes in the Sources section, with one line at the top pointing there.
 - Places of one signal or alert whose markers would overlap on a computer screen share one marker at their middle. The word list still names each.
+
+## 13. The big-map page with plain wording (2026-12-23)
+Replaces the layout section 12 describes. The warning box, the Sources section and the shared marker of section 12 are gone.
+- One screen: a headline, the map, four topic rows and one quiet tile for unexplained dips. Each topic, alert, marker and dip leads to a list of everything on that topic, every item with a link.
+- Every sentence is a fixed template in `words.py`. Nothing summarizes an article or names a cause no source stated.
+- A product in the hand-kept table gets a plain name, who it is for and an update link. Any other shows the name CISA gives it. "Install the latest update" shows only under the table's conditions.
+- A place without a known position has no marker; rows and lists still name it. "Washington" means the state only when the post says so ("western Washington" not followed by D.C., "Washington state", "state of Washington"). A bare "Washington" gives no place.
+- A Cloudflare note that names no place was dropped before. It is now kept, shows as "place not given" and gets no marker.
+- "We cannot check Congress yet" shows while Congress is off or its last read failed.
+- Where the built page differs from the layout reference: markers for every known place of an alert, not only the first; a label may sit under or to the other side of its marker so crowded names both show; source notes, the `data.json` link and an owners line are added under About; the dip score reads "how deep the drop".
