@@ -13,7 +13,7 @@ from . import threads, words, worldmap
 from .facts import bills
 from .match import LABELS
 from .sources import said
-from .util import EASTERN, MONTHS, parse_time, safe_url
+from .util import EASTERN, MONTHS, parse_time, safe_url, when as full_date
 
 WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
 LIST_SHOWN = 8   # items of an "Everything on ..." list before "Show all"
@@ -420,7 +420,7 @@ class Page:
                               "statement")
 
     def statement_line(self, st, cve=None):
-        fields = {"who": st["who"], "date": dd(st["date"], True), "quote": st["quote"]}
+        fields = {"who": st["who"], "date": full_date(st["date"], "date"), "quote": st["quote"]}
         line = w("guess.said.hole", cve=cve, **fields) if cve else w("guess.said", **fields)
         return line, out(w("link.statement"), st["link"])
 
@@ -507,7 +507,7 @@ class Page:
             warned = g.get("warning")
             if warned:
                 basis = w("guess.basis.warned")
-                to = m(w("guess.hole.warned", date=dd(warned["date"], True), cve=cve, words=warned["quote"]), " ",
+                to = m(w("guess.hole.warned", date=full_date(warned["date"], "date"), cve=cve, words=warned["quote"]), " ",
                        out(w("link.statement"), warned["link"]))
             elif g["rule"] == 8 and g["step"] == "Very unlikely":
                 basis, against = w("guess.basis.ransom"), m(w("guess.hole.ransom"), " ", common)
@@ -1220,8 +1220,10 @@ class Page:
             return w("about.never")
         if self.down(s["name"]):
             return w("about.down", date=dd(s["last_success"]))
+        if s["error"]:
+            return w("about.missed", time=dd(s["last_success"]))
         t = parse_time(s["last_success"])
-        return w("about.missed" if s["error"] else "about.working", time=clock(t) if t else "an unknown time")
+        return w("about.working", time=clock(t) if t else "an unknown time")
 
     def notice(self, n):
         if n["kind"] == "reset":

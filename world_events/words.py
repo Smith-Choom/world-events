@@ -224,7 +224,7 @@ T = {
     "about.down": "Has not answered since {date}.",
     "about.never": "Has not answered yet.",
     "about.working": "Working. Last checked at {time}.",
-    "about.missed": "Did not answer on the last try. Last answered at {time}.",
+    "about.missed": "Did not answer on the last try. Last answered on {time}.",
     "about.how.1": "It shows what others report, with links. If no report we match gives a cause, it says “No explanation found yet”.",
     "about.how.2": "The most important alert comes first. Points are given for the kind of alert, how recent it is and how "
                    "widespread. The points are under “Details”.",

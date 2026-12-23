@@ -299,5 +299,19 @@ class PushedOut(Folder):
         self.assertEqual(outages(internet, "2026-12-23T17:30:00Z"), first)
         self.assertEqual(outages(internet, "2027-01-02T17:30:00Z"), [])
 
+
+class DaysAndYears(Folder):
+    def test_an_answer_of_the_day_before(self):
+        run(self.folder, Internet())
+        internet = Internet()
+        internet.broken["ukgov"] = "timeout"
+        run(self.folder, internet, "2026-12-25T09:00:00Z")
+        self.assertIn("Last answered on Dec 23 at 12:00 PM Eastern.",
+                      part(read(self.folder, "index.html"), "about"))
+
+    def test_a_warning_of_last_year(self):
+        run(self.folder, warned(day="Wed, 09 Jul 2025 12:00:00 GMT"))
+        self.assertIn("A government warning of Jul 9, 2025", text(read(self.folder, "index.html")))
+
 if __name__ == "__main__":
     unittest.main()
