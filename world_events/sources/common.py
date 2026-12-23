@@ -1,7 +1,7 @@
 """The outage report every outage adapter produces, and its re-check."""
 import json
 
-from . import SourceError
+from . import SourceError, chart
 from ..places import COUNTRIES
 from ..util import clean, make_cause, number, parse_time, safe_url
 
@@ -35,7 +35,7 @@ def report(source, origin, rid, link, start, places, title, end=None, open_=Fals
     return {"source": source, "origin": origin, "id": rid, "link": link, "start": start, "end": end,
             "open": open_, "places": places, "network": network, "title": title, "cause": cause,
             "time_kind": time_kind, "mergeable": mergeable, "extent": extent, "values": values or {},
-            "lookback": lookback, "kind": kind, "said": said, "doubt": doubt, "narrower": narrower}
+            "lookback": lookback, "kind": kind, "said": said, "doubt": doubt, "narrower": narrower, "chart": None}
 
 
 def clean_report(r):
@@ -69,6 +69,8 @@ def clean_report(r):
                       24 if r.get("lookback") else 0, "update" if r.get("kind") == "update" else "outage",
                       make_cause(r["said"]["quote"], r["said"]["said_by"], r["said"]["link"]) if r.get("said") else None,
                       bool(r.get("doubt")), bool(r.get("narrower")))
+        if r.get("chart"):
+            out["chart"] = chart.checked(r["chart"])
         restored = safe_url(r.get("restored"))
         if restored:
             out["restored"] = restored

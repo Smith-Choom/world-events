@@ -258,6 +258,7 @@ def build_event(members, now):
         "cause_label": CAUSE_LABELS[kind],
         "said": spoken["said"],
         "narrower": any(r["narrower"] for r in members),
+        "chart": spoken.get("chart"),
         "title": _signal_title(members) if confidence == "signal_only" else spoken["title"],
         "places": places,
         "started": first["start"],

@@ -342,6 +342,17 @@ class Page:
 
     # ---- opened alerts
 
+    def how_bad(self, chart):
+        places, kind = chart["places"], chart["kind"]
+        first, rest = places[0], places[1:3]
+        levels = join([w("outage.bad.first", name=first["name"], low=first["low"])]
+                      + [w("outage.bad.next", name=r["name"], low=r["low"]) for r in rest])
+        items = [tag("li", m(tag("strong", r["name"]), tag("span", w("outage.bad.row", low=r["low"], then=r["then"]))))
+                 for r in places]
+        return m(w("outage.bad", n=len(places), kind=kind, levels=levels),
+                 self.details(m(p(w("outage.bad.note")), tag("ul", m(*items), cls="lv")),
+                              w("outage.bad.all", n=len(places), kind=kind)))
+
     def outage(self, x):
         cause, org, date = x.get("cause"), x["reported_by"][0], precise(x)
         when_id = "outage.when.reported" if x.get("start_kind") == "reported" else "outage.when.started"
@@ -361,10 +372,18 @@ class Page:
                 likely = m(likely, p(w("outage.cause.amid"), "soft"))
         sure = (w("sure.one", org=words.ORGS.get(org, org)) if x.get("confidence") == "single_source"
                 else w("sure.many", n=len(x["reported_by"]), orgs=join(x["reported_by"])))
+        chart = x.get("chart") or {}
+        began = chart.get("began")
+        told = m()
+        if began and when_id == "outage.when.reported":
+            when_id = "outage.when.posted"
+            told = m(w("outage.chart.shows" if began["shows"] else "outage.chart.says", quote=began["quote"]), " ")
         rows = [("Where", where),
                 ("Since when", m(w(when_id, ago=ago(x["started"], date), date=dd(x["started"], date)), " ",
-                                 self.over(x), *later)),
-                ("Likely cause", likely), ("How sure is this?", sure)] + self.same_row(x)
+                                 told, self.over(x), *later))]
+        if chart.get("places"):
+            rows.append(("How bad", self.how_bad(chart)))
+        rows += [("Likely cause", likely), ("How sure is this?", sure)] + self.same_row(x)
         n = len(x.get("related_news", []))
         if n:
             see = go(w("outage.related.see" if n > 1 else "outage.related.see.one"), "outages-rel")
