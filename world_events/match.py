@@ -14,6 +14,9 @@ MIN_SCORE = 20
 NEWS_BEFORE = dt.timedelta(hours=6)
 NEWS_AFTER = dt.timedelta(hours=24)
 NEWS_MAX = 3
+# Who reported it, by each report's source.
+LABELS = {"netblocks": "NetBlocks", "ioda": "IODA", "cloudflare": "Cloudflare Radar", "cisa": "CISA",
+          "advisories": "State Department", "fedreg": "Federal Register", "congress": "Congress.gov"}
 # Military headlines that are base community life. Title only; when in doubt an item stays.
 _COMMUNITY = re.compile(r"\b(toys for tots|school district|week in photos|holiday message)\b", re.I)
 # What the page calls an event's "cause" text, by kind. A presidential document has none.
@@ -197,7 +200,7 @@ def document_events(events, now):
         low = parts["total"] < MIN_SCORE and event["kind"] != "advisory"
         if low or now - listed > dt.timedelta(days=days):
             continue
-        event.update(score=parts, cause_label=CAUSE_LABELS[event["kind"]], long_running=False)
+        event.update(reported_by=_reported_by(event.get("reports", [])), score=parts, cause_label=CAUSE_LABELS[event["kind"]], long_running=False)
         out.append(event)
     return out
 
@@ -227,6 +230,10 @@ def military(items, now):
             headlines.add(key)
             out.append(dict(item, community=bool(_COMMUNITY.search(item["headline"]))))
     return out
+
+
+def _reported_by(reports):
+    return list(dict.fromkeys(LABELS.get(r["source"], r["source"]) for r in reports))
 
 
 def build_event(members, now):
@@ -261,8 +268,11 @@ def build_event(members, now):
         "time_precision": "minute",
         "cause": cause,
         "confidence": confidence,
-        "reports": [{k: r[k] for k in ("id", "source", "origin", "link", "start", "end", "time_kind", "title", "values")}
+        "reports": [{k: r[k] for k in ("id", "source", "origin", "link", "start", "end", "time_kind", "title", "values",
+                                       "places", "network")}
                     for r in members],
+        "reported_by": _reported_by(members),
+        "networks": list(dict.fromkeys(r["network"] for r in members if r["network"])),
         "related_news": [],
         "possibly_same": [],
         "restored": next((r["restored"] for r in members if r.get("restored")), None),

@@ -89,6 +89,24 @@ class LongerForSecurityDocuments(unittest.TestCase):
         found = match.document_events([document("security", list_days=14), document("other")], NOW)
         self.assertEqual([e["id"] for e in found], ["security"])
 
+class FactsApart(Folder):
+    def test_a_new_layout_needs_no_sentence_taken_apart(self):
+        data = run(self.folder, Internet(), env=ENV)
+        events = data["events"] + data["signals"]
+        self.assertTrue(all(e["reported_by"] and "started" in e and "ended" in e for e in events))
+        flaws = next(e for e in events if e["kind"] == "exploited_flaw")
+        self.assertEqual(flaws["count"], len(flaws["flaws"]))
+        self.assertTrue(flaws["makers"] and flaws["products"] and flaws["due"])
+        for flaw in flaws["flaws"]:
+            for key in ("maker", "product", "due", "required_action", "what", "said_by", "link"):
+                self.assertTrue(flaw[key], key)
+        bill = next(e for e in events if e["kind"] == "congress")["bill"]
+        self.assertEqual((bill["code"], bill["status"], bill["action"]), ("S. 1744", "sent", "Presented to President."))
+        document = next(e for e in events if e["kind"] == "presidential")["document"]
+        self.assertTrue(document["published"])
+        outage = next(e for e in events if e["kind"] == "outage" and e["cause"])
+        self.assertTrue(outage["cause"]["quote"] and outage["cause"]["link"])
+
 
 if __name__ == "__main__":
     unittest.main()

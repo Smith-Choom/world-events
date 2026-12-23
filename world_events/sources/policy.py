@@ -44,11 +44,15 @@ def cause(quote, said_by, link, about=None, cap=400):
     return c
 
 
-def event(kind, rid, source, title, day, listed, base, link, label, extras=None, causes=(), facts=(), places=()):
-    """One alert. `day` is what happened when; `listed` is when it could first be read."""
+def event(kind, rid, source, title, day, listed, base, link, label, extras=None, causes=(), facts=(), places=(),
+          detail=None):
+    """One alert. `day` is what happened when; `listed` is when it could first be read.
+
+    `detail` holds the facts as separate values, for data.json and whatever layout reads it.
+    """
     link = safe_url(link)
     causes = [c for c in causes if c]
-    return {"id": rid, "kind": kind, "title": clean(title, 300), "places": list(places), "started": midnight(day),
+    return {**(detail or {}), "id": rid, "kind": kind, "title": clean(title, 300), "places": list(places), "started": midnight(day),
             "start_kind": kind, "ended": None, "open": False, "updated": midnight(day), "time_precision": "date",
             "cause": causes[0] if causes else None, "more_causes": causes[1:], "facts": list(facts),
             "confidence": "single_source", "listed_from": midnight(listed), "base": base,

@@ -26,6 +26,7 @@ def _record(v):
     if not (re.fullmatch(r"CVE-\d{4}-\d{4,}", cve) and added and name):
         return None
     return {"cve": cve, "added": added, "due": due, "name": name, "vendor": clean(v["vendorProject"], 60),
+            "product": clean(v.get("product"), 100), "action": clean(v.get("requiredAction"), 700),
             "what": clean(v["shortDescription"], 700), "ransomware": v.get("knownRansomwareCampaignUse") == "Known"}
 
 
@@ -53,6 +54,7 @@ def clean_data(data):
     def one(r):
         return _record({"cveID": r["cve"], "dateAdded": r["added"], "dueDate": r["due"],
                         "vulnerabilityName": r["name"], "vendorProject": r["vendor"], "shortDescription": r["what"],
+                        "product": r.get("product"), "requiredAction": r.get("action"),
                         "knownRansomwareCampaignUse": "Known" if r["ransomware"] else "Unknown"})
     via = data.get("via") if isinstance(data, dict) else None
     return {"records": policy.cleaned(data, one), "via": clean(via, 40)}
@@ -93,8 +95,14 @@ def events(data, now):
             facts.append("CISA marks known use in ransomware for %d of %d." % (used, len(flaws)))
         else:
             facts.append("Use in ransomware: not known, says CISA.")
+        detail = {"count": len(flaws), "makers": vendors, "due": min(due) if due else None,
+                  "products": list(dict.fromkeys(r["product"] for r in flaws if r.get("product"))),
+                  "flaws": [{"cve": r["cve"], "name": r["name"], "maker": r["vendor"],
+                             "product": r.get("product") or None, "what": r["what"] or None, "added": r["added"],
+                             "due": r["due"], "required_action": r.get("action") or None,
+                             "ransomware": r["ransomware"], "said_by": "CISA", "link": HOME} for r in flaws]}
         out.append(policy.event(
             "exploited_flaw", "cisa:%s" % added, NAME, title, added, added, 25, HOME, "CISA list of exploited flaws",
             extras, [policy.cause(r["what"] or r["name"], "CISA", HOME, "%s (%s)" % (r["name"], r["cve"]), 700)
-                     for r in flaws], facts))
+                     for r in flaws], facts, detail=detail))
     return out

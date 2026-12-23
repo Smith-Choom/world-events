@@ -165,5 +165,7 @@ def events(data, now):
             "congress", "congress:%s" % r["id"], NAME, "%s (%s) %s" % (r["title"], code, did),
             r["day"], r["day"], POINTS[r["status"]], r["link"], "%s on Congress.gov" % code,
             causes=[policy.cause(r["area"], "Congress.gov", r["link"])],
-            facts=["Latest action on %s, in Congress.gov's words: “%s”" % (when(r["day"], "date"), r["action"])]))
+            facts=["Latest action on %s, in Congress.gov's words: “%s”" % (when(r["day"], "date"), r["action"])],
+            detail={"bill": {"code": code, "type": r["kind"], "number": r["number"], "status": r["status"],
+                             "action": r["action"], "action_date": r["day"], "subject": r["area"]}}))
     return out

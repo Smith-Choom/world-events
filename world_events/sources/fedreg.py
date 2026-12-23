@@ -69,7 +69,9 @@ def events(data, now):
         national = security(r["title"])
         event = policy.event(
             "presidential", "fedreg:%s" % r["number"], NAME, r["title"], r["signed"] or r["published"],
-            r["published"], 30 if national else 5, r["link"], "Federal Register", facts=facts)
+            r["published"], 30 if national else 5, r["link"], "Federal Register", facts=facts,
+            detail={"document": {"number": r["number"], "type": r["subtype"] or None, "signed": r["signed"],
+                                 "published": r["published"], "national_security": national}})
         if national:
             event["list_days"] = SECURITY_DAYS
         out.append(event)
