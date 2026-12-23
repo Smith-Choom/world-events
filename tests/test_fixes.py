@@ -430,5 +430,33 @@ class Printing(unittest.TestCase):
         self.assertIn(".board.on .slot{display:block;overflow:visible}", paper)
         self.assertIn("color-scheme:light", paper)
 
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class OlderSafari(unittest.TestCase):
+    PROGRAM = """
+const gone = [];
+const stub = {querySelector: () => stub, addEventListener: () => {}, open: false, dataset: {},
+              classList: {add: () => {}, remove: () => {}}};
+if (process.argv[2] === 'new') stub.showModal = () => {};
+global.location = {search: '', hash: '', pathname: ''};
+global.localStorage = {getItem: () => null, setItem: () => {}};
+global.document = {readyState: 'complete', querySelectorAll: () => [], querySelector: () => stub,
+                   documentElement: {dataset: {}, classList: {add: () => {}, remove: c => gone.push(c)}},
+                   getElementById: () => null, addEventListener: () => {}};
+global.getComputedStyle = () => ({getPropertyValue: () => ''});
+global.addEventListener = () => {};
+global.setInterval = () => {};
+eval(require('fs').readFileSync(process.argv[1], 'utf8'));
+console.log(JSON.stringify(gone));
+"""
+
+    def test_without_a_window_to_open_the_page_stays_as_without_script(self):
+        for safari, unfolded in (("old", True), ("new", False)):
+            done = subprocess.run(["node", "-e", self.PROGRAM, os.path.join(ROOT, "web", "app.js"), safari],
+                                  capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual("js" in json.loads(done.stdout), unfolded, safari)
+        self.assertIn("dialog:not([open]){display:none}", web("style.css"))
+
 if __name__ == "__main__":
     unittest.main()

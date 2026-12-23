@@ -17,6 +17,8 @@ all('[data-old]').forEach(function(x){if(now-new Date(x.dataset.old)>x.dataset.h
 times();setInterval(times,60000);document.addEventListener('visibilitychange',times);
 /* opened answers: beside the map on wide screens, in a window on narrow ones */
 var store=document.getElementById('store'),dlg=document.querySelector('dialog'),body=dlg.querySelector('.in'),board=document.querySelector('.board'),slot=document.querySelector('.slot .in'),last=null,cur=null;
+/* Safari before 15.4 cannot open the window: leave the page unfolded, as it is without this script */
+if(!dlg.showModal){d.classList.remove('js');return}
 function wide(){return getComputedStyle(board).getPropertyValue('--wide').trim()==='1'}
 function put(){if(cur){store.appendChild(cur);cur.classList.remove('solo');cur=null}board.classList.remove('on');all('.pin[aria-current]').forEach(function(x){x.removeAttribute('aria-current')});d.classList.remove('shut')}
 function route(){var id=location.hash.slice(1),t=id?document.getElementById(id):null,pan=t&&t.closest('.panel');put();if(!pan){if(dlg.open)dlg.close();return}
