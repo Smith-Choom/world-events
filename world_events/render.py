@@ -1146,6 +1146,8 @@ class Page:
             line = w("all.bill", Step=step[0].upper() + step[1:], date=stamp(bill["action_date"], True))
             official = bill.get("official")
             facts = self.bill_facts(bill) if full else []
+            if facts:
+                line = w("all.bill.short", Step=step[0].upper() + step[1:], date=stamp(bill["action_date"], True))
             if facts:  # the researchers' words say more than the official title
                 line = m(line, *[tag("span", part, cls="ot") for part in facts])
             elif official and official != bill.get("title"):

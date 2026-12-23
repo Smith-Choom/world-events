@@ -198,6 +198,7 @@ T = {
     "all.order": "{type}, signed {date}. Published by the Federal Register.",
     "all.order.unsigned": "{type}, published {date}.",
     "all.bill": "{Step}, {date}. Published by Congress.gov.",
+    "all.bill.short": "{Step}, {date}.",
     "all.news": "{date}. Published by {outlet}.",
     "all.down": "{org} has not answered since {date}, so newer items may be missing.",
     "all.off": "{org} is not connected yet, so its items are missing.",
