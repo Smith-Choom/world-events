@@ -213,5 +213,19 @@ class SwollenMemory(Folder):
         run(self.folder, Internet(), "2026-12-23T17:30:00Z", log=logged.append)
         self.assertFalse([line for line in logged if "damaged" in line or "starting again" in line])
 
+
+class FutureDates(Folder):
+    def test_none_is_shown(self):
+        internet = Internet()
+        internet.cisa["vulnerabilities"][0].update(dateAdded="2099-01-01")
+        internet.fedreg["results"][0].update(publication_date="2098-01-01", signing_date="2097-05-05",
+                                             title="National Security Memorandum")
+        internet.cloudflare.append(dict(fixture_cloudflare(), id="9", startDate="2060-01-01T00:00:00Z", endDate=None))
+        internet.netblocks.append(dict(internet.netblocks[0], id="99", created_at="2050-02-02T00:00:00Z"))
+        internet.congress["bills"][0]["latestAction"]["actionDate"] = "2090-01-01"
+        data = run(self.folder, internet, env=KEYS)
+        self.assertEqual([e["id"] for e in data["events"] if e["started"] > "2026-12-25"], [])
+        self.assertTrue([e for e in data["events"] if e["kind"] == "outage"])
+
 if __name__ == "__main__":
     unittest.main()

@@ -485,6 +485,7 @@ def collect(ctx, previous):
         posts = _from_api(ctx.fetch(API)[1])
     except (FetchError, SourceError):
         posts = _from_rss(ctx.fetch(RSS)[1])
+    posts = [p for p in posts if (parse_time(p[2]) or ctx.now) <= ctx.now + dt.timedelta(hours=1)]
     times = [t for t in (parse_time(p[2]) for p in posts) if t]
     if not times:
         raise SourceError("posts have no readable times")

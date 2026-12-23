@@ -7,6 +7,7 @@ switched off while CLOUDFLARE_API_TOKEN is empty.
 
 Data: Cloudflare Radar, CC BY-NC 4.0.
 """
+import datetime as dt
 import re
 
 from . import SourceError
@@ -78,7 +79,8 @@ def collect(ctx, previous):
         raise SourceError("unexpected shape")
     if not rows:
         raise SourceError("no outages listed in 28 days")
-    records = [r for r in map(normalize, rows) if r]
+    latest = iso(ctx.now + dt.timedelta(hours=1))
+    records = [r for r in map(normalize, rows) if r and r["start"] <= latest]
     if not records:
         raise SourceError("no record could be read")
     newest = max(r["start"] for r in records)

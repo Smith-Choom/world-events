@@ -16,7 +16,8 @@ def date(value):
 
 
 def recent(day, now, days=KEEP_DAYS):
-    return day >= (now - dt.timedelta(days=days)).strftime("%Y-%m-%d")
+    latest = (now + dt.timedelta(days=1)).strftime("%Y-%m-%d")  # a date after tomorrow is a mistake
+    return (now - dt.timedelta(days=days)).strftime("%Y-%m-%d") <= day <= latest
 
 
 def midnight(day):
