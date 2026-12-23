@@ -300,7 +300,7 @@ T = {
     "guess.hole.common": "This is common. CISA lists hundreds of such holes a year, and we found only 3 from the past "
                          "year that were later tied to a Russian state group.",
     "guess.hole.ransom": "Criminals are known to use it for ransom, says CISA.",
-    "guess.hole.warned": "A government warning of {date} names {cve} as used by a Russian state group: “{words}”.",
+    "guess.hole.warned": "A government warning of {date} about Russian state hackers also names {cve}: “{words}”.",
     "guess.title.no": "The title does not name Russia.",
     "guess.travel.no": "The warning does not name Russia.",
     "guess.travel.ordinary": "The warning gives an ordinary reason.",
@@ -313,7 +313,7 @@ T = {
     "guess.change.title": "The document naming Russia. Then we show its words and make no guess.",
     "guess.named": "This document names Russia, in its own words: “{words}”. We make no guess.",
     "guess.said": "No guess. {who} has said who did this, on {date}: “{quote}”.",
-    "guess.said.hole": "{cve}: no guess. {who} has said who uses this hole, on {date}: “{quote}”.",
+    "guess.said.hole": "{cve}: no guess. {who} named this hole in a statement on {date}: “{quote}”.",
     "link.statement": "Read what they wrote",
     "link.cisalist": "CISA’s list",
     "link.document": "The document",

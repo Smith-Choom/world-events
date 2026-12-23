@@ -185,5 +185,19 @@ class Warnings(Folder):
         self.assertIn("A government warning of", page)
         self.assertNotIn("We know of no government or court that has blamed", page)
 
+
+class OnlyNamed(Folder):
+    def test_a_mention_is_told_as_a_mention(self):
+        run(self.folder, warned(words="Separately, patch %s, which other criminals use."))
+        page = text(read(self.folder, "index.html"))
+        self.assertRegex(page, r"A government warning of [^“]* about Russian state hackers also names CVE-")
+        self.assertNotIn("as used by a Russian state group:", page)
+
+    def test_a_statement_about_a_hole(self):
+        said = {"who": "CISA", "date": "2026-07-09", "quote": "x", "link": "https://www.cisa.gov/x"}
+        line, _ = render.Page(state("index")).statement_line(said, "CVE-2026-1")
+        self.assertIn("named this hole in a statement", line)
+        self.assertNotIn("who uses this hole", line)
+
 if __name__ == "__main__":
     unittest.main()
