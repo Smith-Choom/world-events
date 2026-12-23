@@ -387,5 +387,17 @@ class UnreadNewest(Folder):
                 run(folder, other)
                 self.assertIn("Could not check", row(read(folder, "index.html"), "cyber"))
 
+
+def workflow(name):
+    with open(os.path.join(ROOT, ".github", "workflows", name), encoding="utf-8") as f:
+        return f.read()
+
+
+class Keepalive(unittest.TestCase):
+    def test_one_missed_run_stays_under_sixty_days(self):
+        days = re.search(r'cron: "\d+ \d+ ([\d,]+) \* \*"', workflow("keepalive.yml")).group(1).split(",")
+        runs = sorted(dt.date(year, month, int(day)) for year in (2027, 2028) for month in range(1, 13) for day in days)
+        self.assertLess(max((b - a).days for a, b in zip(runs, runs[2:])), 60)
+
 if __name__ == "__main__":
     unittest.main()
