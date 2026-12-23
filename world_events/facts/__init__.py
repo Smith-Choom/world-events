@@ -81,7 +81,8 @@ def _ask(module, fetch, now, slot, wanted, log):
         except Exception as exc:  # a changed format is a failure like any other
             problem = str(exc) if isinstance(exc, (FetchError, SourceError)) else \
                 "unexpected answer (%s)" % type(exc).__name__
-            stop = getattr(exc, "timed_out", False)
+            # A place that is not answering, or says no, is not asked for the rest.
+            stop = getattr(exc, "timed_out", False) or getattr(exc, "status", None) in (403, 429)
             old = items.get(key) or {"value": None, "mark": "", "at": None}
             items[key] = dict(old, failed=iso(now), failed_mark=clean(mark, 1000))
         else:

@@ -92,6 +92,13 @@ class EachPlace(Folder):
                         if other != name:
                             self.assertIn(added, page)
 
+    def test_after_a_refusal_the_rest_are_not_asked(self):
+        net = internet()
+        net.ioda.append(dict(net.ioda[0], entity={"code": "2950", "name": "2950", "type": "region"}))
+        net.broken[HISTORY] = "403"
+        self.run_(net)
+        self.assertEqual(len(self.asked(net, "entityCode=")), 1)  # two places have a dip
+
     def test_a_slow_one_is_left_behind(self):
         net = internet()
 
