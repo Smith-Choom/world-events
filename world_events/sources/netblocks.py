@@ -43,18 +43,24 @@ _NAMED = re.compile(r"\b%s\s+(?:identified\s+)?(?:to|in|of|on|at|across)\s+%s{0,
 _SEEN = re.compile(r"\b(?:shows?|showing|indicates?|indicating|confirms?|reveals?|registered|identified|observed|"
                    r"detected)\b", re.I)
 _AUXILIARY = re.compile(r"\b(?:has|have|had|is|are|was|were|will|would|may|might|could|can)\b"
-                        r"(?! (?:been (?:registered|observed)|ongoing|in effect|under way))", re.I)
+                        r"(?! (?:(?:now|currently|still) )?(?:been (?:registered|observed)|ongoing|in effect|under way|affecting))", re.I)
 _PLACES_ONLY = re.compile(r"(?:\s*,|\s+(?:in|across|on|at|to|of|and|the|affecting|hits?)\b|\s+#?[A-Z][\w'’-]*)*\s*[.!]?\s*")
 # Statements that need nothing else: they say what service is doing.
 _SAYS_DOWN = [re.compile(x, re.I) for x in (
+    r"\b%s\s+(?:is|are|remains?)\s+(?:(?:now|currently|still)\s+)?(?:in effect|in place|ongoing|under way)\b" % _BAD,
     r"\b(?:%s|access|service)\b[^.;]{0,80}?\b(?:is|are|has|have|remains?)\s+"
     r"(?:(?:now|again|largely|mostly|almost|entirely|been|gone|being)\s+)*%s\b" % (_NET, _STATE),
     r"^(?:[\w-]+\s+){0,2}?%s\s+(?:now\s+)?(?:disrupted|down|offline|cut|restricted|blocked)\b" % _NET,
-    r"\b(?:is|are|remains?)\s+(?:(?:largely|mostly|almost entirely|now|still)\s+)?offline\b",
+    r"\b(?:is|are|remains?|has been|have been)\s+(?:(?:largely|mostly|almost entirely|now|still)\s+)?offline\b",
     r"\b(?:knocked(?: out)?|knocks out|cuts?|severs?|severed|disrupts?|disrupted|blocks?|blocked|restricts?|"
-    r"restricted|shuts down|shut down)\s+(?:off\s+)?%s{0,2}?%s\b" % (_WORD, _NET),
+    r"restricted|shuts down|shut down)\s+(?:off\s+)?%s{0,2}?%s\b(?!\s+%s\b)" % (_WORD, _NET, _BAD),
     r"\b(?:experiencing|suffers?|suffering|facing)\s+%s{0,4}?%s\b" % (_WORD, _BAD),
     r"^(?:(?:major|new|fresh|further)\s+)?(?:outage|disruption)\s+(?:on|at)\s+[A-Z0-9]")]
+
+
+_BEFORE_HEADLINE = re.compile(
+    r"(?:(?:a|an|the|new|fresh|further|another|major|massive|mass|total|near-total|complete|partial|widespread|"
+    r"nation-?wide|nation-scale|country-?wide|internet|mobile)\s+)*", re.I)
 
 
 def says_down(text):
@@ -74,7 +80,7 @@ def says_down(text):
         if _AUXILIARY.search(rest):
             continue
         # Either something is said to have seen it, or the sentence is only the trouble and where.
-        headline = len(main[:named.start()].split()) <= 3 and _PLACES_ONLY.fullmatch(rest)
+        headline = _BEFORE_HEADLINE.fullmatch(main[:named.start()]) and _PLACES_ONLY.fullmatch(rest)
         if _SEEN.search(main) or headline:
             return True
     return False
@@ -92,7 +98,7 @@ _ABOUT_SERVICE = re.compile(
     r"started|starts?)\b|(?<!power )(?<!electricity )\b(?:shutdowns?|blackouts?|outages?|disruptions?|restrictions?)\b",
     re.I)
 # Words that lead into what NetBlocks says was going on.
-_CONNECTOR = re.compile(r"\b(amid|amidst|corresponding (?:to|with)|corresponds (?:to|with)|attributed to|due to|"
+_CONNECTOR = re.compile(r"\b(amid|amidst|corresponding (?:to|with)|corresponds (?:to|with)|attributed to|because of|due to|during|"
                         r"consistent with|following|after|as (?:a|the|an))\b", re.I)
 
 
@@ -231,6 +237,11 @@ _CALENDAR = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
 _ORDINARY = _CALENDAR | {"Russian", "Ukrainian", "US", "Russian-occupied", "Internet", "Oblast", "Oblasts", "Province", "Region", "Governorate", "State", "UTC"}
 
 
+_OPENING = re.compile(
+    r"^(?:(?:internet|connectivity|metrics|network|live|real-time|data|mobile|nation-?wide|nation-scale|total|major|"
+    r"new|fresh|further|a|an|the|in|authorities|outage|disruption|blackout|no signs? of recovery as)\b[\s,:]*)+", re.I)
+
+
 def _unplaced(first, places, network):
     """True when the outage statement names something we do not know: maybe a town or an operator."""
     main = _CIRCUMSTANCE.split(first, 1)[0]
@@ -240,7 +251,7 @@ def _unplaced(first, places, network):
     known = [network] if network else []
     known += [p["region"] for p in places if p["region"]]
     unknown = []
-    for text in (" ".join(main.split()[1:]), after):
+    for text in (_OPENING.sub("", main), after):
         text = text.replace("#", "")
         for name in known + [n for n, _ in _NAMES]:
             text = re.sub(r"(?<![\w-])%s(?![\w-])" % re.escape(name), " ", text)
