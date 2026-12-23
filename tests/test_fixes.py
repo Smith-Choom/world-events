@@ -345,5 +345,15 @@ class CheckMark(Folder):
                 self.assertIn(since, part(read(self.folder, "index.html"), ident).split("Everything on")[0])
         self.assertIn(since, strip(read(self.folder, "index.html")))
 
+
+class UnreadableEnd(Folder):
+    def test_it_is_not_said_to_be_going_on(self):
+        internet = Internet()
+        internet.netblocks, internet.ioda = [], []
+        internet.cloudflare = [dict(fixture_cloudflare(), id=str(i), startDate="2026-12-22T10:00:00Z", endDate=end)
+                               for i, end in enumerate(("22 Dec 2026 14:00", "2026-12-22T14:00:00Z"))]
+        data = run(self.folder, internet, env=KEYS)
+        self.assertEqual([e["open"] for e in data["events"] if e["kind"] == "outage"], [False])
+
 if __name__ == "__main__":
     unittest.main()

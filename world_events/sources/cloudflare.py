@@ -38,7 +38,7 @@ def normalize(row):
         start = parse_time(row["startDate"])
         end = parse_time(row.get("endDate"))
         codes = [c for c in row.get("locations") or [] if c in COUNTRIES]
-        if start is None:
+        if start is None or (row.get("endDate") and end is None):  # an end we cannot read is not "still going"
             return None
         outage = row.get("outage") or {}
         scope = clean(row.get("scope"), 120)
