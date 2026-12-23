@@ -416,6 +416,11 @@ class Page:
                 (w("guess.against"), against or w("guess.nothing")), (w("guess.change"), change)]
         return self.guess_box(m(p(m(strong(answer), " ", w("guess.label")), "ans"), extra, self.rows(rows)), g["step"])
 
+    def maybe_note(self, found):
+        links = [out(f["headline"], f["link"]) for f in found]
+        return tag("div", m(p(w("guess.maybe", country=join(list(dict.fromkeys(f["country"] for f in found))))),
+                            p(m(*links), "links")), cls="maybe")
+
     def guess(self, key):
         g = self.guesses.get(key)
         if not g:
@@ -426,8 +431,10 @@ class Page:
             return self.said_box([(w("guess.named", words=g.get("title") or g["words"]),
                                    out(w("link.document"), g.get("link")))])
         kind, rule, tag_ = g["kind"], g["rule"], g["tag"]
+        note = self.maybe_note(g["maybe"]) if g.get("maybe") else ""
+        see = w("guess.maybe.see") if note else ""
         if kind == "dip":
-            return self.guessed(g, w("guess.basis.dip"), "", "", w("guess.change.why"))
+            return self.guessed(g, w("guess.basis.dip"), see, "", w("guess.change.why"), note)
         if kind == "paper":
             return self.guessed(g, w("guess.basis.title"), "",
                                 m(w("guess.title.no"), " ", out(w("link.document"), g.get("link"))),
@@ -446,7 +453,7 @@ class Page:
             basis = w("guess.basis.many", n=len(orgs), orgs=join(orgs))
         else:
             basis = w("guess.basis.one", org=org)
-        to, against, change, extra = "", "", w("guess.change.statement"), ""
+        to, against, change, extra = see, "", w("guess.change.statement"), ""
         if tag_ == "open fighting":
             against = line("guess.war")
         elif tag_.startswith("a named source says it was not"):
@@ -461,14 +468,15 @@ class Page:
             against = line("guess.other")
         elif rule in (5, 6):
             to = line("guess.state" if rule == 5 else "guess.says")
-            against = m(w("guess.nobody"), "" if g["bloc"] or rule == 5 else m(" ", w("guess.place")))
+            place = "" if g["bloc"] or rule == 5 else w("guess.place")
+            against = m(see if note else w("guess.nobody"), " " if place else "", place)
             change = m(w("guess.change.statement"), " ", w("guess.change.lower"))
             if rule == 6 and g["step"] == "Possible":
                 extra = p(w("guess.possible"), "soft")
         else:
             basis = w("guess.basis.quiet")
             against = "" if g["bloc"] else w("guess.place")
-        return self.guessed(g, basis, to, against, change, extra)
+        return self.guessed(g, basis, to, against, change, m(note, extra))
 
     def hole_guess(self, flaws):
         """One box for the holes told together: statements first, then the highest guess among the others."""
@@ -491,8 +499,23 @@ class Page:
                 basis, against = w("guess.basis.ransom"), m(w("guess.hole.ransom"), " ", common)
             else:
                 basis = w("guess.basis.hole" if len(rest) == 1 else "guess.basis.holes")
+            tied = [(c, firm) for c, x in rest for firm in x.get("company", [])]
+            if tied:
+                orgs = list(dict.fromkeys(firm["who"] for _, firm in tied))
+                basis = (w("guess.basis.many", n=len(orgs), orgs=join(orgs)) if len(orgs) > 1
+                         else w("guess.basis.one", org=orgs[0]))
+                to = m(*[m(w("guess.company", org=firm["who"], cve=c, words=firm["quote"].strip(" .")), " ",
+                           out(w("link.read", org=firm["who"]), firm["link"]), " ") for c, firm in tied], to)
+                nobody = "" if warned else m(w("guess.hole.nogov"), " ")
+                against = m(nobody, w("guess.hole.ransom") if g.get("ransomware") else "")
+            named = [(c, firm) for c, x in rest for firm in x.get("named", [])]
+            extra = ""
+            if named:
+                extra = p(m(w("guess.hole.named"), " ",
+                            *[out("%s, %s: %s" % (firm["who"], c, firm["headline"]), firm["link"])
+                              for c, firm in named]), "soft")
             boxes.append(self.guessed(g, basis, to, against,
-                                      w("guess.change.hole" if len(rest) == 1 else "guess.change.holes")))
+                                      w("guess.change.hole" if len(rest) == 1 else "guess.change.holes"), extra))
         return m(*boxes)
 
     def bill_guess(self):
@@ -539,12 +562,22 @@ class Page:
         return w("usru.lead.unread", org=join(u["label"] for u in missing),
                  date=dd(min(u["since"] for u in missing if u.get("since"))))
 
+    def pointed(self):
+        """Statements that may be about today's outages and dips, each once."""
+        found = {}
+        for g in self.guesses.values():
+            for f in g.get("maybe", []):
+                found.setdefault(f["link"], f)
+        return list(found.values())
+
     def usru_row(self):
         n, missing = self.spoken(), self.unread()
         if n:
             return w("usru.row.some", n=n), "", w("usru.row.line")
         if missing:
             return w("usru.row.unsure"), "even", self.unread_words(missing)
+        if self.pointed():
+            return w("usru.row.maybe"), "even", w("usru.row.maybe.line")
         return w("usru.row.none"), "even", w("usru.row.line")
 
     def statement_item(self, r):
@@ -555,8 +588,9 @@ class Page:
             note = tag("span", m(w("usru.mitre", group=group.title(), words=words_), " ",
                                  out(w("link.read", org="MITRE"), "https://attack.mitre.org/groups/" + code)))
         quote = tag("q", r["quote"]) if r["quote"] else ""
-        return tag("li", m(tag("span", m(stamp(r["time"], False), " · ", r["who"])),
-                           out(r["headline"], r["link"]), quote, note))
+        also = self.links_line([out(w("usru.also"), link) for link in r["also"]]) if r.get("also") else ""
+        return tag("li", m(tag("span", m(stamp(r["time"], r.get("date_only", False)), " · ", r["who"])),
+                           out(r["headline"], r["link"]), quote, note, also))
 
     def statement_list(self, rows):
         if not rows:
@@ -598,7 +632,14 @@ class Page:
 
     def usru_panel(self):
         n, missing = self.spoken(), self.unread()
-        lead = w("usru.lead.some", n=n) if n else self.unread_words(missing) if missing else w("usru.lead.none")
+        pointed = self.pointed()
+        lead = (w("usru.lead.some", n=n) if n else self.unread_words(missing) if missing
+                else w("usru.lead.maybe") if pointed else w("usru.lead.none"))
+        look = ""
+        if pointed:
+            look = tag("ul", m(*[tag("li", m(tag("span", w("usru.maybe.item", country=f["country"], who=f["who"],
+                                                          date=dd(f["date"], True))),
+                                            out(f["headline"], f["link"]))) for f in pointed]), cls="lst")
         holes = len(self.flaws)
         things = [count(k, one) for k, one in ((len(self.outages), "internet outage"), (holes, "security hole"),
                                                (len(self.dips), "unexplained dip")) if k]
@@ -622,7 +663,8 @@ class Page:
         limits = tag("article", m(tag("h3", w("usru.limits.title")), p(w("usru.limits.1")), p(w("usru.limits.2"))),
                      cls="item")
         return self.panel("usru", "US and Russia", m(
-            p(strong(lead), "lead"), p(w("usru.checked", things=join(things)), "soft") if things else "",
+            p(strong(lead), "lead"), look, p(w("usru.how"), "soft"),
+            p(w("usru.checked", things=join(things)), "soft") if things else "",
             p(w("usru.side")), said_so, self.score(), zone, timeline, limits))
 
     # ---- "Everything on ..."
@@ -696,7 +738,7 @@ class Page:
         lead = ""
         if not everything:
             lead = (p(self.silent("netblocks"), "lead") if self.down("netblocks")
-                    else p(m(strong("None reported."), " ", w("row.outage.none")), "lead"))
+                    else p(m(strong("None reported."), " ", self.no_outage()), "lead"))
         aside = ""
         if self.dips:
             aside = p(go(w("dip.see", n=count(len(self.dips), "internet dip")), "dips"), "aside")
@@ -1120,7 +1162,14 @@ class Page:
                     w("row.update", org=updates[0]["said"]["said_by"], n_updates=self.n_updates()))
         if self.down("netblocks"):
             return "Could not check", "even", self.silent("netblocks")
-        return "None reported", "calm", w("row.outage.none")
+        return "None reported", "calm", self.no_outage()
+
+    def no_outage(self):
+        """Names only the sources that were in fact read."""
+        read = [n for n in ("netblocks", "cloudflare") if not self.unchecked(n)]
+        if len(read) == 2:
+            return w("row.outage.none")
+        return w("row.outage.none.one", org=self.source(read[0] if read else "netblocks")["label"])
 
     def cyber_row(self):
         if not self.flaws:
@@ -1282,7 +1331,7 @@ class Page:
         legend = [tag("span", m(tag("i", sign, cls="k " + cls, aria_hidden="true"), " ", text))
                   for cls, sign, text in (("al", "!", "Someone reported it"),
                                           ("up", "i", "Update, no outage confirmed"),
-                                          ("q", "?", "Dip nobody has explained"))
+                                          ("q", "?", "Unexplained dip"))
                   if any(marker[3] == cls for marker in markers)]
         return (m(tag("div", m(*halves), cls="map"),
                   p(m(*legend) if legend else "Nothing to mark on the map right now.", "legend")),

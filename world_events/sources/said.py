@@ -35,6 +35,71 @@ MITRE = {"turla": ("G0010", "has been attributed to Russia’s Federal Security 
          "sandworm": ("G0034", "has been attributed to Russia’s General Staff Main Intelligence Directorate (GRU)")}
 CVE = re.compile(r"\bCVE-\d{4}-\d{4,7}\b")
 
+# When a company's words tie one security hole to hackers of a state. Strict on purpose: a doubtful case is only
+# linked. The sentence must name the hackers as the ones using that one hole, and the whole item nobody else.
+ALIASES = {"apt28": "apt28", "forest blizzard": "apt28", "fancy bear": "apt28", "apt29": "apt29",
+           "midnight blizzard": "apt29", "cozy bear": "apt29", "sandworm": "sandworm", "seashell blizzard": "sandworm",
+           "turla": "turla", "secret blizzard": "turla", "star blizzard": "coldriver", "coldriver": "coldriver",
+           "cold relic": "coldriver", "gamaredon": "gamaredon", "equation group": "us"}
+_NAMED = re.compile(r"\b(%s)\b" % "|".join(a.replace("apt", "apt ?") for a in ALIASES), I)
+_ACTOR = (r"(?:\b(?:%s|GRU|FSB|SVR)\b"
+          r"|\bRussia[- ](?:aligned|linked|backed|nexus)\s+(?:\w+\s+){0,2}?(?:group|actors?|hackers)\b"
+          r"|\bRussian(?:[- ](?:state|government|military|intelligence))(?:[- ](?:sponsored|backed|linked|supported))?"
+          r"\s+(?:\w+\s+){0,2}?(?:group|actors?|hackers)\b"
+          r"|\b(?:US|U\.S\.|American)[- ](?:state|government|intelligence)(?:[- ](?:sponsored|backed|linked))?"
+          r"\s+hackers\b)") % "|".join(a.replace("apt", "apt ?") for a in ALIASES)
+_USE = r"\b(?:exploit(?:ed|s|ing|ation)?|used|uses|using|weaponi[sz](?:ed|es|ing)|abus(?:ed|es|ing))\b"
+_HEDGE = re.compile(r"\b(?:not|no|never|previously|earlier|in the past|similar\w*|like|unlike|such as|including|"
+                    r"while|whereas|but|although|if|may|might|could|target\w* by)\b", I)
+_OTHERS = re.compile(r"\b(?:China|Chinese|Iran\w*|North Korea\w*|Lazarus|cyber[- ]?criminals?|"
+                     r"ransomware (?:gang|group|actor|operator|affiliate)s?|\w+ (?:Typhoon|Sleet|Sandstorm|Tempest)|"
+                     r"Storm-\d+|UNC\d+|APT ?(?!28\b|29\b)\d+)\b", I)
+
+
+def ties(title, body):
+    """{CVE: sentence} where the item itself says a state's hackers used that hole."""
+    whole = "%s. %s" % (title, body)
+    named = {ALIASES[re.sub(r"^apt ", "apt", n.lower())] for n in _NAMED.findall(whole)}
+    if len(named) > 1 or _OTHERS.search(whole):
+        return {}
+    out = {}
+    for s in [title] + sentences(body):
+        cves = set(CVE.findall(s))
+        if len(cves) != 1 or _HEDGE.search(s):
+            continue
+        cve = next(iter(cves))
+        hole = re.escape(cve)
+        active = r"%s[^.;]{0,80}?%s[^.;]{0,100}?%s" % (_ACTOR, _USE, hole)
+        passive = (r"(?:%s[^.;]{0,60}?%s|%s[^.;]{0,80}?%s)[^.;]{0,30}?\bby\b"
+                   r"(?:(?!\bby\b|\band\b|\battackers\b|\bothers\b|target|against)[^.;,]){0,90}?%s") % (hole, _USE, _USE, hole, _ACTOR)
+        if re.search(active, s, I) or re.search(passive, s, I):
+            out.setdefault(cve, clean(s, 300))
+    return out
+
+
+def company_items(rows, lead_sentences=3):
+    """A company's feed rows that name a Russian state group, with the holes they name."""
+    found = []
+    for title, link, stamp, text, full in rows:
+        lead = " ".join(sentences(plain(text, 2000))[:lead_sentences]) if lead_sentences else ""
+        body = plain(full or text, 200000)
+        tied = ties(title, body)
+        hit = company(title, lead)
+        if not hit and tied:
+            hit = "cyber", next(iter(tied.values())), ""
+        if not hit:
+            continue
+        more = {}
+        if hit[2].lower() in MITRE:
+            more["group"] = hit[2].lower()
+        cves = list(dict.fromkeys(CVE.findall(title + " " + body)))
+        if cves:
+            more["cves"] = list(dict.fromkeys(list(tied) + cves))[:CVES]
+        if tied:
+            more["ties"] = tied
+        found.append(item(title, link, stamp, hit[1], hit[0], **more))
+    return found
+
 
 def plain(text, cap=4000):
     """Feed text with its markup taken off."""
@@ -81,7 +146,7 @@ def item(title, link, stamp, sentence, topic, **more):
 
 
 def rss(ctx, url):
-    """The items of a feed as (title, link, time, description). Document types are refused."""
+    """The items of a feed as (title, link, time, description, full text or ""). Document types are refused."""
     raw = ctx.fetch(url)[1]
 
     def refuse(*args):
@@ -98,7 +163,8 @@ def rss(ctx, url):
         stamp = _stamp(node.findtext("pubDate"))
         title = clean(node.findtext("title"), 200)
         if stamp and title:
-            found.append((title, (node.findtext("link") or "").strip(), stamp, node.findtext("description") or ""))
+            found.append((title, (node.findtext("link") or "").strip(), stamp, node.findtext("description") or "",
+                          node.findtext("{http://purl.org/rss/1.0/modules/content/}encoded") or ""))
     nodes = len(root.findall("./channel/item"))
     if not found or len(found) * 2 < nodes:
         raise SourceError("feed is empty or not the expected shape")
@@ -133,6 +199,8 @@ def clean_data(data):
             more = {}
             if r.get("cves"):
                 more["cves"] = [c for c in r["cves"] if isinstance(c, str) and CVE.fullmatch(c)][:CVES]
+            if isinstance(r.get("ties"), dict):
+                more["ties"] = {k: clean(v, 300) for k, v in r["ties"].items() if CVE.fullmatch(str(k))}
             if r.get("group") in MITRE:
                 more["group"] = r["group"]
             got = item(r["headline"], r["link"], r["time"], r["quote"],

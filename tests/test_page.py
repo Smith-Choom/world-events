@@ -218,7 +218,7 @@ class FirstScreen(unittest.TestCase):
     def test_today(self):
         page = render.page(state("index"))
         self.assertIn("Internet outage reported in Washington state, US", status(page))
-        self.assertIn("internet dips nobody has explained yet", strip(page))
+        self.assertIn("unexplained internet dips", strip(page))
         self.assertIn("No new alerts", render.page(state("nothing")))
 
     def test_several_outages_a_raised_warning_and_related_news(self):
@@ -486,7 +486,7 @@ class Sentences(unittest.TestCase):
         self.assertIn("All of them are over.", strip(render.page(data)))
         data["signals"] = data["signals"][:1]
         page = render.page(data)
-        self.assertIn("1 internet dip nobody has explained yet In 1 country.", strip(page))
+        self.assertIn("1 unexplained internet dip In 1 country.", strip(page))
         self.assertIn("It began", part(page, "dips"))
         self.assertIn("and lasted about", part(page, "dips"))
         self.assertEqual([render.length("2026-12-23T10:00:00Z", "2026-12-23T%s:00Z" % end)

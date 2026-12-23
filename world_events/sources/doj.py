@@ -5,6 +5,7 @@ from ..util import from_unix, iso, moment
 
 NAME, LABEL, KIND, STALE_HOURS, SIDE = "doj", "US Justice Department", "statement", 48, "government"
 HOME = "https://www.justice.gov/news"
+DATE_ONLY = True  # every release is stamped noon UTC: a date, not a time
 URL = ("https://www.justice.gov/api/v1/press_releases.json?pagesize=50&sort=date&direction=DESC"
        "&parameters[title]=Russian")
 clean_data = said.clean_data

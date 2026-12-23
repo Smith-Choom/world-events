@@ -20,7 +20,7 @@ def enabled(env):
 def collect(ctx, previous):
     rows = said.rss(ctx, URL)
     found = []
-    for title, link, stamp, text in rows:
+    for title, link, stamp, text, _ in rows:
         body = said.plain(text, 200000)
         lead = " ".join(said.sentences(body[:3000])[:6])
         hit = said.government(title, lead)

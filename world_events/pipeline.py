@@ -2,6 +2,7 @@
 import datetime as dt
 import json
 import os
+import re
 import threading
 import time
 
@@ -174,6 +175,25 @@ def _over(events, slot):
                          and bool(slot.get("last_success")))
 
 
+def _headline_key(title):
+    """A headline without what differs between two releases about one thing: case, marks and small words."""
+    text = re.sub(r"\bmore than\b", "over", title.lower().replace("u.s.", "us"))
+    return tuple(w_ for w_ in re.findall(r"[a-z0-9$]+", text) if w_ not in ("a", "an", "the"))
+
+
+def _once(statements):
+    """One entry for one publisher's same headline on the same day; the other pages stay as extra links."""
+    kept = {}
+    # The department's own page first, before a district office's.
+    for r in sorted(statements, key=lambda r: "/opa/" not in r["link"]):
+        key = (r["who"], r["time"][:10], _headline_key(r["headline"]))
+        if key in kept:
+            kept[key].setdefault("also", []).append(r["link"])
+        else:
+            kept[key] = dict(r)
+    return sorted(kept.values(), key=lambda r: (r["time"], r["link"]), reverse=True)
+
+
 def _usru(ctx, saved, events, sources, log):
     """What governments, courts and companies have said, and our own guess on each alert."""
     by_name = {s["name"]: s for s in sources}
@@ -189,11 +209,14 @@ def _usru(ctx, saved, events, sources, log):
                            "side": module.SIDE})
         if module.NAME == "cisaadv":
             warned = records
-        statements += [dict(r, who=module.LABEL, side=module.SIDE) for r in records if r["time"] >= cutoff]
+        statements += [dict(r, who=module.LABEL, side=module.SIDE, date_only=getattr(module, "DATE_ONLY", False))
+                       for r in records if r["time"] >= cutoff]
     statements.sort(key=lambda r: (r["time"], r["link"]), reverse=True)
+    statements = _once(statements)
     guesses = {}
     try:
-        guesses, names = guess.make(events, warned)
+        guesses, names = guess.make(events, warned, [r for r in statements if r["side"] == "company"])
+        guess.maybe(events, guesses, statements)
         guess.record(saved["guesses"], guesses, names, ctx.now)
     except Exception as exc:  # a guess is never worth the page
         log("guess: not made (%s)" % type(exc).__name__)

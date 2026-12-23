@@ -8,6 +8,7 @@ import os
 import re
 
 from . import checklist
+from .places import country_name
 from .sources import said
 from .util import EASTERN, clean, iso, parse_time, safe_url
 
@@ -81,7 +82,21 @@ def _report(event, gov):
     return g
 
 
-def _hole(flaw, gov):
+def companies(records):
+    """CVE number to what companies wrote: those that tie it to a state, and those that only name it."""
+    out = {}
+    for r in sorted(records, key=lambda r: (r["time"], r["link"])):
+        for cve in r.get("cves", []):
+            row = out.setdefault(cve, {"tied": {}, "named": {}})
+            said_it = r.get("ties", {}).get(cve)
+            if said_it:
+                row["tied"].setdefault(r["who"], {"who": r["who"], "link": r["link"], "quote": said_it})
+            else:
+                row["named"].setdefault(r["link"], {"who": r["who"], "link": r["link"], "headline": r["headline"]})
+    return out
+
+
+def _hole(flaw, gov, firms):
     """One security hole. A government warning that names it either counts in the checklist or, when it came
     after the hole was listed, replaces the guess."""
     warned = gov.get(flaw["cve"])
@@ -90,6 +105,16 @@ def _hole(flaw, gov):
                  "ransomware": bool(flaw.get("ransomware"))}, [])
     if warned:
         g["statement" if later else "warning"] = warned
+    g["ransomware"] = bool(flaw.get("ransomware"))
+    firm = firms.get(flaw["cve"]) or {}
+    if firm.get("named"):
+        g["named"] = list(firm["named"].values())[:3]
+    tied = list((firm.get("tied") or {}).values())
+    if tied:
+        # Line 5 of the checklist, which comes before lines 7 and 8. The checklist code is given only CISA's
+        # words for a hole, so the line is applied here.
+        g.update(step="Likely", rule=5, basis="solid" if len(tied) > 1 else "some", company=tied,
+                 words=clean(tied[0]["quote"], 200))
     return g
 
 
@@ -133,9 +158,9 @@ def _name(event, flaw=None):
     return clean(event.get("title") or event["kind"], 60)
 
 
-def make(events, gov_records):
+def make(events, gov_records, company_records=()):
     """{alert key: guess}, and {alert key: short name}. Military headlines are not alerts and get none."""
-    gov, hand = warnings(gov_records), hand_statements()
+    gov, hand, firms = warnings(gov_records), hand_statements(), companies(company_records)
     guesses, names = {}, {}
 
     def put(key, name, g):
@@ -155,7 +180,7 @@ def make(events, gov_records):
                 put(event["id"], _name(event), _report(event, gov))
             elif kind == "exploited_flaw":
                 for flaw in event.get("flaws", []):
-                    put("cve:" + flaw["cve"], _name(event, flaw), _hole(flaw, gov))
+                    put("cve:" + flaw["cve"], _name(event, flaw), _hole(flaw, gov, firms))
             elif kind == "advisory":
                 put(event["id"], _name(event), _travel(event))
             elif kind == "presidential" or (kind == "congress" and not event["bill"].get("naming")):
@@ -163,6 +188,45 @@ def make(events, gov_records):
         except Exception:  # one odd alert goes without a guess
             continue
     return guesses, names
+
+
+# ---- statements that may be about an outage or a dip
+
+# Other ways a statement names a country. A country not listed here is looked for by its name alone.
+ALSO_CALLED = {"US": ("United States", "U.S.", "American"), "GB": ("United Kingdom", "UK", "Britain", "British"),
+               "RU": ("Russian",), "UA": ("Ukrainian",), "PL": ("Polish",), "FR": ("French",), "DE": ("German",),
+               "NL": ("Dutch",), "SE": ("Swedish",), "FI": ("Finnish",), "DK": ("Danish",), "NO": ("Norwegian",),
+               "ES": ("Spanish",), "IT": ("Italian",), "CN": ("Chinese",), "TR": ("Turkish",), "CZ": ("Czech",),
+               "GR": ("Greek",), "CH": ("Swiss",), "IE": ("Irish",), "PH": ("Filipino",), "TH": ("Thai",),
+               "AF": ("Afghan",), "IR": ("Iranian",), "IQ": ("Iraqi",), "IL": ("Israeli",), "EE": ("Estonian",),
+               "LV": ("Latvian",), "LT": ("Lithuanian",), "GE": ("Georgian",), "MD": ("Moldovan",),
+               "BY": ("Belarusian",), "RO": ("Romanian",)}
+
+
+def maybe(events, guesses, statements):
+    """Point each outage or dip at government statements that name its country and are dated after it began.
+
+    Nothing here says they are about it; the page asks the reader to look.
+    """
+    for event in events:
+        g = guesses.get(event["id"])
+        if not g or g.get("statement") or g["kind"] not in ("outage", "dip"):
+            continue
+        found = []
+        for code in _countries(event):
+            name = country_name(code)
+            names = [n for n in (name,) + ALSO_CALLED.get(code, ()) if n]
+            pattern = re.compile(r"(?<![\w])(?:%s)(?![\w])" % "|".join(map(re.escape, names)))
+            for r in statements:
+                # A date without a time counts from its own day.
+                length = 10 if r.get("date_only") or event.get("time_precision") == "date" else 20
+                if (r["side"] == "government" and r["time"][:length] >= event["started"][:length]
+                        and pattern.search("%s %s" % (r["headline"], r["quote"]))
+                        and r["link"] not in [f["link"] for f in found]):
+                    found.append({"country": name, "who": r["who"], "headline": r["headline"], "link": r["link"],
+                                  "date": r["time"][:10]})
+        if found:
+            g["maybe"] = found[:3]
 
 
 # ---- the record of every guess
