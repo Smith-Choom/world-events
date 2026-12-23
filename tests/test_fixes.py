@@ -370,5 +370,22 @@ class SmallWordings(Folder):
         self.assertIn("in 10 networks there could not be reached.", page)
         self.assertIn("We keep the newest 40 from each publisher, for up to four months.", page)
 
+
+class UnreadNewest(Folder):
+    def test_the_page_does_not_say_there_are_none(self):
+        internet = Internet()
+        for flaw in internet.cisa["vulnerabilities"]:
+            flaw["dateAdded"] = "2026-12-01"
+        newest = internet.cisa["vulnerabilities"][0]
+        for place in (0, len(internet.cisa["vulnerabilities"])):
+            with self.subTest(place):
+                other = Internet()
+                other.cisa = copy.deepcopy(internet.cisa)
+                other.cisa["vulnerabilities"][place:place] = [
+                    dict(newest, cveID="CVE-2026-9000%d" % i, dateAdded="12/23/2026") for i in range(5)]
+                folder = os.path.join(self.folder, str(place))
+                run(folder, other)
+                self.assertIn("Could not check", row(read(folder, "index.html"), "cyber"))
+
 if __name__ == "__main__":
     unittest.main()

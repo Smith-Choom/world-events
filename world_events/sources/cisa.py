@@ -42,10 +42,16 @@ def _record(v):
             "what": clean(v["shortDescription"], 700), "maker_link": _maker_link(v.get("notes")), "ransomware": v.get("knownRansomwareCampaignUse") == "Known"}
 
 
+def _record_ok(rows):
+    return len(policy.cleaned({"records": rows}, _record)) * 2 > len(rows)
+
+
 def _read(ctx, url):
     data = load_json(ctx.fetch(url)[1])
     found = policy.rows(data.get("vulnerabilities") if isinstance(data, dict) else None, "list of flaws")
     parsed = policy.cleaned({"records": found}, _record)
+    if len(parsed) < len(found) and not _record_ok(found[-5:] + found[:5]):  # the newest entries, at either end
+        raise SourceError("the newest entries cannot be read")
     return policy.most(parsed, len(found))
 
 
