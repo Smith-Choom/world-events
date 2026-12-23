@@ -1,15 +1,11 @@
 name: Publish page
 
-# THE SCHEDULE IS SWITCHED OFF while this repository is private.
-# To switch it on (see README.md, "Going public"):
-#   1. Make the repository public.
-#   2. Settings > Pages > Build and deployment > Source: GitHub Actions.
-#   3. Remove the "# " in front of the two schedule lines below.
-# Started by hand while private, it tests and builds but publishes nothing.
+# To stop the page: put "# " in front of the two schedule lines below, then
+# Settings > Pages > Unpublish site (see README.md).
 on:
   workflow_dispatch:
-  # schedule:
-  #   - cron: "17,47 * * * *"
+  schedule:
+    - cron: "17,47 * * * *"
 
 permissions:
   contents: read

@@ -2,11 +2,11 @@
 
 One page of public-source events: internet outages, exploited software flaws, travel advisory changes, presidential documents, national security bills and what governments, courts and security companies say about Russian hacking and sabotage, with the reason **only when a named source states it**, in that source's own words and with a link. Military news is a separate list of headlines, with community items folded away.
 
-What is built: NetBlocks posts, IODA measurements, GDELT headlines for "possibly related", CISA's list of exploited flaws, State Department advisories (only a level that changed between our checks), Federal Register presidential documents (4 to 7 days behind), Congress.gov bills (needs a key), and USNI, Navy and Air Force headlines. A Cloudflare Radar adapter is written and tested against the documentation's example, but **not yet tried on live data**; it stays off while its key is empty. The plan is in [docs/PROPOSAL.md](docs/PROPOSAL.md), what each source returns in [docs/SOURCES.md](docs/SOURCES.md).
+What is built: NetBlocks posts, IODA measurements, GDELT headlines for "possibly related", CISA's list of exploited flaws, State Department advisories (only a level that changed between our checks), Federal Register presidential documents (4 to 7 days behind), Congress.gov bills (needs a key), and USNI, Navy and Air Force headlines. Cloudflare Radar outages need a key and stay off without it. The plan is in [docs/PROPOSAL.md](docs/PROPOSAL.md), what each source returns in [docs/SOURCES.md](docs/SOURCES.md).
 
 **US and Russia.** A fifth topic lists what the UK government, the US Justice Department, CISA, Microsoft, Google and ESET have said. Each alert also carries our own guess, made by a fixed checklist (`world_events/checklist.py`, tested as it stands, so do not edit it) and never by AI. A government or court statement replaces the guess. To tie a statement to one alert by hand, add a row to `world_events/data/statements.json` with `alert`, `who`, `date`, `link`, `quote` and `says` (`russia`, `us` or `other`). Every guess is kept in the state file, and the monthly workflow copies them to `data/guesses.json`.
 
-**Not switched on:** the repository is private, nothing is published and no schedule runs.
+**The page:** <https://smith-choom.github.io/world-events/>, rebuilt about every 30 minutes.
 
 ## Run it
 ```sh
@@ -25,7 +25,7 @@ python3 -m unittest discover -s tests -t tests
 Offline, on trimmed real records. The check of the page's "old page" script needs `node` and is skipped without it.
 
 ## Going public
-Do these in order. Actions run logs become public with the repository.
+Done here on 2026-12-23. For a copy of this repository, do these in order. Actions run logs become public with the repository.
 
 1. Repository **Settings > General > Change visibility > Public**.
 2. **Settings > Pages > Build and deployment > Source: GitHub Actions**.
@@ -36,7 +36,7 @@ Do these in order. Actions run logs become public with the repository.
 7. Optional: **Settings > Secrets and variables > Actions**, add `CLOUDFLARE_API_TOKEN` and `CONGRESS_API_KEY`.
 8. To hear about failures: turn on email for failed Actions runs, and watch the repository's issues. One issue opens per source that stops answering and closes when it returns.
 
-To switch off again, put the `# ` back.
+To switch off again, put the `# ` back, then **Settings > Pages > Unpublish site**.
 
 ## Layout
 | Path | What |
@@ -55,4 +55,4 @@ To switch off again, put the `# ` back.
 Output: `index.html`, `data.json` (the events), `state.json` (the memory; public data only), `filter-log.json` (each measured drop the filter let through, and why; review it two weeks after going public).
 
 ## Credits
-Outage reports: [NetBlocks](https://netblocks.org/) (short quotes and links). Outage signals and place list: [IODA, Georgia Tech](https://ioda.inetintel.cc.gatech.edu/). News matching and country codes: [the GDELT Project](https://www.gdeltproject.org/). Outage records, when switched on: Cloudflare Radar, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), so the site must stay free of ads. Flaws: CISA (CC0). Advisories: U.S. Department of State. Documents: Federal Register. Bills: Congress.gov. Statements: GOV.UK ([Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/)), the US Justice Department, CISA, and short quotes from Microsoft, Google and ESET, who own their words. News headlines: USNI News, U.S. Navy, U.S. Air Force, each linking to the publisher.
+Outage reports: [NetBlocks](https://netblocks.org/) (short quotes and links). Outage signals and place list: [IODA, Georgia Tech](https://ioda.inetintel.cc.gatech.edu/). News matching and country codes: [the GDELT Project](https://www.gdeltproject.org/). Outage records: Cloudflare Radar, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), so the site must stay free of ads. Flaws: CISA (CC0). Advisories: U.S. Department of State. Documents: Federal Register. Bills: Congress.gov. Statements: GOV.UK ([Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/)), the US Justice Department, CISA, and short quotes from Microsoft, Google and ESET, who own their words. News headlines: USNI News, U.S. Navy, U.S. Air Force, each linking to the publisher.
