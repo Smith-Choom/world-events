@@ -361,11 +361,11 @@ class Notice(unittest.TestCase):
         issues, calls = [], []
 
         def gh(*args):
-            calls.append(args[1])
-            if args[1] == "list":
-                return json.dumps(issues)
+            calls.append("list" if args[0] == "api" else args[1])
+            if args[0] == "api":
+                return "".join(json.dumps(i) + "\n" for i in issues)
             if args[1] == "create":
-                issues.append({"number": len(issues) + 1, "title": args[3]})
+                issues.append({"number": len(issues) + 1, "title": args[3], "user": "github-actions[bot]"})
             if args[1] == "close":
                 issues.clear()
             return ""

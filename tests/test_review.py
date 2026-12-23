@@ -3,11 +3,15 @@ import json
 import os
 import shutil
 import socket
+import sys
 import time
 import unittest
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
+
 from helpers import Ctx, Internet, alert, at, body, build, fake_post, gkg_zip, ioda_records, post_record, read, run
 from test_policy import ENV, Folder
+from notify import notify
 from world_events import filterlog, net, pipeline, render, state as memory
 from world_events.sources import advisories, common, congress, gdelt, ioda, netblocks
 
@@ -374,6 +378,36 @@ class SmallThings(Folder):
         begun = time.monotonic()
         self.assertIsNone(gdelt.article(row))
         self.assertLess(time.monotonic() - begun, 1)
+
+
+class Issues(unittest.TestCase):
+    """Finding E. The pretend gh answers both ways of listing, so the old code can be tried against it."""
+
+    def run_with(self, issues, source):
+        calls = []
+
+        def gh(*args):
+            calls.append(args)
+            if args[0] == "api":  # --paginate gives every page
+                wanted = [i for i in issues if i["user"] == "github-actions[bot]"]
+                return "".join(json.dumps(i) + "\n" for i in wanted)
+            if args[1] == "list":  # newest first, first hundred, whoever wrote them
+                return json.dumps(issues[:100])
+            return ""
+        notify([source], gh)
+        return [c for c in calls if c[0] == "issue" and c[1] != "list"]
+
+    def test_a_strangers_issue_is_neither_counted_nor_closed(self):
+        theirs = [{"number": 7, "title": "Source not answering: IODA", "user": "someone"}]
+        down = {"label": "IODA", "enabled": True, "stale": True, "error": "x", "last_success": None}
+        self.assertEqual([c[1] for c in self.run_with(theirs, down)], ["create"])
+        self.assertEqual(self.run_with(theirs, dict(down, stale=False, error=None)), [])
+
+    def test_the_bots_issue_is_found_past_the_first_hundred(self):
+        others = [{"number": n, "title": "t%d" % n, "user": "someone"} for n in range(150)]
+        mine = {"number": 500, "title": "Source not answering: IODA", "user": "github-actions[bot]"}
+        up = {"label": "IODA", "enabled": True, "stale": False, "error": None, "last_success": None}
+        self.assertEqual([c[:3] for c in self.run_with(others + [mine], up)], [("issue", "close", "500")])
 
 
 if __name__ == "__main__":

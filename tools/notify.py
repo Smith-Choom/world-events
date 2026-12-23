@@ -8,6 +8,11 @@ import os
 import subprocess
 
 PREFIX = "Source not answering: "
+BOT = "github-actions[bot]"  # who the workflow's own token writes as
+# Every page of the open issues the workflow opened; anyone else's are never touched.
+LISTING = ("api", "--paginate",
+           "repos/{owner}/{repo}/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100",
+           "--jq", ".[] | select(.pull_request | not) | {number, title, user: .user.login}")
 
 
 def gh(*args):
@@ -15,8 +20,8 @@ def gh(*args):
 
 
 def notify(health, command=gh):
-    open_issues = {i["title"]: i["number"] for i in json.loads(
-        command("issue", "list", "--state", "open", "--limit", "100", "--json", "number,title"))}
+    listed = [json.loads(line) for line in command(*LISTING).splitlines() if line.strip()]
+    open_issues = {i["title"]: i["number"] for i in listed if i["user"] == BOT}
     for source in health:
         title = PREFIX + source["label"]
         number = open_issues.get(title)
