@@ -1,6 +1,6 @@
 # World Events
 
-One page of public-source events: internet outages, exploited software flaws, travel advisory changes, presidential documents and national security bills, with the reason **only when a named source states it**, in that source's own words and with a link. Military news is a separate list of headlines.
+One page of public-source events: internet outages, exploited software flaws, travel advisory changes, presidential documents and national security bills, with the reason **only when a named source states it**, in that source's own words and with a link. Military news is a separate list of headlines, with community items folded away.
 
 What is built: NetBlocks posts, IODA measurements, GDELT headlines for "possibly related", CISA's list of exploited flaws, State Department advisories (only a level that changed between our checks), Federal Register presidential documents (4 to 7 days behind), Congress.gov bills (needs a key), and USNI, Navy and Air Force headlines. A Cloudflare Radar adapter is written and tested against the documentation's example, but **not yet tried on live data**; it stays off while its key is empty. The plan is in [docs/PROPOSAL.md](docs/PROPOSAL.md), what each source returns in [docs/SOURCES.md](docs/SOURCES.md).
 

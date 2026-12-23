@@ -11,6 +11,12 @@ Status: **approved 2026-12-23. The first stage is built** (IODA, NetBlocks, GDEL
 - Repository and page under the project's GitHub account, named `world-events`.
 - Memory: read back the published `state.json`, with the Actions cache as the spare.
 
+Four content choices, added 2026-12-23:
+- Military news leaves out community items (a short word list on the title), says how many, and shows them on request. When in doubt an item stays.
+- Vetoed national security bills are listed, 30 points, in Congress.gov's own words. A later override vote changes that bill's status; it is not a second alert.
+- Every travel advisory level change is listed for 7 days, also to Level 1 and 2, at the bottom by its points. No other kind gets under the 20-point limit.
+- National security presidential documents are listed for 14 days after publication. Everything else stays at 7.
+
 ## Changes made while building
 Each is the smallest correction that the evidence called for.
 
@@ -75,6 +81,8 @@ Seen on real data and **not** changed (for the two-week review):
 | `reports` | every source record behind it: `{source, origin, link, time, values}` |
 | `related_news` | `{headline, outlet, link, seen}`; never used for cause, confidence or score |
 | `score` | total and its parts |
+| `reported_by` | who reported it, by name |
+| by kind | `count`, `makers`, `products`, `due`, `flaws` (each with its due date and required action); `level`, `previous_level`, `advisory_date`; `document`; `bill`; `networks` |
 
 **Cause rule.** Only four pieces of code may fill `cause`, each copying from one named field:
 - Cloudflare: `outageCause` (not UNKNOWN), with `linkedUrl`
@@ -109,7 +117,7 @@ NetBlocks words such as "amid" describe what was happening at the time, not proo
   "reports":[{"source":"ioda","origin":"ioda","values":{"feed":"bgp","value":28,"normal":176}}],
   "related_news":[],"score":{"total":45,"base":20,"depth":15,"fresh":10}},
 
- {"id":"congress:119-s-1744:2026-12-18","kind":"congress",
+ {"id":"congress:119-s-1744","kind":"congress",
   "title":"PORCUPINE Act: Presented to President","places":[],
   "started":"2026-12-18","time_precision":"date","cause":null,"confidence":"single_source",
   "reports":[{"source":"congress","origin":"congress","link":"https://www.congress.gov/bill/119th-congress/senate-bill/1744"}],
@@ -150,14 +158,14 @@ Show a drop only if it is below 80% of normal, lasts an hour or more, has a norm
 
 | Part | Points |
 |---|---|
-| **Base** | Reported outage 40. Bill became law or sent to the President 30; passed a chamber 15. National security presidential document 30, other 5. Exploited flaws 25. Outage signal 20. Advisory *changed* to Level 4: 30, Level 3: 25, Level 2: 10, Level 1: 5 |
+| **Base** | Reported outage 40. Bill became law, sent to the President or vetoed 30; passed a chamber 15. National security presidential document 30, other 5. Exploited flaws 25. Outage signal 20. Advisory *changed* to Level 4: 30, Level 3: 25, Level 2: 10, Level 1: 5 |
 | **Extent** | Whole country 20, several regions 10 |
 | **Depth** | 25% of normal or less 15; 50% or less 10 |
 | **Urgency** | Fix due within 3 days 5; known ransomware use 10 |
 | **Agreement** | Multiple sources 15 |
 | **Fresh** | Started in the last 24 hours 20; in the last 72 hours, or still going, 10 |
 
-After 7 days an item leaves the list unless still going; long-running ones move to their own short list. Items under 20 are not shown. If signals share the main list they are capped at 45. Each alert has a "Why is this here?" line showing its sum.
+After 7 days an item leaves the list unless still going (national security presidential documents: 14 days after publication); long-running ones move to their own short list. Items under 20 are not shown, except a change of advisory level (decided 2026-12-23). If signals share the main list they are capped at 45. Each alert has a "Why is this here?" line showing its sum.
 
 ### What it would have shown on 2026-12-23
 Everything in one list, exactly as the test code scored it:
