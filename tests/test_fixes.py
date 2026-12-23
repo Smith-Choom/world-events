@@ -199,5 +199,19 @@ class OnlyNamed(Folder):
         self.assertIn("named this hole in a statement", line)
         self.assertNotIn("who uses this hole", line)
 
+
+class SwollenMemory(Folder):
+    def test_made_up_feed_names_do_not_fill_it(self):
+        from world_events.places import REGIONS
+        run(self.folder, Internet(), "2026-12-23T16:00:00Z")
+        internet, codes = Internet(), list(REGIONS)
+        internet.ioda = [alert("region", codes[i % len(codes)], "2026-12-23T16:30:00Z", 1, 1, "f%d" % i + "x" * 900)
+                         for i in range(9000)]
+        run(self.folder, internet)
+        self.assertLess(len(read(self.folder, "state.json")), memory.MAX_STATE // 4)
+        logged = []
+        run(self.folder, Internet(), "2026-12-23T17:30:00Z", log=logged.append)
+        self.assertFalse([line for line in logged if "damaged" in line or "starting again" in line])
+
 if __name__ == "__main__":
     unittest.main()

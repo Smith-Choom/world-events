@@ -4,6 +4,7 @@ IODA's alerts are changes of state, so an outage is followed from the drop to th
 return to normal, and remembered between runs.
 """
 import collections
+import re
 
 from . import SourceError
 from .common import clean_reports, load_json, report
@@ -39,6 +40,8 @@ def _alerts(body):
     out = []
     for a in rows:
         try:
+            if not re.fullmatch(r"[\w.-]{1,30}", str(a["datasource"]), re.A):
+                continue
             out.append((str(a["datasource"]), str(a["entity"]["type"]), str(a["entity"]["code"]), moment(a["time"]),
                         str(a["level"]), number(a["value"]), number(a["historyValue"])))
         except (KeyError, TypeError, ValueError, OverflowError):
@@ -143,6 +146,7 @@ def collect(ctx, previous):
     newest = max(a[3] for a in alerts)
     if now - newest > OLD_HOURS * 3600:
         problems.append("the newest reading is %d hours old" % ((now - newest) // 3600))
+    marks = dict(sorted(marks.items(), key=lambda m: m[1])[-20000:])  # the memory must stay small enough to read back
     out = {"records": keep, "open": open_, "marks": {k: t for k, t in marks.items() if t >= since or k in open_},
             "last_run": now, "bursts": noisy, "newest": iso(from_unix(newest))}
     if problems:
