@@ -463,5 +463,10 @@ class LongNumber(unittest.TestCase):
     def test_it_may_break_when_the_screen_is_very_narrow(self):
         self.assertIn("@media(max-width:14em){.nb{white-space:normal}}", web("style.css").split(".nb{white-space:nowrap}")[1])
 
+
+class OpenedAnswer(unittest.TestCase):
+    def test_its_heading_is_part_of_its_name(self):
+        self.assertRegex(web("app.js"), r"setAttribute\('aria-label','Full answer'\+\(hd\?': '\+hd\.textContent")
+
 if __name__ == "__main__":
     unittest.main()
