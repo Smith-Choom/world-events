@@ -1,6 +1,7 @@
 """UK government news that names Russia, from GOV.UK's search (Open Government Licence)."""
 from . import SourceError, said
 from .common import load_json
+from ..util import parse_time
 
 NAME, LABEL, KIND, STALE_HOURS, SIDE = "ukgov", "UK government", "statement", 48, "government"
 HOME = "https://www.gov.uk/search/news-and-communications"
@@ -23,7 +24,7 @@ def collect(ctx, previous):
         try:
             title, link, stamp = said.plain(r["title"], 200), r["link"], r["public_timestamp"]
             lead = said.plain(r.get("description") or "", 1000)
-            if not (isinstance(link, str) and link.startswith("/")):
+            if not (isinstance(link, str) and link.startswith("/") and parse_time(stamp)):
                 continue
         except (KeyError, TypeError, AttributeError):
             continue

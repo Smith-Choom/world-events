@@ -227,5 +227,15 @@ class FutureDates(Folder):
         self.assertEqual([e["id"] for e in data["events"] if e["started"] > "2026-12-25"], [])
         self.assertTrue([e for e in data["events"] if e["kind"] == "outage"])
 
+
+class OneItemWithoutDate(Folder):
+    def test_the_others_are_read(self):
+        internet = Internet()
+        item = json.loads(internet.said["ukgov"])["results"][0]
+        internet.said["ukgov"] = body({"results": [item, dict(item, public_timestamp=None)]})
+        data = run(self.folder, internet)
+        self.assertIsNone(next(s for s in data["sources"] if s["name"] == "ukgov")["error"])
+        self.assertEqual(len([s for s in data["usru"]["statements"] if s["who"] == "UK government"]), 1)
+
 if __name__ == "__main__":
     unittest.main()
