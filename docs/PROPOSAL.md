@@ -68,6 +68,8 @@ Seen on real data and **not** changed (for the two-week review):
 
 **Fields for the next layout.** data.json also has each flaw's maker link (the first address in CISA's notes that is not CISA's or the NVD's), `advisories.since` and `checked`, `dips` (count, countries, still open), `bill.title`, the advisory's `country`, and for posts `said` and `narrower`.
 
+**A link and a publisher on every item.** For a layout that lists everything on a topic, each event, report, flaw, related headline and military headline in data.json carries `link`, `publisher` and `time`. A flaw links to its maker's page when CISA's notes give one, else to CISA's catalog.
+
 **Coverage measured on real posts (2026-12-23).** 400 NetBlocks posts (2025-06-28 to 2026-12-21) were fetched from the public Mastodon API and kept outside the repository. Every post not read as an outage, and a random 60 of those that were, were labelled by hand. The rules were tuned on the older 200 only, frozen, and scored once on the newer 200. Changes made while building:
 - A blackout that "enters its 60th day", app restrictions and similar continuing wordings are outages. A cause in a later sentence counts only when that sentence speaks of the outage itself.
 - Found on the newer half after scoring, and then fixed: a comparison ("the second longest ... after the January protests"), a clause that belongs to the text before it ("amid reports of a buildup, network data show ...") and footage used to check a report are not causes. A post saying a recovery is "now evident" is an update, not a current outage.

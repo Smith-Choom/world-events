@@ -1,7 +1,7 @@
 """The owner's content choices of 2026-12-23."""
 import unittest
 
-from helpers import Internet, fixture, read, run, Ctx, gkg_zip
+from helpers import alert, Internet, fixture, read, run, Ctx, gkg_zip
 from test_policy import ENV, Folder
 
 from world_events.sources import gdelt
@@ -103,6 +103,7 @@ class DashboardFields(Folder):
     def test_maker_link_first_reading_and_dips(self):
         internet = Internet()
         internet.cisa = fixture("cisa.json")
+        internet.ioda = [alert("region", "2951", "2026-12-22T14:00:00Z", 28, 176)]
         first = internet.cisa["vulnerabilities"][0]
         first["notes"] = ("BOD 26-04: https://www.cisa.gov/x ; https://support.apple.com/en-us/150281 ; "
                           "https://nvd.nist.gov/vuln/detail/" + first["cveID"])
@@ -113,6 +114,17 @@ class DashboardFields(Folder):
         self.assertEqual(data["dips"]["count"], len(data["signals"]))
         self.assertLessEqual(data["dips"]["countries"], data["dips"]["count"])
         self.assertEqual(data["updates"]["count"], sum(e["kind"] == "update" for e in data["events"]))
+        entries = data["events"] + data["signals"] + data["long_running"]
+        items = entries + data["military"]
+        for entry in entries:
+            items += entry["reports"] + entry.get("flaws", []) + entry["related_news"]
+        for item in items:
+            self.assertTrue(item["link"].startswith(("https://", "http://")) and item["publisher"] and item["time"], item)
+        self.assertTrue(data["signals"] and data["military"] and flaws)
+        self.assertEqual((flaws[first["cveID"]]["publisher"], flaws[first["cveID"]]["link"]),
+                         (first["vendorProject"], "https://support.apple.com/en-us/150281"))
+        other = flaws[internet.cisa["vulnerabilities"][1]["cveID"]]
+        self.assertTrue(other["publisher"] == "CISA" or other["maker_link"])
 
 
 class LowAdvisories(unittest.TestCase):

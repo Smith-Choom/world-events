@@ -139,6 +139,26 @@ def _showable(events, log):
     return out
 
 
+def _attribute(events, military):
+    """Every item gets its own link to the original, the publisher's name and a time, so a topic can list all it holds."""
+    for event in events:
+        for r in event["reports"]:
+            r.update(publisher=match.LABELS[r["source"]], time=r["start"])
+        # The entry itself links where its title comes from.
+        first = next((r for r in event["reports"] if r["source"] == "netblocks"), event["reports"][0])
+        event.update(link=first["link"], publisher=first["publisher"], time=event["started"])
+        for flaw in event.get("flaws", []):
+            # The maker's own page when CISA's notes give one, else CISA's catalog.
+            maker = flaw["maker_link"]
+            flaw.update(link=maker or flaw["link"], publisher=flaw["maker"] if maker else "CISA",
+                        time=flaw["added"] + "T00:00:00Z")
+        for article in event["related_news"]:
+            article.update(publisher=article["outlet"], time=article["seen"])
+    for item in military:
+        item["publisher"] = item["outlet"]
+    return military
+
+
 def assemble(ctx, saved, log=print):
     reports, articles, bursts, documents, news = [], [], [], [], []
     for module in ALL:
@@ -187,7 +207,7 @@ def assemble(ctx, saved, log=print):
             "advisories": {"since": travel.get("since"), "checked": travel.get("checked")},
             "built_at": iso(ctx.now), "page_stale_hours": PAGE_STALE_HOURS, "notices": notices,
             "events": explained, "signals": signals, "long_running": long_running,
-            "military": match.military(news, ctx.now), "sources": sources}
+            "military": _attribute(events, match.military(news, ctx.now)), "sources": sources}
 
 
 def _pack(saved):
