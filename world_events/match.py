@@ -14,6 +14,8 @@ MIN_SCORE = 20
 NEWS_BEFORE = dt.timedelta(hours=6)
 NEWS_AFTER = dt.timedelta(hours=24)
 NEWS_MAX = 3
+# Military headlines that are base community life. Title only; when in doubt an item stays.
+_COMMUNITY = re.compile(r"\b(toys for tots|school district|week in photos|holiday message)\b", re.I)
 # What the page calls an event's "cause" text, by kind. A presidential document has none.
 CAUSE_LABELS = {"outage": "Likely cause", "exploited_flaw": "What the flaws are",
                 "advisory": "Reason given", "congress": "Subject", "presidential": ""}
@@ -219,7 +221,7 @@ def military(items, now):
         if item["time"] >= cutoff and item["link"] not in links and key not in headlines:
             links.add(item["link"])
             headlines.add(key)
-            out.append(item)
+            out.append(dict(item, community=bool(_COMMUNITY.search(item["headline"]))))
     return out
 
 

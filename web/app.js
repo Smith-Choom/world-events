@@ -109,7 +109,26 @@
     route(true);
   }
 
+  // Community items are listed under their heading; here the heading becomes a button that folds them.
+  function fold() {
+    var heading = document.querySelector && document.querySelector(".community h3");
+    if (!heading) { return; }
+    var list = heading.parentNode.querySelector("ul");
+    var button = document.createElement("button");
+    button.type = "button";
+    function set(open) {
+      list.hidden = !open;
+      button.setAttribute("aria-expanded", String(open));
+      button.textContent = heading.getAttribute(open ? "data-hide" : "data-show");
+    }
+    button.addEventListener("click", function () { set(list.hidden); });
+    set(false);
+    heading.textContent = "";
+    heading.appendChild(button);
+  }
+
   function start() {
+    fold();
     check();
     setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);

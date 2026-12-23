@@ -397,9 +397,19 @@ def _summary(data):
 def _military(t, items):
     if not items:
         return t["empty"].substitute(text="No military news read in the last 7 days.")
-    return t["military"].substitute(items="\n".join(
-        t["military_item"].substitute(link=_link(i["link"]), headline=e(i["headline"]), outlet=e(i["outlet"]),
-                                      time=e(when(i["time"]))) for i in items[:MILITARY_SHOWN]))
+    def listed(found):
+        return t["military"].substitute(items="\n".join(
+            t["military_item"].substitute(link=_link(i["link"]), headline=e(i["headline"]), outlet=e(i["outlet"]),
+                                          time=e(when(i["time"]))) for i in found))
+
+    kept = [i for i in items if not i["community"]][:MILITARY_SHOWN]
+    out = listed(kept) if kept else ""
+    left = [i for i in items if i["community"]]
+    if left:
+        heading = "%d community item%s left out" % (len(left), "" if len(left) == 1 else "s")
+        out += "\n" + t["community"].substitute(
+            heading=e(heading), them="it" if len(left) == 1 else "them", list=listed(left))
+    return out.strip()
 
 
 def _warnings(t, data):
