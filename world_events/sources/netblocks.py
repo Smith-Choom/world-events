@@ -188,6 +188,10 @@ _ABOUT_IT = re.compile(r"(?:reports indicate\b|the (?:new )?(?:incident|disrupti
                        r"restriction)s? (?:comes?|is|are|correspond\w*|follows?|coincides?|has been)\b)", re.I)
 
 
+# "with near-total recovery now evident": it is mostly over, so it is not shown as happening now.
+_MOSTLY_BACK = re.compile(r"(?<!no )\brecovery(?: is)? now evident\b", re.I)
+
+
 def _cause_at(sentence):
     """Where the words about why begin, or None. In doubt, None."""
     # "Despite ... during the election, ..." is about something already over.
@@ -195,7 +199,16 @@ def _cause_at(sentence):
     for match in _CONNECTOR.finditer(sentence, lead.end() if lead else 0):
         if re.search(r"\b(?:claim\w*|alleg\w*|deni\w+)\b", sentence[:match.start()].split(";")[-1], re.I):
             continue
+        # "the second longest registered after the January protests" compares; it does not explain.
+        if re.search(r"\b(?:longest|largest)\b", sentence[:match.start()], re.I):
+            continue
+        # "amid reports of a buildup, network data show ..." belongs to what came before it.
+        if re.match(r"[^,;.]*,\s*(?:network )?(?:data|metrics) show", sentence[match.end():], re.I):
+            continue
         said = re.split(r"[;!?]|[.,](?!\d)", sentence[match.end():])[0]
+        # "corresponding to footage of the struck premises" is how it was checked, not why it happened.
+        if match.group(0).lower().startswith("correspond") and re.search(r"\b(?:footage|images|video)\b", said):
+            continue
         if _EXTERNAL.search(said) and not _ABOUT_SERVICE.search(said):
             return match
     return None
@@ -312,7 +325,7 @@ def normalize(post_id, link, created, markup, tags=()):
     if not said:
         return None
     rid = "netblocks:%s" % post_id
-    if not says_down(text):
+    if not says_down(text) or _MOSTLY_BACK.search(text):
         places = find_places(first, tags)
         where = " in %s" % _listed([p["name"] for p in places]) if places else ""
         return report(NAME, NAME, rid, link, iso(start), places,

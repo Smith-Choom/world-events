@@ -68,6 +68,12 @@ Seen on real data and **not** changed (for the two-week review):
 
 **Fields for the next layout.** data.json also has each flaw's maker link (the first address in CISA's notes that is not CISA's or the NVD's), `advisories.since` and `checked`, `dips` (count, countries, still open), `bill.title`, the advisory's `country`, and for posts `said` and `narrower`.
 
+**Coverage measured on real posts (2026-12-23).** 400 NetBlocks posts (2025-06-28 to 2026-12-21) were fetched from the public Mastodon API and kept outside the repository. Every post not read as an outage, and a random 60 of those that were, were labelled by hand. The rules were tuned on the older 200 only, frozen, and scored once on the newer 200. Changes made while building:
+- A blackout that "enters its 60th day", app restrictions and similar continuing wordings are outages. A cause in a later sentence counts only when that sentence speaks of the outage itself.
+- Found on the newer half after scoring, and then fixed: a comparison ("the second longest ... after the January protests"), a clause that belongs to the text before it ("amid reports of a buildup, network data show ...") and footage used to check a report are not causes. A post saying a recovery is "now evident" is an update, not a current outage.
+- NetBlocks' spellings of some IODA regions were added (Odesa, Donetsk, Azad Jammu and Kashmir and others). No operator names were added: none recurred often enough to change an outcome, and a named operator only ever merges with itself.
+- Updates are not counted as alerts. `updates.count` in data.json is the number listed, and the summary line never says "No alerts." while there is one.
+
 ## 1. Stack
 **Chosen: Python, standard library only, writing plain HTML.** One command fetches, matches, ranks and writes a folder; GitHub Actions publishes that folder. No packages to update, so there is little to break when nobody looks at it for a year. A small hand-written script in the page handles time display, preferences and the "this page is old" warning.
 

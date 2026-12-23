@@ -34,7 +34,12 @@ _ALIASES = [("Ivory Coast", "CI", None), ("Cote d'Ivoire", "CI", None), ("United
             ("Burma", "MM", None), ("Congo-Brazzaville", "CG", None), ("Democratic Republic of Congo", "CD", None),
             ("Czech Republic", "CZ", None), ("Gaza", "PS", "Gaza"), ("West Bank", "PS", "West Bank"),
             ("Crimea", "UA", "Crimea"), ("Kyiv", "UA", "Kyiv"), ("La Palma", "ES", "La Palma"),
-            ("Canary Islands", "ES", "Canary Islands")]
+            ("Canary Islands", "ES", "Canary Islands"),
+            # Spellings NetBlocks uses for regions that IODA spells another way.
+            ("Odesa", "UA", "Odessa"), ("Mykolaiv", "UA", "Mykolayiv"), ("Donetsk", "UA", "Donets'k"),
+            ("Dnipropetrovsk", "UA", "Dnipropetrovs'k"), ("Zaporizhzhia", "UA", "Zaporizhzhya"),
+            ("Luhansk", "UA", "Luhans'k"), ("Vinnytsia", "UA", "Vinnytsya"), ("Lviv", "UA", "L'viv"),
+            ("Sevastopol", "UA", "Sevastopol"), ("Azad Jammu and Kashmir", "PK", "Azad Kashmir")]
 
 
 def country_name(iso):

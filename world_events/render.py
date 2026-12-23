@@ -395,9 +395,15 @@ def _land():
 
 
 def _summary(data):
-    alerts = len(_alert_events(data))
+    updates = data.get("updates", {}).get("count", 0)
+    alerts = len(_alert_events(data)) - updates
     drops = data["signals"] + _old_drops(data)
-    first = "No alerts." if not alerts else "%d alert%s." % (alerts, "" if alerts == 1 else "s")
+    first = "%d alert%s." % (alerts, "" if alerts == 1 else "s") if alerts else ""
+    if updates:
+        # Never "No alerts." while a post that could not be sorted is listed.
+        first += " NetBlocks %sposted %d update%s that could not be sorted." % (
+            "also " if alerts else "", updates, "" if updates == 1 else "s")
+    first = first.strip() or "No alerts."
     if not drops:
         return first + " No unexplained signals."
     countries = len({ev["places"][0]["country"] for ev in drops})

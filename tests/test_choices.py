@@ -112,6 +112,7 @@ class DashboardFields(Folder):
         self.assertEqual(data["advisories"]["since"], "2026-12-22T17:00:00Z")
         self.assertEqual(data["dips"]["count"], len(data["signals"]))
         self.assertLessEqual(data["dips"]["countries"], data["dips"]["count"])
+        self.assertEqual(data["updates"]["count"], sum(e["kind"] == "update" for e in data["events"]))
 
 
 class LowAdvisories(unittest.TestCase):

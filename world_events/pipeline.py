@@ -162,6 +162,8 @@ def assemble(ctx, saved, log=print):
     explained = _showable(match.best_first(explained + documents), log)
     signals, long_running = _showable(signals, log), _showable(long_running, log)
     events = explained + signals + long_running
+    # NetBlocks posts that could not be sorted: whatever shows a count of outages must show this one too.
+    updates = sum(1 for e in explained if e["kind"] == "update")
     saved["news"] = {r["id"]: e["related_news"] for e in events if e["related_news"] for r in e["reports"]}
 
     sources = source_status(ctx, saved)
@@ -180,7 +182,7 @@ def assemble(ctx, saved, log=print):
     # Counts and dates a layout needs as their own values.
     dips = signals + [e for e in long_running if e["confidence"] == "signal_only"]
     travel = saved["sources"].get("advisories", {}).get("data", {})
-    return {"dips": {"count": len(dips), "countries": len({e["places"][0]["country"] for e in dips}),
+    return {"updates": {"count": updates}, "dips": {"count": len(dips), "countries": len({e["places"][0]["country"] for e in dips}),
                      "open": sum(1 for e in dips if e["open"])},
             "advisories": {"since": travel.get("since"), "checked": travel.get("checked")},
             "built_at": iso(ctx.now), "page_stale_hours": PAGE_STALE_HOURS, "notices": notices,

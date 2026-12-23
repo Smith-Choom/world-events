@@ -1,0 +1,94 @@
+[
+ {
+  "why": "An operator's explanation that the line failed abroad does not add that country",
+  "text": "⚠️ Confirmed: Metrics show internet provider Aden Net (AS204317) is experiencing a widespread outage in #Yemen; the operator attributes the incident to a disruption in international connectivity from Djibouti 📉",
+  "kind": "outage",
+  "places": [
+   "Yemen"
+  ],
+  "cause": null
+ },
+ {
+  "why": "A side's claim is not the cause",
+  "text": "⚠️ Confirmed: Metrics show a disruption to internet connectivity in Belgorod, #Russia as Ukraine launches an attack on energy infrastructure using US-supplied HIMARS missiles from Kharkiv; the Russian grid, meanwhile, claims the outage is due to \"unfavorable weather conditions\"",
+  "kind": "outage",
+  "places": [
+   "Belgorod, Russia"
+  ],
+  "cause": null
+ },
+ {
+  "why": "NetBlocks' spelling of a region IODA spells another way",
+  "text": "⚠️ Update: Metrics show a significant decline in internet connectivity in Odesa, #Ukraine, corresponding to power outages as Russia continues to target energy infrastructure 📉",
+  "kind": "outage",
+  "places": [
+   "Odessa, Ukraine"
+  ],
+  "cause": "corresponding to power outages as Russia continues to target energy infrastructure"
+ },
+ {
+  "why": "A blackout that goes on is an outage; the war in a later sentence is not its cause",
+  "text": "⚠️ Update: #Iran has now been cut off from the world for 36 hours with metrics showing connectivity at 1% of ordinary levels. The internet blackout imposed on Saturday morning continues as the war with the US and Israel widens regionally.",
+  "kind": "outage",
+  "places": [
+   "Iran"
+  ],
+  "cause": null
+ },
+ {
+  "why": "'amid ..., network data show' belongs to what came before it",
+  "text": "ℹ️ Note: As Iran threatens to declare war on Northern Iraq amid reports of a Kurdish military buildup, network data show connectivity in the area has been diminished since conflict onset on 28 February, corresponding to power issues after gas field closures for staff safety.",
+  "kind": "outage",
+  "places": [
+   "Iraq",
+   "Iran"
+  ],
+  "cause": "corresponding to power issues after gas field closures for staff safety"
+ },
+ {
+  "why": "A comparison with an earlier blackout is not a cause",
+  "text": "⚠️ Update: At 240 hours, #Iran's internet blackout is now among the most severe government-imposed nationwide internet shutdowns on record globally, and the second longest registered in Iran after the January protests, with the country having spent a third of 2026 offline.",
+  "kind": "outage",
+  "places": [
+   "Iran"
+  ],
+  "cause": null
+ },
+ {
+  "why": "A recovery already under way is not shown as an outage",
+  "text": "ℹ️ Confirmed: A region-scale power outage has been knocked out internet connectivity across much of Donetsk Oblast, Russian-occupied #Ukraine; the losses in service are attributed Ukrainian UAV attacks targeting energy infrastructure with near-total recovery now evident 🔌",
+  "kind": "update",
+  "places": [
+   "Donets'k, Ukraine"
+  ],
+  "cause": null
+ },
+ {
+  "why": "A region IODA names another way; a comment sentence is not a cause",
+  "text": "📉 Metrics show internet connectivity in Pakistan-administered Azad Jammu and Kashmir remains disrupted for a third day. The measure continues to limit visibility into events on the ground amid a crackdown and clashes over the proscription of the Joint Awami Action Committee.",
+  "kind": "outage",
+  "places": [
+   "Azad Kashmir, Pakistan"
+  ],
+  "cause": null
+ },
+ {
+  "why": "Footage is how it was checked, not why it happened",
+  "text": "⚠️ Update: Russia's spate of drone attacks on Ukraine data centers continues, with a new disruption identified to the network of DreamLine colocation provider corresponding to reports and footage of the struck premises emerging from Kyiv",
+  "kind": "outage",
+  "places": [
+   "Kyiv, Ukraine"
+  ],
+  "cause": null
+ },
+ {
+  "why": "An app restriction is an outage that stays its own entry",
+  "text": "⚠️ Confirmed: Metrics show restrictions to Telegram on multiple internet providers in #Iraq and #Jordan; the measure comes amid heightened security concerns in both countries.",
+  "kind": "outage",
+  "places": [
+   "Jordan",
+   "Iraq"
+  ],
+  "cause": "amid heightened security concerns in both countries"
+ }
+]
