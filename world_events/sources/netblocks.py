@@ -22,15 +22,16 @@ KEEP_DAYS = 8
 #   outage    the main clause positively says service is down or falling now
 #   restored  service is clearly back
 #   update    everything else: its own words, no cause, never merged, never counted, ends nothing
-_SUBJECT = re.compile(r"\b(internet|connectivity|networks?|telecoms?|platforms?|social media|online|offline)\b", re.I)
+_APPS = r"(?:Telegram|TikTok|Facebook|WhatsApp|Instagram|YouTube|Twitter|Snapchat)"
+_SUBJECT = re.compile(r"\b(telegram|tiktok|facebook|whatsapp|instagram|youtube|twitter|snapchat|internet|connectivity|networks?|telecoms?|platforms?|social media|online|offline)\b", re.I)
 _NOT_OUTAGE = re.compile(r"not related to (?:country-level )?internet", re.I)
 
 _NET = (r"(?:internet|connectivity|networks?|telecom\w*|broadband|mobile data|mobile services?|phone lines?|"
-        r"web platforms?|platforms?|social media)")
+        r"web platforms?|platforms?|social media|%s)" % _APPS)
 _BAD = r"(?:disruption|outage|blackout|shutdown|loss|decline|reduction|collapse|drop|restriction)s?"
 _WORD = r"(?:[#\w'’./-]+,?\s+)"
 _STATE = (r"(?:down|offline|disrupted|cut|restricted|blocked|knocked|collapsed|collapsing|falling|fallen|declining|"
-          r"severed|shut down)")
+          r"severed|shut down|degraded|diminished|flatlining)")
 # Where the statement of what happened ends and its circumstances begin.
 _CIRCUMSTANCE = re.compile(r"\b(?:amid|amidst|after|following|due to|corresponding|corresponds|consistent with|"
                            r"attributed to|as(?! well))\b", re.I)
@@ -63,15 +64,38 @@ _BEFORE_HEADLINE = re.compile(
     r"nation-?wide|nation-scale|country-?wide|internet|mobile)\s+)*", re.I)
 
 
+# An outage that goes on. It must be named as one of the internet, so that a power blackout does not pass.
+_NET_TROUBLE = (r"(?:internet|telecom\w*|digital|mobile|network|connectivity|communications?)\s+"
+                r"(?:blackout|shutdown|outage|disruption)s?")
+_WHERE = r"(?:\s+(?:in|across)\s+#?[\w'’-]+,?)?"
+_STILL = (r"(?:remains?|continues? to be)\s+(?:(?:firmly|still|largely|heavily|severely)\s+)?")
+_GOES_ON = [re.compile(x, re.I) for x in (
+    r"\b%s\b[^.;]{0,70}?\b%s(?:in place|in effect|in force)\b" % (_NET_TROUBLE, _STILL),
+    r"\b%s%s\s+(?:has\s+(?:now\s+)?passed|is\s+(?:now\s+)?(?:past|entering)|(?:now\s+)?exceeds|"
+    r"continues\s+(?:through|into))\b" % (_NET_TROUBLE, _WHERE),
+    r"\b(?:is|are|remains?)\s+(?:(?:now|currently|once again|still)\s+)?(?:in the midst of|in hour \d+ of)\s+"
+    r"(?:an?\s+)?(?:[\w-]+,?\s+){0,3}?%s\b" % _NET_TROUBLE,
+    r"\b(?:is|are)\s+(?:now\s+)?entering\s+a\s+(?:[\w-]+\s+){0,2}?(?:blackout|shutdown)\b",
+    r"\b(?:internet|connectivity)\b[^.;]{0,60}?\b(?:%s(?:diminished|degraded|low)\b|"
+    r"continues?\s+to\s+flatline)" % _STILL,
+    r"\bhas\s+fallen\s+(?:(?:almost|nearly|largely)\s+)?(?:entirely\s+)?offline\b",
+    r"\b(?:remains?|been)\s+cut\s+off\s+from\s+the\s+(?:outside\s+)?world\b")]
+_OVER = re.compile(r"\b(?:ended|is over|lifted)\b", re.I)
+
+
 def says_down(text):
     """True only when the first sentence positively says service is down or falling now."""
     main = re.sub(r"^no signs? of recovery as\s+", "", _main_words(text), flags=re.I)
+    # "As Iran wakes up to a new day, ..." says when, not what.
+    main = re.sub(r"^(?:as|despite)\b[^,]*,\s*", "", main, flags=re.I)
     main = _CIRCUMSTANCE.split(main, 1)[0].split(";")[0].strip()
     if _NOT_BACK.search(main):
         return True
     if _DOUBT.search(main):
         return False
     if any(form.search(main) for form in _SAYS_DOWN):
+        return True
+    if not _OVER.search(main) and any(form.search(main) for form in _GOES_ON):
         return True
     if re.search(r"\bearlier today\b", text, re.I) and re.search(r"\b(?:was|were) %s\b" % _STATE, main, re.I):
         return True
@@ -159,9 +183,18 @@ def _whole(head, cap=220):
     return head
 
 
+# After the first sentence, only a sentence that goes back to the incident can say why. The rest is comment.
+_ABOUT_IT = re.compile(r"(?:reports indicate\b|the (?:new )?(?:incident|disruption|outage|loss|decline|measure|"
+                       r"restriction)s? (?:comes?|is|are|correspond\w*|follows?|coincides?|has been)\b)", re.I)
+
+
 def _cause_at(sentence):
     """Where the words about why begin, or None. In doubt, None."""
-    for match in _CONNECTOR.finditer(sentence):
+    # "Despite ... during the election, ..." is about something already over.
+    lead = re.match(r"(?:despite|although|though)\b[^,]*,", sentence, re.I)
+    for match in _CONNECTOR.finditer(sentence, lead.end() if lead else 0):
+        if re.search(r"\b(?:claim\w*|alleg\w*|deni\w+)\b", sentence[:match.start()].split(";")[-1], re.I):
+            continue
         said = re.split(r"[;!?]|[.,](?!\d)", sentence[match.end():])[0]
         if _EXTERNAL.search(said) and not _ABOUT_SERVICE.search(said):
             return match
@@ -177,7 +210,7 @@ def split_post(text):
     head = parts[0] if parts else ""
     before = ""
     for sentence in parts:
-        found = _cause_at(sentence)
+        found = _cause_at(sentence) if sentence is parts[0] or _ABOUT_IT.match(sentence) else None
         if not found:
             before += sentence + " "
             continue
@@ -294,12 +327,14 @@ def normalize(post_id, link, created, markup, tags=()):
         extent = "nationwide"
     elif re.search(r"multiple regions|much of", before, re.I):
         extent = "regions"
-    places = find_places(before, tags)
+    # The first sentence names where. Later ones are read only when it names no place.
+    cut = lambda said: re.split(r";|\battribut\w+|\bas (?=#?[A-Z])", said)[0]
+    places = find_places(cut((sentences(before) or [""])[0]), tags) or find_places(cut(before), tags)
     network = _network(before, places)
     unplaced = _unplaced(first, places, network)
     return report(NAME, NAME, rid, link, iso(start), places, clean(head, 220), network=network,
                   cause=make_cause(why, LABEL, link) if why else None, said=said,
-                  time_kind="reported", mergeable=not _PLATFORM.search(head), extent=extent,
+                  time_kind="reported", mergeable=not (_PLATFORM.search(head) or re.search(r"\b%s\b" % _APPS, head)), extent=extent,
                   # In doubt it stays its own entry: a name we cannot place, or more than one country.
                   doubt=unplaced or len({p["country"] for p in places}) > 1,
                   narrower=unplaced and not any(p["region"] for p in places),
