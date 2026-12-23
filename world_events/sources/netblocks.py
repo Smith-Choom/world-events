@@ -5,7 +5,7 @@ import html.parser
 import re
 import xml.etree.ElementTree as ET
 
-from . import SourceError
+from . import SourceError, chart
 from .common import clean_reports, load_json, report
 from ..net import FetchError
 from ..places import _NAMES, COUNTRIES, find_places, fold
@@ -449,7 +449,9 @@ def _from_api(body):
     for r in rows:
         if isinstance(r, dict) and not r.get("reblog"):
             tags = [t["name"] for t in r.get("tags") or [] if isinstance(t, dict) and isinstance(t.get("name"), str)]
-            posts.append((r.get("id"), r.get("url"), r.get("created_at"), r.get("content"), tags))
+            media = [a.get("description") for a in r.get("media_attachments") or [] if isinstance(a, dict)]
+            posts.append((r.get("id"), r.get("url"), r.get("created_at"), r.get("content"), tags,
+                          " ".join(d for d in media if isinstance(d, str))))
     return posts
 
 
@@ -465,7 +467,8 @@ def _from_rss(body):
             created = email.utils.parsedate_to_datetime(item.findtext("pubDate"))
             tags = [c.text for c in item.findall("category") if c.text]
             posts.append((link.rstrip("/").rsplit("/", 1)[-1], link, created.isoformat(),
-                          item.findtext("description"), tags))
+                          item.findtext("description"), tags,
+                          " ".join(d.text or "" for d in item.iter("{http://search.yahoo.com/mrss/}description"))))
     except (ET.ParseError, ValueError, TypeError, OverflowError):
         raise SourceError("feed is not readable")
     if not posts:
@@ -485,10 +488,15 @@ def collect(ctx, previous):
     times = [t for t in (parse_time(p[2]) for p in posts) if t]
     if not times:
         raise SourceError("posts have no readable times")
-    records = [normalize(*p) for p in posts]
-    records = [r for r in records if r and (ctx.now - parse_time(r["start"])).days < KEEP_DAYS]
-    end_restored(records, [b for b in (restoration(*p) for p in posts) if b])
-    mentions = [m for m in (mention(*p) for p in posts) if m and (ctx.now - parse_time(m["time"])).days < KEEP_DAYS]
+    records = []
+    for *post, described in posts:
+        r = normalize(*post)
+        if r and (ctx.now - parse_time(r["start"])).days < KEEP_DAYS:
+            if r["kind"] == "outage":
+                r["chart"] = chart.read(described, parse_time(r["start"]))
+            records.append(r)
+    end_restored(records, [b for b in (restoration(*p[:5]) for p in posts) if b])
+    mentions = [m for m in (mention(*p[:5]) for p in posts) if m and (ctx.now - parse_time(m["time"])).days < KEEP_DAYS]
     return {"records": records, "posts": mentions, "newest": iso(max(times))}
 
 

@@ -10,7 +10,8 @@ DATE_ONLY = True
 HOME = "https://www.federalregister.gov/presidential-documents"
 URL = ("https://www.federalregister.gov/api/v1/documents.json?conditions%5Btype%5D%5B%5D=PRESDOCU"
        "&order=newest&per_page=40" + "".join("&fields%5B%5D=" + f for f in (
-           "title", "document_number", "publication_date", "signing_date", "subtype", "html_url")))
+           "title", "document_number", "publication_date", "signing_date", "subtype", "html_url",
+           "executive_order_number", "start_page", "end_page", "raw_text_url")))
 SECURITY_DAYS = 14  # listed this long after publication; other documents 7 days
 # A word list on the title. It will miss some documents and catch some wrongly.
 _SECURITY = re.compile(r"\b(national (?:emergency|security|defense)|sanction|arms\b|weapon|military|armed forces|"
@@ -33,7 +34,17 @@ def _record(r):
     if not (published and link and title and number):
         return None
     return {"number": number, "title": title, "published": published, "signed": policy.date(r.get("signing_date")),
-            "subtype": clean(r.get("subtype"), 40), "link": link}
+            "subtype": clean(r.get("subtype"), 40), "link": link, **_more(r)}
+
+
+def _more(r):
+    """The order's number, its length in pages and where its plain text is, when given."""
+    order = str(r.get("executive_order_number") or "")
+    first, last = r.get("start_page"), r.get("end_page")
+    pages = last - first + 1 if isinstance(first, int) and isinstance(last, int) else 0
+    text = safe_url(r.get("raw_text_url"))
+    return {"order": order if re.fullmatch(r"\d{4,6}", order) else None, "pages": pages if 0 < pages < 2000 else None,
+            "text": text if text and text.startswith("https://www.federalregister.gov/") else None}
 
 
 def collect(ctx, previous):
@@ -51,7 +62,9 @@ def collect(ctx, previous):
 def clean_data(data):
     def one(r):
         return _record({"document_number": r["number"], "title": r["title"], "publication_date": r["published"],
-                        "signing_date": r["signed"], "subtype": r["subtype"], "html_url": r["link"]})
+                        "signing_date": r["signed"], "subtype": r["subtype"], "html_url": r["link"],
+                        "executive_order_number": r.get("order"), "start_page": 1, "end_page": r.get("pages") or 0,
+                        "raw_text_url": r.get("text")})
     return {"records": policy.cleaned(data, one)}
 
 
@@ -71,7 +84,8 @@ def events(data, now):
             "presidential", "fedreg:%s" % r["number"], NAME, r["title"], r["signed"] or r["published"],
             r["published"], 30 if national else 5, r["link"], "Federal Register", facts=facts,
             detail={"document": {"number": r["number"], "type": r["subtype"] or None, "signed": r["signed"],
-                                 "published": r["published"], "national_security": national}})
+                                 "published": r["published"], "national_security": national,
+                                 "order": r.get("order"), "pages": r.get("pages"), "text": r.get("text")}})
         if national:
             event["list_days"] = SECURITY_DAYS
         out.append(event)

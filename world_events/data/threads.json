@@ -1,0 +1,695 @@
+{
+ "threads": [
+  {
+   "id": "power",
+   "name": "Power and energy",
+   "what": "Electric grids, oil and gas",
+   "short": "power"
+  },
+  {
+   "id": "water",
+   "name": "Water systems",
+   "what": "Pumps, tanks and treatment plants",
+   "short": "water"
+  },
+  {
+   "id": "cables",
+   "name": "Sea cables",
+   "what": "Internet and power lines on the seabed",
+   "short": "sea cables"
+  },
+  {
+   "id": "sky",
+   "name": "Satellites, GPS and phones",
+   "what": "Links that planes, ships and armies use",
+   "short": "satellites, GPS and phones"
+  },
+  {
+   "id": "routers",
+   "name": "Routers",
+   "what": "The boxes that connect a home or office to the internet",
+   "short": "routers"
+  },
+  {
+   "id": "mail",
+   "name": "Mail servers",
+   "what": "Where an organization’s email is kept",
+   "short": "mail servers"
+  },
+  {
+   "id": "software",
+   "name": "Software others rely on",
+   "what": "One maker’s program, used by thousands",
+   "short": "software"
+  },
+  {
+   "id": "elections",
+   "name": "Elections",
+   "what": "Campaigns, voters and what they read",
+   "short": "elections"
+  }
+ ],
+ "cases": [
+  {
+   "thread": "power",
+   "date": "2015-12",
+   "side": "russia",
+   "unit": "GRU 74455",
+   "status": "charged",
+   "text": "Blackouts in Ukraine in 2015 and 2016.",
+   "quote": "KillDisk and Industroyer, which each caused blackouts in Ukraine",
+   "who": "US Justice Department",
+   "link": "https://www.justice.gov/archives/opa/pr/six-russian-gru-officers-charged-connection-worldwide-deployment-destructive-malware-and"
+  },
+  {
+   "thread": "power",
+   "date": "2012–2017",
+   "side": "russia",
+   "unit": "FSB",
+   "status": "charged",
+   "text": "A campaign to break into hundreds of energy organizations around the world.",
+   "quote": "target and compromise the computers of hundreds of entities related to the energy sector worldwide",
+   "who": "US Justice Department",
+   "link": "https://www.justice.gov/archives/opa/pr/four-russian-government-employees-charged-two-historical-hacking-campaigns-targeting-critical"
+  },
+  {
+   "thread": "power",
+   "date": "2025-12",
+   "side": "russia",
+   "unit": "FSB Center 16",
+   "status": "attributed",
+   "text": "An attack on Poland’s power grid. It failed. The security company ESET had named a different group, Sandworm, with medium confidence.",
+   "quote": "This reckless attack failed but could have caused 500,000 citizens to lose electricity in the depths of winter.",
+   "who": "UK government",
+   "link": "https://www.gov.uk/government/news/uk-and-eu-strike-russian-cyber-networks-with-new-sanctions",
+   "by": "the UK government",
+   "also": [
+    {
+     "who": "ESET",
+     "link": "https://www.welivesecurity.com/en/eset-research/eset-research-sandworm-cyberattack-poland-power-grid-late-2025/",
+     "quote": "we attribute the attack to the Russia-aligned Sandworm APT with medium confidence"
+    }
+   ]
+  },
+  {
+   "thread": "power",
+   "date": "2026-06",
+   "side": "russia",
+   "unit": "FSB Center 16",
+   "status": "attributed",
+   "text": "An attack on a target in Britain’s energy sector. The UK says this FSB unit almost certainly did it.",
+   "quote": "FSB Centre 16 - part of Russia’s domestic intelligence service -almost certainly carried out an offensive cyber-attack against a target in Britain’s energy sector",
+   "who": "UK government",
+   "link": "https://www.gov.uk/government/news/uk-sanctions-russian-spies-behind-cyber-attack-on-britain",
+   "by": "the UK government"
+  },
+  {
+   "thread": "power",
+   "date": "2025",
+   "side": "russia",
+   "unit": "Sector16",
+   "status": "convicted",
+   "text": "Attacks on oil and gas sites in the US, Ukraine and Europe.",
+   "quote": "conspired with Sector16, a Russia government-sponsored hacking group to hack, damage, and interfere with computer systems at oil and gas critical infrastructure",
+   "who": "US Justice Department",
+   "link": "https://www.justice.gov/opa/pr/russian-national-sentenced-over-8-years-federal-prison-cyberattacks-oil-and-gas"
+  },
+  {
+   "thread": "power",
+   "date": "2016-12",
+   "side": "none",
+   "unit": "",
+   "status": "dropped",
+   "text": "First reported as Russian hackers inside the Vermont power grid. The Washington Post corrected its story.",
+   "quote": "It’s unclear whether malware discovered on a Burlington Electric Department laptop, which wasn’t connected to the electric grid, originated with Russian operatives.",
+   "who": "VTDigger",
+   "link": "https://vtdigger.org/2017/01/05/russian-link-malware-burlington-electric-department-computer-now-question/"
+  },
+  {
+   "thread": "water",
+   "date": "2024-01",
+   "side": "russia",
+   "unit": "CARR",
+   "status": "attributed",
+   "text": "Water tanks made to overflow in two Texas towns.",
+   "quote": "CARR claimed responsibility for the overflow of water storage tanks in Abernathy and Muleshoe, Texas",
+   "who": "US Treasury",
+   "link": "https://home.treasury.gov/news/press-releases/jy2473",
+   "by": "the US Treasury"
+  },
+  {
+   "thread": "water",
+   "date": "2025-12",
+   "side": "russia",
+   "unit": "CARR",
+   "status": "charged",
+   "text": "Charges over attacks on public water systems. The US says the GRU ran the group.",
+   "quote": "was founded, funded, and directed by the Main Directorate of the General Staff of the Armed Forces of the Russian Federation (GRU)",
+   "who": "US Justice Department",
+   "link": "https://www.justice.gov/opa/pr/justice-department-announces-actions-combat-two-russian-state-sponsored-cyber-criminal"
+  },
+  {
+   "thread": "cables",
+   "date": "2026-04",
+   "side": "russia",
+   "unit": "GUGI",
+   "status": "attributed",
+   "text": "Russian submarines over cables and pipelines near the UK.",
+   "quote": "we see you, we see your activity over our cables and pipelines",
+   "who": "UK defence secretary",
+   "link": "https://www.gov.uk/government/speeches/defence-secretary-no9-speech-09-april-2026",
+   "by": "the UK defence secretary"
+  },
+  {
+   "thread": "cables",
+   "date": "2024-12",
+   "side": "none",
+   "unit": "",
+   "status": "disputed",
+   "text": "The tanker Eagle S cut cables off Finland. The case was thrown out, then revived on appeal.",
+   "quote": "A Finnish appeals court on Thursday revived the collapsed prosecution of three senior officers of the Eagle S",
+   "who": "The Record",
+   "link": "https://therecord.media/finland-appeals-court-revives-case-against-eagle-s"
+  },
+  {
+   "thread": "cables",
+   "date": "2025-12",
+   "side": "none",
+   "unit": "",
+   "status": "nostate",
+   "text": "The freighter Fitburg cut two cables between Finland and Estonia. Its captain was jailed. The report we read names no government as behind it.",
+   "quote": "it had convicted the captain and his deputy on the Fitburg for \"aggravated criminal damage\"",
+   "who": "Euronews",
+   "link": "https://www.euronews.com/2026/11/05/finnish-court-jails-russian-captain-over-baltic-sea-cable-sabotage"
+  },
+  {
+   "thread": "sky",
+   "date": "2022-02",
+   "side": "russia",
+   "unit": "Russia",
+   "status": "attributed",
+   "text": "Satellite internet cut an hour before the invasion of Ukraine.",
+   "quote": "it is almost certain Russia was responsible for the subsequent cyber-attack impacting Viasat on 24 February",
+   "who": "UK government",
+   "link": "https://www.gov.uk/government/news/russia-behind-cyber-attack-with-europe-wide-impact-an-hour-before-ukraine-invasion",
+   "by": "the UK government"
+  },
+  {
+   "thread": "sky",
+   "date": "2021-11",
+   "side": "russia",
+   "unit": "Russia",
+   "status": "attributed",
+   "text": "A Russian anti-satellite missile test left a field of debris in orbit.",
+   "quote": "This test caused an orbital debris field that significantly increases risk to human life and to the space-based assets of numerous nations and entities.",
+   "who": "NATO",
+   "link": "https://www.nato.int/cps/en/natohq/news_188780.htm",
+   "by": "NATO"
+  },
+  {
+   "thread": "sky",
+   "date": "2023-12",
+   "side": "russia",
+   "unit": "Sandworm",
+   "status": "attributed",
+   "text": "Kyivstar, a Ukrainian phone company giant, knocked out. Sandworm appears to have been responsible.",
+   "quote": "Russia's Sandworm crew appear to have been responsible for knocking out mobile and internet services to about 24 million users in Ukraine",
+   "who": "The Register, quoting Ukraine’s security service",
+   "link": "https://www.theregister.com/security/2024/01/05/russias-sandworm-blamed-for-kyivstar-telecom-cyberattack/697025",
+   "short": "phones",
+   "by": "Ukraine’s security service"
+  },
+  {
+   "thread": "sky",
+   "date": "2025",
+   "side": "russia",
+   "unit": "Russia",
+   "status": "attributed",
+   "text": "GPS disturbed over the Baltic almost every day. The UN’s aviation body told Russia to stop it.",
+   "quote": "ICAOs råd har uttryckt stor oro över situationen och kräver att Ryssland fullgör sina internationella skyldigheter",
+   "who": "Swedish Transport Agency, in Swedish",
+   "link": "https://www.transportstyrelsen.se/sv/om-oss/pressrum/nyhetsarkiv/2025/kraftig-okning-av-gps-storningar-i-ostersjon/",
+   "by": "the Swedish Transport Agency"
+  },
+  {
+   "thread": "routers",
+   "date": "2018-05",
+   "side": "russia",
+   "unit": "GRU",
+   "status": "attributed",
+   "text": "Hundreds of thousands of home and office routers taken over. In 2018 the US named a group called Sofacy. In 2022 the US and UK tied the malware, VPNFilter, to a GRU group, Sandworm. The FBI seized a web address it used.",
+   "quote": "a global botnet of hundreds of thousands of infected home and office (SOHO) routers",
+   "who": "US Justice Department",
+   "link": "https://www.justice.gov/archives/opa/pr/justice-department-announces-actions-disrupt-advanced-persistent-threat-28-botnet-infected",
+   "by": "the US and UK",
+   "also": [
+    {
+     "who": "CISA and partners",
+     "link": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa22-054a",
+     "quote": "The Sandworm actor, which the United Kingdom and the United States have previously attributed to the Russian GRU, has replaced the exposed VPNFilter malware"
+    }
+   ]
+  },
+  {
+   "thread": "routers",
+   "date": "2022-03",
+   "side": "us",
+   "unit": "FBI",
+   "status": "own",
+   "text": "The FBI removed Russian malware from firewall devices, with a court’s permission.",
+   "quote": "The operation copied and removed malware from vulnerable internet-connected firewall devices that Sandworm used",
+   "who": "US Justice Department",
+   "link": "https://www.justice.gov/archives/opa/pr/justice-department-announces-court-authorized-disruption-botnet-controlled-russian-federation"
+  },
+  {
+   "thread": "routers",
+   "date": "2024-01",
+   "side": "us",
+   "unit": "FBI",
+   "status": "own",
+   "text": "The FBI shut down a network of hundreds of routers that GRU Unit 26165 was using.",
+   "quote": "A January 2024 court-authorized operation has neutralized a network of hundreds of small office/home office (SOHO) routers that GRU Military Unit 26165",
+   "who": "US Justice Department",
+   "link": "https://www.justice.gov/archives/opa/pr/justice-department-conducts-court-authorized-disruption-botnet-controlled-russian"
+  },
+  {
+   "thread": "routers",
+   "date": "2026-04",
+   "side": "russia",
+   "unit": "GRU 26165",
+   "status": "attributed",
+   "text": "Thousands of routers used to steal passwords. The FBI repaired those in the US.",
+   "quote": "GRU actors have exploited known vulnerabilities to steal credentials for thousands of TP-Link routers worldwide",
+   "who": "US Justice Department",
+   "link": "https://www.justice.gov/opa/pr/justice-department-conducts-court-authorized-disruption-dns-hijacking-network-controlled",
+   "by": "the US Justice Department"
+  },
+  {
+   "thread": "routers",
+   "date": "2026-07",
+   "side": "russia",
+   "unit": "FSB Center 16",
+   "status": "attributed",
+   "text": "A warning that badly set up routers are being broken into around the world.",
+   "quote": "Center 16 cyber actors continue to exploit poorly configured and vulnerable networking devices worldwide",
+   "who": "CISA and partners",
+   "link": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-194a",
+   "by": "CISA and partners"
+  },
+  {
+   "thread": "mail",
+   "date": "2024-01",
+   "side": "russia",
+   "unit": "SVR",
+   "status": "attributed",
+   "text": "Email taken from Microsoft, including messages with US agencies.",
+   "quote": "has exfiltrated email correspondence between Federal Civilian Executive Branch (FCEB) agencies and Microsoft through a successful compromise of Microsoft corporate email accounts",
+   "who": "CISA",
+   "link": "https://www.cisa.gov/news-events/directives/ed-24-02-mitigating-significant-risk-nation-state-compromise-microsoft-corporate-email-system",
+   "by": "CISA"
+  },
+  {
+   "thread": "mail",
+   "date": "2022–2025",
+   "side": "russia",
+   "unit": "GRU 26165",
+   "status": "attributed",
+   "text": "Companies moving aid to Ukraine spied on, partly through their mail servers.",
+   "quote": "including reconstituted password spraying capabilities, spearphishing, and modification of Microsoft Exchange mailbox permissions",
+   "who": "CISA and partners",
+   "link": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa25-141a",
+   "by": "CISA and partners"
+  },
+  {
+   "thread": "mail",
+   "date": "2025-07",
+   "side": "russia",
+   "unit": "Laundry Bear",
+   "status": "attributed",
+   "text": "Western users of the Zimbra mail program targeted.",
+   "quote": "has been targeting and compromising various Western government and commercial organizations using the Zimbra Collaboration Suite (ZCS) software since at least July 2025",
+   "who": "CISA and partners",
+   "link": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-204a",
+   "by": "CISA and partners"
+  },
+  {
+   "thread": "software",
+   "date": "2017-06",
+   "side": "russia",
+   "unit": "GRU 74455",
+   "status": "charged",
+   "text": "NotPetya spread around the world.",
+   "quote": "NotPetya, which caused nearly $1 billion in losses to the three victims identified in the indictment alone",
+   "who": "US Justice Department",
+   "link": "https://www.justice.gov/archives/opa/pr/six-russian-gru-officers-charged-connection-worldwide-deployment-destructive-malware-and"
+  },
+  {
+   "thread": "software",
+   "date": "2020",
+   "side": "russia",
+   "unit": "SVR",
+   "status": "attributed",
+   "text": "SolarWinds software, on thousands of computer systems, was used to spy.",
+   "quote": "as the perpetrator of the broad-scope cyber espionage campaign that exploited the SolarWinds Orion platform",
+   "who": "White House",
+   "link": "https://bidenwhitehouse.archives.gov/briefing-room/statements-releases/2021/04/15/fact-sheet-imposing-costs-for-harmful-foreign-activities-by-the-russian-government/",
+   "by": "the White House",
+   "also": [
+    {
+     "who": "CISA and partners",
+     "link": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-347a",
+     "quote": "the SVR used such access to compromise SolarWinds and its customers in 2020"
+    }
+   ]
+  },
+  {
+   "thread": "software",
+   "date": "2023-09",
+   "side": "russia",
+   "unit": "SVR",
+   "status": "attributed",
+   "text": "TeamCity, a tool for building software, was broken into at large scale.",
+   "quote": "are exploiting CVE-2023-42793 at a large scale, targeting servers hosting JetBrains TeamCity software",
+   "who": "CISA and partners",
+   "link": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-347a",
+   "by": "CISA and partners"
+  },
+  {
+   "thread": "software",
+   "date": "2023-05",
+   "side": "us",
+   "unit": "FBI",
+   "status": "own",
+   "text": "The FBI switched off Snake, an FSB spying program, on infected computers.",
+   "quote": "issued commands that caused the Snake malware to overwrite its own vital components",
+   "who": "US Justice Department",
+   "link": "https://www.justice.gov/archives/opa/pr/justice-department-announces-court-authorized-disruption-snake-malware-network-controlled"
+  },
+  {
+   "thread": "software",
+   "date": "2023-06",
+   "side": "none",
+   "unit": "",
+   "status": "disputed",
+   "text": "Russia’s FSB says the US and Apple worked together to spy on iPhones. It offered no proof, The Register noted. Apple denies it.",
+   "quote": "accused American snoops and Apple of working together to backdoor iPhones",
+   "who": "The Register",
+   "link": "https://www.theregister.com/security/2023/06/01/kremlin-claims-nsa-apple-planted-secret-iphone-backdoor/747978",
+   "claim": "Russia’s FSB"
+  },
+  {
+   "thread": "elections",
+   "date": "2016",
+   "side": "russia",
+   "unit": "GRU 26165, 74455",
+   "status": "charged",
+   "text": "The Democratic Party’s computers broken into and its email published.",
+   "quote": "intended to interfere with the 2016 U.S. presidential election",
+   "who": "US Justice Department",
+   "link": "https://www.justice.gov/archives/opa/pr/grand-jury-indicts-12-russian-intelligence-officers-hacking-offenses-related-2016-election"
+  },
+  {
+   "thread": "elections",
+   "date": "2016",
+   "side": "russia",
+   "unit": "Internet Research Agency",
+   "status": "charged",
+   "text": "Hundreds of false social media accounts, made to look American.",
+   "quote": "seeking to interfere in the United States political system, including the 2016 Presidential election",
+   "who": "US Justice Department",
+   "link": "https://www.justice.gov/archives/opa/pr/grand-jury-indicts-thirteen-russian-individuals-and-three-russian-companies-scheme-interfere"
+  },
+  {
+   "thread": "elections",
+   "date": "2018",
+   "side": "us",
+   "unit": "Cyber Command",
+   "status": "own",
+   "text": "A US attack on the Internet Research Agency. The President confirmed it in 2020.",
+   "quote": "asked Trump whether he had launched a cyberattack. Thiessen said Trump replied, “Correct.”",
+   "who": "CNN, quoting a Washington Post interview",
+   "link": "https://amp.cnn.com/cnn/2020/07/10/politics/donald-trump-us-russia-cyberattack"
+  },
+  {
+   "thread": "elections",
+   "date": "2024-09",
+   "side": "russia",
+   "unit": "Russian presidency",
+   "status": "attributed",
+   "text": "False news sites aimed at voters in the US and other countries. The US seized 32 web addresses.",
+   "quote": "used to engage in a covert campaign to interfere in and influence the outcome of our country’s elections",
+   "who": "US Justice Department",
+   "link": "https://www.justice.gov/archives/opa/pr/justice-department-disrupts-covert-russian-government-sponsored-foreign-malign-influence",
+   "by": "the US Justice Department"
+  },
+  {
+   "thread": "general",
+   "date": "2022",
+   "side": "us",
+   "unit": "Cyber Command",
+   "status": "own",
+   "text": "US hacking operations in support of Ukraine. The general gave no details.",
+   "quote": "We've conducted a series of operations across the full spectrum; offensive, defensive, [and] information operations",
+   "who": "The Register, quoting General Nakasone on Sky News",
+   "link": "https://www.theregister.com/security/2022/06/02/nsa-general-confirms-us-offensive-cyber-ops-in-ukraine-war/437242"
+  },
+  {
+   "thread": "general",
+   "date": "2018–2022",
+   "side": "us",
+   "unit": "Cyber Command",
+   "status": "own",
+   "text": "US teams helped other countries search their networks, 40 times in 21 countries. Not all of it concerned Russia.",
+   "quote": "CNMF has deployed hunt forward teams 40 times to 21 countries",
+   "who": "US Cyber Command, to Congress",
+   "link": "https://nsarchive.gwu.edu/sites/default/files/documents/s9zfme-rssdn/2023-03-07-USCYBERCOM-POSTURE-STATEMENT-OF-GENERAL-PAUL-NAKASONE.pdf"
+  }
+ ],
+ "ways": [
+  {
+   "name": "False emails",
+   "rows": [
+    {
+     "text": "GRU, against a US presidential campaign, 2016.",
+     "who": "US Justice Department",
+     "link": "https://www.justice.gov/archives/opa/pr/grand-jury-indicts-12-russian-intelligence-officers-hacking-offenses-related-2016-election",
+     "quote": "In 2016, officials in Unit 26165 began spearphishing volunteers and employees of the presidential campaign of Hillary Clinton"
+    },
+    {
+     "text": "FSB, against energy companies, 2012–2017.",
+     "who": "US Justice Department",
+     "link": "https://www.justice.gov/archives/opa/pr/four-russian-government-employees-charged-two-historical-hacking-campaigns-targeting-critical",
+     "quote": "including spearphishing and “watering hole” attacks, the conspirators installed malware on more than 17,000 unique devices"
+    }
+   ]
+  },
+  {
+   "name": "Guessed or weak passwords",
+   "rows": [
+    {
+     "text": "SVR, against Microsoft, 2024.",
+     "who": "Microsoft",
+     "link": "https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/",
+     "quote": "Midnight Blizzard utilized password spray attacks that successfully compromised a legacy, non-production test tenant account"
+    },
+    {
+     "text": "GRU, against companies moving aid to Ukraine.",
+     "who": "CISA and partners",
+     "link": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa25-141a",
+     "quote": "including reconstituted password spraying capabilities, spearphishing, and modification of Microsoft Exchange mailbox permissions"
+    },
+    {
+     "text": "Pro-Russia groups, against machine controls left open to the internet.",
+     "who": "CISA and partners",
+     "link": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa25-343a",
+     "quote": "These attacks use minimally secured, internet-facing virtual network computing (VNC) connections"
+    }
+   ]
+  },
+  {
+   "name": "Known holes left open",
+   "rows": [
+    {
+     "text": "GRU, in TP-Link routers.",
+     "who": "US Justice Department",
+     "link": "https://www.justice.gov/opa/pr/justice-department-conducts-court-authorized-disruption-dns-hijacking-network-controlled",
+     "quote": "GRU actors have exploited known vulnerabilities to steal credentials for thousands of TP-Link routers worldwide"
+    },
+    {
+     "text": "FSB, in office network equipment.",
+     "who": "CISA and partners",
+     "link": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-194a",
+     "quote": "Center 16 cyber actors continue to exploit poorly configured and vulnerable networking devices worldwide"
+    },
+    {
+     "text": "SVR, in TeamCity, a tool for building software.",
+     "who": "CISA and partners",
+     "link": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-347a",
+     "quote": "limiting the SVR’s operation to the exploitation of unpatched, Internet-reachable TeamCity servers"
+    }
+   ]
+  },
+  {
+   "name": "Through a supplier’s program",
+   "rows": [
+    {
+     "text": "FSB, hidden in updates for programs that energy companies use.",
+     "who": "US Justice Department",
+     "link": "https://www.justice.gov/archives/opa/pr/four-russian-government-employees-charged-two-historical-hacking-campaigns-targeting-critical",
+     "quote": "inside legitimate software updates for such systems"
+    },
+    {
+     "text": "SVR, through SolarWinds, 2020.",
+     "who": "White House",
+     "link": "https://bidenwhitehouse.archives.gov/briefing-room/statements-releases/2021/04/15/fact-sheet-imposing-costs-for-harmful-foreign-activities-by-the-russian-government/",
+     "quote": "The SVR’s compromise of the SolarWinds software supply chain"
+    }
+   ]
+  },
+  {
+   "name": "Wiping out the data",
+   "rows": [
+    {
+     "text": "GRU, against Ukraine’s power grid, 2015 and 2016.",
+     "who": "US Justice Department",
+     "link": "https://www.justice.gov/archives/opa/pr/six-russian-gru-officers-charged-connection-worldwide-deployment-destructive-malware-and",
+     "quote": "KillDisk and Industroyer, which each caused blackouts in Ukraine"
+    },
+    {
+     "text": "Against Poland’s power grid, 2025. ESET named Sandworm, with medium confidence; the UK blames the FSB.",
+     "who": "ESET",
+     "link": "https://www.welivesecurity.com/en/eset-research/eset-research-sandworm-cyberattack-poland-power-grid-late-2025/",
+     "quote": "we attribute the attack to the Russia-aligned Sandworm APT with medium confidence",
+     "also": [
+      {
+       "who": "UK government",
+       "link": "https://www.gov.uk/government/news/uk-and-eu-strike-russian-cyber-networks-with-new-sanctions",
+       "quote": "attributing the attack on Poland’s energy grid to Russia’s FSB Centre 16"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "names": [
+  {
+   "names": [
+    "GRU"
+   ],
+   "units": [
+    "GRU",
+    "GRU 26165",
+    "GRU 74455",
+    "GRU 26165, 74455",
+    "Sandworm"
+   ]
+  },
+  {
+   "names": [
+    "Unit 26165",
+    "unit 26165",
+    "APT28",
+    "APT 28",
+    "Fancy Bear",
+    "Forest Blizzard"
+   ],
+   "units": [
+    "GRU 26165",
+    "GRU 26165, 74455"
+   ]
+  },
+  {
+   "names": [
+    "Unit 74455",
+    "unit 74455",
+    "Sandworm",
+    "Seashell Blizzard"
+   ],
+   "units": [
+    "GRU 74455",
+    "Sandworm"
+   ]
+  },
+  {
+   "names": [
+    "FSB"
+   ],
+   "units": [
+    "FSB",
+    "FSB Center 16"
+   ]
+  },
+  {
+   "names": [
+    "Center 16",
+    "Centre 16"
+   ],
+   "units": [
+    "FSB Center 16"
+   ]
+  },
+  {
+   "names": [
+    "SVR",
+    "APT29",
+    "APT 29",
+    "Midnight Blizzard",
+    "Cozy Bear"
+   ],
+   "units": [
+    "SVR"
+   ]
+  },
+  {
+   "names": [
+    "Sector16"
+   ],
+   "units": [
+    "Sector16"
+   ]
+  },
+  {
+   "names": [
+    "CARR",
+    "Cyber Army of Russia"
+   ],
+   "units": [
+    "CARR"
+   ]
+  },
+  {
+   "names": [
+    "GUGI"
+   ],
+   "units": [
+    "GUGI"
+   ]
+  },
+  {
+   "names": [
+    "Laundry Bear"
+   ],
+   "units": [
+    "Laundry Bear"
+   ]
+  },
+  {
+   "names": [
+    "Internet Research Agency"
+   ],
+   "units": [
+    "Internet Research Agency"
+   ]
+  },
+  {
+   "names": [
+    "US Cyber Command",
+    "U.S. Cyber Command",
+    "United States Cyber Command"
+   ],
+   "units": [
+    "Cyber Command"
+   ]
+  }
+ ]
+}

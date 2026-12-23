@@ -1,5 +1,6 @@
 """CISA's list of flaws known to be used in attacks. One alert for each day of additions."""
 import collections
+import datetime as dt
 import re
 import urllib.parse
 
@@ -57,7 +58,11 @@ def collect(ctx, previous):
             found, via = _read(ctx, COPY), "CISA's copy on GitHub"
         except (FetchError, SourceError) as second:
             raise SourceError("%s; copy: %s" % (first, second))
-    return {"records": [r for r in found if policy.recent(r["added"], ctx.now)], "via": via,
+    records = [r for r in found if policy.recent(r["added"], ctx.now)]
+    since = (ctx.now - dt.timedelta(days=365)).date().isoformat()
+    past = collections.Counter(r["vendor"] for r in found if r["added"] >= since)
+    year = {"total": sum(past.values()), "makers": {r["vendor"]: past[r["vendor"]] for r in records}}
+    return {"records": records, "via": via, "year": year,
             "newest": policy.midnight(max(r["added"] for r in found))}
 
 
@@ -68,7 +73,17 @@ def clean_data(data):
                         "product": r.get("product"), "requiredAction": r.get("action"), "notes": r.get("maker_link"),
                         "knownRansomwareCampaignUse": "Known" if r["ransomware"] else "Unknown"})
     via = data.get("via") if isinstance(data, dict) else None
-    return {"records": policy.cleaned(data, one), "via": clean(via, 40)}
+    return {"records": policy.cleaned(data, one), "via": clean(via, 40),
+            "year": _year(data.get("year") if isinstance(data, dict) else None)}
+
+
+def _year(year):
+    """CISA's additions of the past 365 days: all, and for each maker on the page."""
+    def count(n):
+        return isinstance(n, int) and 0 < n < 100000
+    if not (isinstance(year, dict) and count(year.get("total")) and isinstance(year.get("makers"), dict)):
+        return None
+    return {"total": year["total"], "makers": {clean(k, 60): n for k, n in year["makers"].items() if count(n)}}
 
 
 def note(data, now):
@@ -112,6 +127,10 @@ def events(data, now):
                              "product": r.get("product") or None, "what": r["what"] or None, "added": r["added"],
                              "due": r["due"], "required_action": r.get("action") or None,
                              "ransomware": r["ransomware"], "maker_link": r.get("maker_link"), "said_by": "CISA", "link": HOME} for r in flaws]}
+        year = data.get("year")
+        if year:
+            detail["year"] = {"total": year["total"],
+                              "makers": {v: year["makers"][v] for v in vendors if v in year["makers"]}}
         out.append(policy.event(
             "exploited_flaw", "cisa:%s" % added, NAME, title, added, added, 25, HOME, "CISA list of exploited flaws",
             extras, [policy.cause(r["what"] or r["name"], "CISA", HOME, "%s (%s)" % (r["name"], r["cve"]), 700)

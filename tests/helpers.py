@@ -91,7 +91,8 @@ NOW = "2026-12-23T17:00:00Z"
 FEEDS = ("usni", "navy", "airforce")
 NEW = ("cisa", "advisories", "fedreg", "congress") + FEEDS
 STATEMENTS = ("ukgov", "doj", "cisaadv", "microsoft", "google", "eset")
-HOSTS = (("mastodon", "netblocks"), ("ioda", "ioda"), ("gdelt", "gdelt"), ("cloudflare", "cloudflare"),
+HOSTS = (("entityCode=", "iodapast"), ("support.apple.com", "makers"), ("govinfo.gov", "billfiles"),
+         ("/full_text/", "ordertext"), ("mastodon", "netblocks"), ("ioda", "ioda"), ("gdelt", "gdelt"), ("cloudflare", "cloudflare"),
          ("gov.uk/api/search", "ukgov"), ("justice.gov/api", "doj"), ("cisa.gov/cybersecurity-advisories", "cisaadv"),
          ("microsoft.com", "microsoft"), ("cloudblog.withgoogle", "google"), ("welivesecurity", "eset"),
          ("cisa", "cisa"), ("cadataapi.state.gov", "advisories"), ("federalregister", "fedreg"),
@@ -128,6 +129,33 @@ def raw(name):
         return f.read()
 
 
+# Made-up second places, made from the address that was asked for.
+def bill_file(url, actions=None, summary=None, sponsor=None):
+    name = url[:-4].rsplit("BILLSTATUS-119", 1)[1]
+    kind = name.rstrip("0123456789")
+    number = name[len(kind):]
+    if actions is None:
+        actions = [("2026-12-01", "Passed/agreed to in House: On motion to suspend the rules and pass the bill "
+                                  "Agreed to by voice vote."),
+                   ("2026-12-10", "Passed/agreed to in Senate: Passed Senate without amendment by Unanimous Consent.")]
+    if summary is None:
+        summary = ("<summaries><summary><actionDate>2026-11-01</actionDate><actionDesc>Introduced in House</actionDesc>"
+                   "<text><![CDATA[<p><strong>Example Act</strong></p><p>This bill directs the Department of Defense "
+                   "to report on U.S. readiness. It also does more.</p>]]></text></summary></summaries>")
+    if sponsor is None:
+        sponsor = "<sponsors><item><fullName>Rep. Doe, Jane Q. [D-NC-1]</fullName></item></sponsors>"
+    rows = "".join("<item><actionDate>%s</actionDate><text>%s</text></item>" % a for a in actions)
+    return ('<?xml version="1.0"?><billStatus><bill><number>%s</number><type>%s</type><actions>%s</actions>%s%s'
+            "</bill></billStatus>" % (number, kind.upper(), rows, summary, sponsor)).encode("utf-8")
+
+
+def order_text(url):
+    number = url.rsplit("/", 1)[1][:-4]
+    return ("<html><body><pre>\n[FR Doc No: %s]\n[[Page 1]]\n Section 1. Purpose and Policy. Text.\n"
+            " Sec. 2. Definitions. Text.\n Sec. 3. General Provisions. Text.\n</pre></body></html>"
+            % number).encode("utf-8")
+
+
 class Internet:
     """Answers every address the pipeline asks for. Set .broken[name] to fail a source."""
 
@@ -146,6 +174,7 @@ class Internet:
         self.congress = fixture("congress.json")
         self.feeds = {n: raw(n + ".xml") for n in FEEDS}
         self.said = statements()
+        self.maker_page = b"<p>Nothing about attacks.</p>"
         self.titles = {}  # "hr_2625" to the official title
 
     def latest(self):
@@ -168,6 +197,15 @@ class Internet:
             return 200, b'{"data": [{"truncated'
         if mode == "crash":
             raise RuntimeError("something nobody expected " + repr(headers))
+        if name == "iodapast":
+            return 200, body({"data": [a for a in self.ioda if "entityType=%s" % a["entity"]["type"] in url
+                                       and "entityCode=%s" % a["entity"]["code"] in url]})
+        if name == "billfiles":
+            return 200, bill_file(url)
+        if name == "ordertext":
+            return 200, order_text(url)
+        if name == "makers":
+            return 200, self.maker_page
         if name == "netblocks":
             return 200, body(self.netblocks)
         if name == "ioda":

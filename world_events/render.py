@@ -9,7 +9,8 @@ import os
 import shutil
 import string
 
-from . import words, worldmap
+from . import threads, words, worldmap
+from .facts import bills
 from .match import LABELS
 from .sources import said
 from .util import EASTERN, MONTHS, parse_time, safe_url
@@ -317,11 +318,6 @@ class Page:
             add("link.evidence", cause["said_by"], cause.get("link"))
         return links
 
-    def why(self, x):
-        score = x["score"]
-        parts = ", ".join("%s %s" % (words.POINTS.get(k, k), v) for k, v in score.items() if k != "total")
-        return p(m(strong("Why it is on this page:"), " ", parts, ". Total %s points." % score["total"]))
-
     def rows(self, rows):
         return tag("dl", m(*[tag("div", m(tag("dt", name), tag("dd", value))) for name, value in rows]))
 
@@ -347,6 +343,17 @@ class Page:
 
     # ---- opened alerts
 
+    def how_bad(self, chart):
+        places, kind = chart["places"], chart["kind"]
+        first, rest = places[0], places[1:3]
+        levels = join([w("outage.bad.first", name=first["name"], low=first["low"])]
+                      + [w("outage.bad.next", name=r["name"], low=r["low"]) for r in rest])
+        items = [tag("li", m(tag("strong", r["name"]), tag("span", w("outage.bad.row", low=r["low"], then=r["then"]))))
+                 for r in places]
+        return m(w("outage.bad", n=len(places), kind=kind, levels=levels),
+                 self.details(m(p(w("outage.bad.note")), tag("ul", m(*items), cls="lv")),
+                              w("outage.bad.all", n=len(places), kind=kind)))
+
     def outage(self, x):
         cause, org, date = x.get("cause"), x["reported_by"][0], precise(x)
         when_id = "outage.when.reported" if x.get("start_kind") == "reported" else "outage.when.started"
@@ -366,10 +373,18 @@ class Page:
                 likely = m(likely, p(w("outage.cause.amid"), "soft"))
         sure = (w("sure.one", org=words.ORGS.get(org, org)) if x.get("confidence") == "single_source"
                 else w("sure.many", n=len(x["reported_by"]), orgs=join(x["reported_by"])))
+        chart = x.get("chart") or {}
+        began = chart.get("began")
+        told = m()
+        if began and when_id == "outage.when.reported":
+            when_id = "outage.when.posted"
+            told = m(w("outage.chart.shows" if began["shows"] else "outage.chart.says", quote=began["quote"]), " ")
         rows = [("Where", where),
                 ("Since when", m(w(when_id, ago=ago(x["started"], date), date=dd(x["started"], date)), " ",
-                                 self.over(x), *later)),
-                ("Likely cause", likely), ("How sure is this?", sure)] + self.same_row(x)
+                                 told, self.over(x), *later))]
+        if chart.get("places"):
+            rows.append(("How bad", self.how_bad(chart)))
+        rows += [("Likely cause", likely), ("How sure is this?", sure)] + self.same_row(x)
         n = len(x.get("related_news", []))
         if n:
             see = go(w("outage.related.see" if n > 1 else "outage.related.see.one"), "outages-rel")
@@ -379,8 +394,7 @@ class Page:
         said = x.get("said")
         tech = m(p(m(strong("%s’s own words:" % said["said_by"]), " “", said["quote"], "”")) if said else "",
                  p(m(strong("Exact time of the report:"), " ",
-                     dd(x["started"], True) if date else utc(x["started"]))),
-                 self.why(x))
+                     dd(x["started"], True) if date else utc(x["started"]))))
         return self.article(self.ids[x["id"]], self.title(x), w("outage.what", org=org), rows, self.report_links(x),
                             m(self.guess(x["id"]), self.details(tech), self.back("outages")))
 
@@ -391,7 +405,7 @@ class Page:
                 ("What the post says", w("update.words", org=said["said_by"], quote=said["quote"])),
                 ("How sure is this?", w("update.sure", org=words.ORGS.get(said["said_by"], said["said_by"])))]
         rows += self.same_row(x) + [("Do I need to do anything?", w("outage.do"))]
-        tech = m(p(m(strong("Exact time of the post:"), " ", utc(x["started"]))), self.why(x))
+        tech = p(m(strong("Exact time of the post:"), " ", utc(x["started"])))
         return self.article(self.ids[x["id"]], self.title(x), w("update.what"), rows, self.report_links(x),
                             m(self.guess(x["id"]), self.details(tech), self.back("outages")))
 
@@ -540,10 +554,14 @@ class Page:
                                       w("guess.change.title")))
         n = len(self.bills)
         heading = "Security bills" if n > 1 else "A security bill"
-        lines = [self.policy_line(x) for x in _newest(self.bills)]
+        lines = [self.policy_line(x, True) for x in _newest(self.bills)]
         items = tag("ul", m(*[tag("li", m(strong(name), tag("span", line), links)) for name, line, links in lines]),
                     cls="lst")
-        return tag("article", m(tag("h3", heading), p(self.bills_sentence(), "lead"),
+        follows = ""
+        if any(x["bill"]["status"] == "sent" for x in self.bills):
+            follows = self.rows([("What happens next?", m(w("bill.next"), " ",
+                                                           out(w("bill.next.link"), words.CONSTITUTION)))])
+        return tag("article", m(tag("h3", heading), p(self.bills_sentence(), "lead"), follows,
                                 self.details(items, "Which bills"), *boxes), cls="item", id="bills", tabindex="-1")
 
     # ---- US and Russia
@@ -588,9 +606,65 @@ class Page:
             note = tag("span", m(w("usru.mitre", group=group.title(), words=words_), " ",
                                  out(w("link.read", org="MITRE"), "https://attack.mitre.org/groups/" + code)))
         quote = tag("q", r["quote"]) if r["quote"] else ""
+        earlier = self.earlier(r)
+        if earlier:
+            earlier = tag("span", earlier)
         also = self.links_line([out(w("usru.also"), link) for link in r["also"]]) if r.get("also") else ""
         return tag("li", m(tag("span", m(stamp(r["time"], r.get("date_only", False)), " · ", r["who"])),
-                           out(r["headline"], r["link"]), quote, note, also))
+                           out(r["headline"], r["link"]), quote, note, earlier, also))
+
+    def earlier(self, statement):
+        """Only under a statement that names a group in its own words."""
+        data = self.usru.get("threads")
+        found = data and threads.named(data, "%s\n%s" % (statement["headline"], statement.get("quote", "")))
+        return w("thr.earlier", link=go(join(found), "threads")) if found else ""
+
+    def thread_case(self, case):
+        month = case["date"]
+        if len(month) == 7 and month[4] == "-":
+            month = "%s %s" % (MONTHS[int(month[5:]) - 1], month[:4])
+        unit = case["unit"].replace("GRU 26165, 74455", "GRU units 26165 and 74455")
+        unit = unit.replace("GRU 7", "GRU unit 7").replace("GRU 2", "GRU unit 2")
+        if case.get("claim"):
+            side = w("case.claim", who=case["claim"])
+        elif case["side"] == "us":
+            side = w("case.us", unit=unit)
+        elif case["side"] == "none":
+            side = w("case.nostate")
+        else:
+            side = w("case.russia") if unit == "Russia" else w("case.russia.unit", unit=unit)
+        status = w("case." + case["status"], who=case.get("by", ""))
+        said_so = [e(month), side] + ([status] if status != side else [])
+        return tag("li", m(tag("span", Markup(" · ".join(said_so))), tag("span", case["text"], cls="ink"),
+                           self.backing(case)))
+
+    def backing(self, row):
+        """Each sentence of a case is covered by one of these links."""
+        return self.links_line([out(x["who"], x["link"]) for x in [row] + row.get("also", [])])
+
+    def thread_fold(self, name, number, body):
+        head = m(tag("span", name, cls="t"), tag("span", number, cls="st"))
+        return tag("details", m(tag("summary", head), tag("div", body)), cls="thr")
+
+    def thread_cases(self, cases):
+        n = w("thr.cases", n=len(cases)) if len(cases) != 1 else w("thr.cases.one")
+        return n, tag("ul", m(*[self.thread_case(c) for c in threads.newest_first(cases)]), cls="lst")
+
+    def threads_article(self):
+        data = self.usru["threads"]
+        folds = []
+        for thread in data["threads"]:
+            n, listed = self.thread_cases([c for c in data["cases"] if c["thread"] == thread["id"]])
+            folds.append(self.thread_fold(thread["name"], n, m(p(thread["what"] + ".", "soft"), listed)))
+        ways = [tag("li", m(tag("strong", way["name"]), *[
+            m(tag("span", row["text"], cls="ink"), self.backing(row))
+            for row in way["rows"]])) for way in data["ways"]]
+        folds.append(self.thread_fold(w("thr.how"), w("thr.how.n", n=len(ways)),
+                                      m(p(w("thr.how.lead"), "soft"), tag("ul", m(*ways), cls="lst"))))
+        n, listed = self.thread_cases([c for c in data["cases"] if c["side"] == "us"])
+        folds.append(self.thread_fold(w("thr.us"), n, listed))
+        return tag("article", m(tag("h3", w("thr.title")), p(w("thr.lead")), p(w("thr.rule"), "soft"),
+                                p(w("thr.thin"), "soft"), *folds), cls="item", id="threads", tabindex="-1")
 
     def statement_list(self, rows):
         if not rows:
@@ -639,7 +713,9 @@ class Page:
         if pointed:
             look = tag("ul", m(*[tag("li", m(tag("span", w("usru.maybe.item", country=f["country"], who=f["who"],
                                                           date=dd(f["date"], True))),
-                                            out(f["headline"], f["link"]))) for f in pointed]), cls="lst")
+                                            out(f["headline"], f["link"]),
+                                            tag("span", self.earlier(f)) if self.earlier(f) else ""))
+                               for f in pointed]), cls="lst")
         holes = len(self.flaws)
         things = [count(k, one) for k, one in ((len(self.outages), "internet outage"), (holes, "security hole"),
                                                (len(self.dips), "unexplained dip")) if k]
@@ -662,10 +738,12 @@ class Page:
             sourced(text, label, url, date) for date, text, label, url in words.TIMELINE]), cls="lst")), cls="item")
         limits = tag("article", m(tag("h3", w("usru.limits.title")), p(w("usru.limits.1")), p(w("usru.limits.2"))),
                      cls="item")
+        cases = self.usru.get("threads")
         return self.panel("usru", "US and Russia", m(
-            p(strong(lead), "lead"), look, p(w("usru.how"), "soft"),
+            p(strong(lead), "lead"),
+            p(go(w("thr.link", n=len(cases["cases"])), "threads"), "links") if cases else "", look, p(w("usru.how"), "soft"),
             p(w("usru.checked", things=join(things)), "soft") if things else "",
-            p(w("usru.side")), said_so, self.score(), zone, timeline, limits))
+            p(w("usru.side")), said_so, self.threads_article() if cases else "", self.score(), zone, timeline, limits))
 
     # ---- "Everything on ..."
 
@@ -796,7 +874,7 @@ class Page:
             size = m(w("dip.size", k=max(1, min(10, round((1 - min(ratios)) * 10)))), " ", size)
         rows = [("Where", m(regions, ", ", country) if regions else country), ("Since when", since),
                 ("Likely cause", w("outage.cause.none"))] + self.same_row(x) + [
-                ("How big", size), ("How sure is this?", w("sure.machine"))]
+                ] + self.usual(x) + [("How big", size), ("How sure is this?", w("sure.machine"))]
         spans = [tag("li", w("dip.span", title=ev["title"], start=utc(ev["started"]),
                              end=utc(ev["ended"]) if ev.get("ended") else "still going")) for ev in group]
         state = w("dip.going" if x["open"] else "dip.over")
@@ -804,10 +882,27 @@ class Page:
             state = m(state, " · ", w("dip.count", n=len(group)))
         lead = w("dip.what", regions=m(regions, " in ", country) if regions else country)
         body = m(p(lead, "lead"), self.rows(rows), p(self.charts(x), "links"), self.guess(x["id"]),
-                 self.details(m(p(w("dip.measured")), tag("ul", m(*spans)), self.why(x))), self.back("dips"))
+                 self.details(m(p(w("dip.measured")), tag("ul", m(*spans)))), self.back("dips"))
         head = m(tag("span", w("dip.title", country=country), cls="t"), tag("span", state, cls="st"))
         return tag("details", m(tag("summary", head), tag("div", body)), cls="item dip",
                    id="dip-" + x["places"][0]["country"])
+
+    def usual(self, x):
+        """On how many of the past 30 days there was a drop here. Nothing without a count for every place."""
+        history = x.get("history")
+        if not history:
+            return []
+        counts = [days for _, days in history]
+        if len(set(counts)) == 1:
+            line = w("dip.days.each" if len(counts) > 1 else "dip.days", n=counts[0])
+        else:
+            country = x["places"][0].get("country")
+            named = [(self.regions({"places": [{"country": country, "region": region}]}) or [country_of(x["places"][0])])[0]
+                     for region, _ in history]
+            line = w("dip.days.list", places=join([m(name, " ", days) for name, days in zip(named, counts)]))
+        if min(counts) >= 10:
+            line = m(line, " ", w("dip.days.common"))
+        return [("Is this unusual here?", line)]
 
     def dips_heading(self):
         n = len(self.dips)
@@ -839,7 +934,7 @@ class Page:
             (f.get("maker_link") or "").startswith(update_address) and f.get("required_action", "").startswith("Apply")
             for f in flaws)
         added = max(f["added"] for f in flaws)
-        rows = [("Since when", w("cyber.when", ago=ago(added, True), date=dd(added, True))),
+        rows = [("Since when", w("cyber.when", ago=ago(added, True), date=dd(added, True)))] + self.attacked(flaws) + [
                 ("Who is behind it?", w("cyber.who")),
                 ("How sure is this?", w("sure.one", org=words.ORGS["CISA"])),
                 ("Do I need to do anything?",
@@ -853,9 +948,44 @@ class Page:
         known = "known" if any(f.get("ransomware") for f in flaws) else "not known"
         tech = m(p(strong(w("cyber.words"))), self.flaw_words(flaws),
                  p(w("cyber.fixby", date=dd(min(due), True) if due else "not given", known=known)),
-                 self.why(flaws[0]["event"]))
+                 self.year(flaws))
         return self.article(None, w("cyber.title", product=row[1]), w("cyber.what"), rows, links,
                             m(self.hole_guess(flaws), self.details(tech)))
+
+    def attacked(self, flaws):
+        """The maker's own sentences on who was attacked, each said once."""
+        found = {}
+        for f in flaws:
+            a = f.get("attack")
+            if a:
+                finders = found.setdefault((a["maker"], a["said"]), [])
+                if a.get("finders") and a["finders"] not in finders:
+                    finders.append(a["finders"])
+        parts = []
+        for (maker, said), finders in found.items():
+            line = w("cyber.attacked", maker=maker, said=said)
+            if finders:
+                line = m(line, " ", w("cyber.credit", finders="; ".join(x.rstrip(". ") for x in finders)))
+            parts.append(line)
+        if not parts:
+            return []
+        return [("Who was attacked?", m(*[tag("span", part, cls="ot") for part in parts]) if len(parts) > 1
+                 else parts[0])]
+
+    def year(self, flaws):
+        """How many holes CISA listed in the past year, and how many were these makers'."""
+        newest = max(flaws, key=lambda f: f["added"])["event"].get("year")
+        if not newest:
+            return ""
+        lines = [w("cyber.year", n=newest["total"])]
+        counts = {}
+        for f in flaws:
+            counts.update(f["event"].get("year", {}).get("makers", {}))
+        for maker in dict.fromkeys(f["maker"] for f in flaws):
+            if maker in counts:
+                lines.append(w("cyber.year.one" if counts[maker] == 1 else "cyber.year.many",
+                               k=counts[maker], maker=maker))
+        return p(Markup(" ".join(lines)))
 
     def rest_article(self, heading, lead, flaws):
         return self.article(None, heading, lead, [], (),
@@ -953,24 +1083,80 @@ class Page:
     def order_article(self, x):
         doc = x["document"]
         if doc.get("signed"):
-            key = "order.what" if doc.get("type") == "Executive Order" else "order.what.other"
-            lead = w(key, date=dd(doc["signed"], True))
+            order = doc.get("type") == "Executive Order"
+            key = "order.what.number" if order and doc.get("order") else "order.what" if order else "order.what.other"
+            lead = w(key, date=dd(doc["signed"], True), **({"number": doc["order"]} if key == "order.what.number" else {}))
         else:
             lead = w("order.published", date=dd(doc.get("published"), True))
         heading = x["title"]
         rows = [("When was it published?", w("order.when", date=dd(doc.get("published"), True))),
-                ("What does it say?", w("order.says"))]
+                ("What does it say?", self.order_says(doc))]
         return self.article(None, heading, lead, rows,
                             [out(w("link.read", org="the " + x.get("publisher", "Federal Register")), x.get("link"))],
                             self.guess(x["id"]))
 
-    def policy_line(self, x):
+    def order_says(self, doc):
+        """Its own headings and its length. No summary."""
+        pages = doc.get("pages")
+        if pages == 1:
+            says = w("order.length.one")
+        elif pages:
+            says = w("order.length", n=words.PAGES.get(pages, pages))
+        else:
+            says = w("order.says")
+        if doc.get("parts"):
+            says = m(w("order.parts", headings=Markup(", ").join(m("“", h, "”") for h in doc["parts"])), " ", says)
+        return says
+
+    def bill_facts(self, bill):
+        """The summary by Congress's researchers, the votes and the sponsor, when the bill's file was read."""
+        found = bill.get("file")
+        if not found:
+            return []
+        summary, lines = found["summary"], []
+        if summary:
+            lines.append(w("bill.summary", version=self.version(summary), words=summary["text"]))
+        else:
+            lines.append(w("bill.summary.none"))
+        rest = [w("bill.vote." + v["how"], chamber=v["chamber"], date=self.bill_day(v["date"]),
+                  final=w("bill.vote.final") if v["final"] else "",
+                  **({"yeas": v["yeas"], "nays": v["nays"]} if v["how"] == "count" else {}))
+                for v in found["votes"]]
+        who = found["sponsor"]
+        if who:
+            rest.append(w("bill.sponsor", title=who["title"], name=who["name"], party=bills.PARTIES[who["party"]],
+                          state=bills.STATES[who["state"]]))
+        if rest:
+            lines.append(Markup(" ".join(rest)))
+        return lines
+
+    def bill_day(self, date):
+        """A vote can be a year old, so then the year is said."""
+        t = parse_time(date)
+        return m(_day(t), "" if t.year == parse_time(self.data["built_at"]).year else ", %d" % t.year)
+
+    def version(self, summary):
+        name = summary["ver"]
+        if name.startswith("Introduced"):
+            return w("bill.first.changed" if summary["changed"] else "bill.first.same")
+        for start, key in (("Passed House", "house"), ("Passed Senate", "senate"), ("Reported", "committee"),
+                           ("Public Law", "law")):
+            if name.startswith(start):
+                return w("bill.ver." + key)
+        return w("bill.ver.other", name=name)
+
+    def policy_line(self, x, full=False):
         if x["kind"] == "congress":
             bill = x["bill"]
             step = words.STEPS.get(bill["status"], "latest action")
             line = w("all.bill", Step=step[0].upper() + step[1:], date=stamp(bill["action_date"], True))
             official = bill.get("official")
-            if official and official != bill.get("title"):
+            facts = self.bill_facts(bill) if full else []
+            if facts:
+                line = w("all.bill.short", Step=step[0].upper() + step[1:], date=stamp(bill["action_date"], True))
+            if facts:  # the researchers' words say more than the official title
+                line = m(line, *[tag("span", part, cls="ot") for part in facts])
+            elif official and official != bill.get("title"):
                 line = m(line, tag("span", w("bill.official", title=official), cls="ot"))
             return (bill.get("title") or bill["code"], line,
                     self.links_line([out(w("link.read", org="Congress.gov"), x.get("link"))]))
@@ -1121,7 +1307,7 @@ class Page:
             lines.append(w("status.update.sub", org=org, n_updates=self.n_updates(), when=when(updates[0]["started"])))
         else:
             head = w("status.none")
-            asked = [s for s in self.data["sources"] if s["enabled"]]
+            asked = [s for s in self.data["sources"] if s["enabled"] and not s.get("extra")]
             # "Every connected source answered" only when it is so.
             if not any(s["stale"] or s["error"] for s in asked):
                 built = self.data["built_at"]
