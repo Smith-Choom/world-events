@@ -496,8 +496,14 @@ def collect(ctx, previous):
             if r["kind"] == "outage":
                 r["chart"] = chart.read(described, parse_time(r["start"]))
             records.append(r)
+    # Older ones stay when newer posts push them out of the answer.
+    def pushed_out(time):
+        return parse_time(time) < min(times) and (ctx.now - parse_time(time)).days < KEEP_DAYS
+
+    records += [r for r in clean_reports(previous) if pushed_out(r["start"])]
     end_restored(records, [b for b in (restoration(*p[:5]) for p in posts) if b])
     mentions = [m for m in (mention(*p[:5]) for p in posts) if m and (ctx.now - parse_time(m["time"])).days < KEEP_DAYS]
+    mentions += [m for m in clean_mentions(previous) if pushed_out(m["time"])]
     return {"records": records, "posts": mentions, "newest": iso(max(times))}
 
 

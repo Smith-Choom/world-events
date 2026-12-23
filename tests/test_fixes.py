@@ -283,5 +283,21 @@ class ComesAndGoes(unittest.TestCase):
     def test_a_silent_one_opens_one(self):
         self.assertEqual(self.day(lambda step: step == 0), ["create"])
 
+
+class PushedOut(Folder):
+    def test_the_outage_stays_for_its_week(self):
+        def outages(internet, now):
+            internet.ioda = []
+            return [e["id"] for e in run(self.folder, internet, now)["events"] if e["kind"] == "outage"]
+        first = outages(Internet(), NOW)
+        self.assertEqual(len(first), 1)
+        internet = Internet()
+        internet.netblocks = [dict(internet.netblocks[0], id=str(900 + i), tags=[], media_attachments=[],
+                                   url="https://mastodon.social/@netblocks/%d" % (900 + i),
+                                   content="<p>Our weekly report on digital rights is out.</p>",
+                                   created_at="2026-12-23T16:%02d:00Z" % i) for i in range(40)]
+        self.assertEqual(outages(internet, "2026-12-23T17:30:00Z"), first)
+        self.assertEqual(outages(internet, "2027-01-02T17:30:00Z"), [])
+
 if __name__ == "__main__":
     unittest.main()
