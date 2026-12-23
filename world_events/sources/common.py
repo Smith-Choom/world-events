@@ -44,12 +44,16 @@ def clean_report(r):
                 values[key] = float(r["values"][key])
         if "feed" in r["values"]:
             values["feed"] = clean(r["values"]["feed"], 30)
-        return report(clean(r["source"], 20), clean(r["origin"], 20), clean(r["id"], 200), link, r["start"], places,
+        out = report(clean(r["source"], 20), clean(r["origin"], 20), clean(r["id"], 200), link, r["start"], places,
                       clean(r["title"], 300), r["end"], bool(r["open"]),
                       clean(r["network"], 60) if r["network"] else None, cause,
                       "reported" if r["time_kind"] == "reported" else "started", bool(r["mergeable"]),
                       r["extent"] if r["extent"] in ("nationwide", "regions") else None, values,
                       24 if r.get("lookback") else 0)
+        restored = safe_url(r.get("restored"))
+        if restored:
+            out["restored"] = restored
+        return out
     except (KeyError, TypeError, ValueError, AttributeError):
         return None
 

@@ -12,6 +12,7 @@ from .util import safe_url, when
 
 WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
 SIGNALS_SHOWN = 10  # rows: one per country
+SAME_SHOWN = 3
 MILITARY_SHOWN = 10
 FLAWS_SHOWN = 3
 BASES = {"exploited_flaw": "exploited flaws", "advisory": "advisory changed level",
@@ -156,7 +157,18 @@ def _news(t, event):
         for a in event["related_news"]))
 
 
-def _rows(t, event):
+def _same(t, event, refs):
+    """Links to the entries this one may be one and the same with."""
+    known = [refs[i] for i in event.get("possibly_same", []) if i in refs]
+    if not known:
+        return ""
+    links = ", ".join(t["same_link"].substitute(id=ident, name=e(name)) for ident, name in known[:SAME_SHOWN])
+    if len(known) > SAME_SHOWN:
+        links += " and %d more" % (len(known) - SAME_SHOWN)
+    return t["same"].substitute(links=links)
+
+
+def _rows(t, event, refs):
     """Where, when, the reason, how sure and who saw it: the same questions for every alert."""
     def row(name, value):
         return t["row"].substitute(name=e(name), value=value)
@@ -167,7 +179,10 @@ def _rows(t, event):
     out = []
     if event["places"] or event["kind"] == "outage":
         out.append(row("Where", para(_where(event["places"]))))
-    out.append(row("Since when" if event["kind"] == "outage" else "When", para(_when(event))))
+    since = para(_when(event))
+    if event.get("restored"):
+        since += "\n" + t["restored"].substitute(link=_link(event["restored"]))
+    out.append(row("Since when" if event["kind"] == "outage" else "When", since))
     if event.get("facts"):
         out.append(row("Details", "\n".join(para(f) for f in event["facts"])))
     cause, value = event["cause"], _cause(t, event)
@@ -182,6 +197,9 @@ def _rows(t, event):
     shown = [_report(t, r) for r in reports[:8]]
     if len(reports) > 8:
         shown.append("<li>%d more measurements are in data.json.</li>" % (len(reports) - 8))
+    same = _same(t, event, refs)
+    if same:
+        out.append(row("Possibly the same event", same))
     out.append(row("Seen by", "<ul>\n%s\n</ul>" % "\n".join(shown)))
     return "\n".join(out)
 
@@ -191,9 +209,37 @@ def para_html(t, markup):
     return t["para"].substitute(text=markup)
 
 
-def _alerts(t, data):
+def _alert_events(data):
+    """Everything a person or an agency reported, whether or not a reason was given."""
+    return data["events"] + [ev for ev in data["long_running"] if ev.get("confidence") != "signal_only"]
+
+
+def _old_drops(data):
+    return [ev for ev in data["long_running"] if ev.get("confidence") == "signal_only"]
+
+
+def _signal_groups(data):
+    shown = signal_rows(data["signals"])[:SIGNALS_SHOWN]
+    return [("Still going when last checked", [r for r in shown if any(ev["open"] for ev in r)]),
+            ("Already over", [r for r in shown if not any(ev["open"] for ev in r)]),
+            ("Still going for more than a week", signal_rows(_old_drops(data)))]
+
+
+def _refs(data):
+    """Event id to (where it is on the page, what it is called there)."""
+    refs = {ev["id"]: (_id("e", ev), "Alert %d" % n) for n, ev in enumerate(_alert_events(data), 1)}
+    count = 0
+    for _, group in _signal_groups(data):
+        for row in group:
+            for ev in row:
+                refs[ev["id"]] = (_id("s", row[0]), "Signal %s" % _letter(count))
+            count += 1
+    return refs
+
+
+def _alerts(t, data, refs):
     """The list, and one full account for each entry in it."""
-    events = data["events"] + [e_ for e_ in data["long_running"] if e_["cause"]]
+    events = _alert_events(data)
     if not events:
         empty = t["empty"].substitute(text="Nothing reported in the last 7 days.")
         return empty, "", []
@@ -205,7 +251,7 @@ def _alerts(t, data):
         (fresh if number <= len(data["events"]) else old).append(item)
         sheets.append(t["sheet"].substitute(
             id=ident, number=number, count=len(events), kind=e(KINDS[event["kind"]]), title=e(event["title"]),
-            rows=_rows(t, event), news=_news(t, event), why=e(_why(event))))
+            rows=_rows(t, event, refs), news=_news(t, event), why=e(_why(event))))
         pinned.append((ident, str(number), event, event["places"]))
     listing = t["items"].substitute(items="\n".join(fresh)) if fresh else t["empty"].substitute(
         text="Nothing reported in the last 7 days.")
@@ -218,13 +264,9 @@ def _letter(n):
     return chr(ord("a") + n) if n < 26 else _letter(n // 26 - 1) + _letter(n % 26)
 
 
-def _signals(t, data):
+def _signals(t, data, refs):
     rows = signal_rows(data["signals"])
-    long_running = [ev for ev in data["long_running"] if not ev["cause"]]
-    shown = rows[:SIGNALS_SHOWN]
-    groups = [("Still going when last checked", [r for r in shown if any(ev["open"] for ev in r)]),
-              ("Already over", [r for r in shown if not any(ev["open"] for ev in r)]),
-              ("Still going for more than a week", signal_rows(long_running))]
+    groups = _signal_groups(data)
     out, pinned, count = [], [], 0
     for heading, group in groups:
         items = []
@@ -234,7 +276,7 @@ def _signals(t, data):
             ident = _id("s", event)
             items.append(t["signal"].substitute(
                 id=ident, letter=letter, title=e(event["title"]), when=e(_when(event)), cause=_cause(t, event),
-                sure=_sure(t, event), rows=_rows(t, event), news=_news(t, event), why=e(_why(event)),
+                sure=_sure(t, event), rows=_rows(t, event, refs), news=_news(t, event), why=e(_why(event)),
                 more=_more(t, row)))
             places = []
             for ev in row:
@@ -339,8 +381,8 @@ def _land():
 
 
 def _summary(data):
-    alerts = len(data["events"]) + sum(1 for ev in data["long_running"] if ev["cause"])
-    drops = data["signals"] + [ev for ev in data["long_running"] if not ev["cause"]]
+    alerts = len(_alert_events(data))
+    drops = data["signals"] + _old_drops(data)
     first = "No alerts." if not alerts else "%d alert%s." % (alerts, "" if alerts == 1 else "s")
     if not drops:
         return first + " No unexplained signals."
@@ -409,8 +451,9 @@ def _source(t, s):
 
 def page(data):
     t = blocks()
-    listing, sheets, alert_pins = _alerts(t, data)
-    signals, signal_pins = _signals(t, data)
+    refs = _refs(data)
+    listing, sheets, alert_pins = _alerts(t, data, refs)
+    signals, signal_pins = _signals(t, data, refs)
     warnings, notes = _warnings(t, data), _notes(t, data["notices"])
     pointer = t["pointer"].substitute(count=len(notes), notes="note" if len(notes) == 1 else "notes") if notes else ""
     cloudflare_on = any(s["name"] == "cloudflare" and s["enabled"] for s in data["sources"])

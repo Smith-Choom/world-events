@@ -7,6 +7,7 @@ from .places import US_STATES, fold
 from .util import iso, parse_time
 
 SAME_EVENT_HOURS = 12
+POST_REACH = dt.timedelta(hours=24)
 LIST_DAYS = 7
 SIGNAL_CAP = 45
 MIN_SCORE = 20
@@ -49,19 +50,36 @@ def _earlier_today(a, b):
     return False
 
 
-def same_event(a, b, now):
+def _late_drop(a, b):
+    """A drop that began more than 24 hours before a post is not what the post is about."""
+    for post, drop in ((a, b), (b, a)):
+        if post["time_kind"] == "reported" and drop["source"] == "ioda":
+            return parse_time(post["start"]) - parse_time(drop["start"]) > POST_REACH
+    return False
+
+
+def near(a, b, now):
+    """Might be the same event: country and time fit and nothing contradicts it."""
     shared = _countries(a) & _countries(b)
-    if not shared or not (a["mergeable"] and b["mergeable"]):
+    if not shared or not (a["mergeable"] and b["mergeable"]) or _late_drop(a, b):
         return False
     if not (_close(a, b, now) or _earlier_today(a, b)):
         return False
     if a["network"] and b["network"] and fold(a["network"]) != fold(b["network"]):
         return False
-    for cc in shared:
-        ra, rb = _regions(a, cc), _regions(b, cc)
-        if not ra or not rb or ra & rb:
-            return True
-    return False
+    return any(not _regions(a, cc) or not _regions(b, cc) or _regions(a, cc) & _regions(b, cc) for cc in shared)
+
+
+def same_event(a, b, now):
+    """Sure enough to show as one entry. In doubt they stay two, marked as possibly the same."""
+    if not near(a, b, now) or fold(a["network"] or "") != fold(b["network"] or ""):
+        return False
+    # Two posts that give different reasons keep their own.
+    if a["source"] == b["source"] and a["cause"] and b["cause"] and a["cause"]["quote"] != b["cause"]["quote"]:
+        return False
+    # The same region, or neither names one.
+    both = _countries(a) & _countries(b)
+    return any(_regions(a, cc) & _regions(b, cc) or not (_regions(a, cc) or _regions(b, cc)) for cc in both)
 
 
 def group_reports(reports, now):
@@ -240,6 +258,8 @@ def build_event(members, now):
         "reports": [{k: r[k] for k in ("id", "source", "origin", "link", "start", "end", "time_kind", "title", "values")}
                     for r in members],
         "related_news": [],
+        "possibly_same": [],
+        "restored": next((r["restored"] for r in members if r.get("restored")), None),
         "score": score(members, started, is_open, now, confidence),
     }
 
@@ -284,12 +304,24 @@ def related(event, articles, earlier=()):
     return chosen
 
 
+def _mark_possibly_same(events, behind, now):
+    """Entries kept apart out of doubt point at each other. Two bare signals are not compared."""
+    told = [e for e in events if e["confidence"] != "signal_only"]
+    for number, one in enumerate(told):
+        for other in events:
+            if other is one or other["id"] in one["possibly_same"]:
+                continue
+            if any(near(a, b, now) for a in behind[one["id"]] for b in behind[other["id"]]):
+                one["possibly_same"].append(other["id"])
+                other["possibly_same"].append(one["id"])
+
+
 def build(reports, articles, earlier_news, now):
     """(explained, signals, long_running) lists of events, best first.
 
     earlier_news maps report id to articles matched on an earlier run.
     """
-    events = []
+    events, behind = [], {}
     for members in group_reports(reports, now):
         e = build_event(members, now)
         old = now - parse_time(e["started"]) > dt.timedelta(days=LIST_DAYS)
@@ -300,7 +332,9 @@ def build(reports, articles, earlier_news, now):
             e["related_news"] = related(e, articles, seen)
         e["long_running"] = old
         events.append(e)
+        behind[e["id"]] = members
     events = best_first(events)
+    _mark_possibly_same(events, behind, now)
     explained = [e for e in events if not e["long_running"] and e["confidence"] != "signal_only"]
     signals = [e for e in events if not e["long_running"] and e["confidence"] == "signal_only"]
     return explained, signals, [e for e in events if e["long_running"]]
