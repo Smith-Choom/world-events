@@ -44,8 +44,12 @@ jobs:
           # Keys reach this step only.
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CONGRESS_API_KEY: ${{ secrets.CONGRESS_API_KEY }}
-          WORLD_EVENTS_STATE_URL: ${{ !github.event.repository.private && format('https://{0}.github.io/{1}/state.json', github.repository_owner, github.event.repository.name) || '' }}
+          PUBLIC: ${{ !github.event.repository.private }}
+        # The address comes from what every run has, not from the event: a scheduled event may not name the repository.
         run: |
+          if [ "$PUBLIC" = true ]; then
+            export WORLD_EVENTS_STATE_URL="https://$GITHUB_REPOSITORY_OWNER.github.io/${GITHUB_REPOSITORY#*/}/state.json"
+          fi
           python3 -m world_events
           echo "health=$(python3 tools/health.py out/data.json)" >> "$GITHUB_OUTPUT"
 

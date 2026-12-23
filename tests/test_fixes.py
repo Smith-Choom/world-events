@@ -479,5 +479,23 @@ class PastCases(Folder):
         self.assertGreater(len(places), 20)
         self.assertEqual(places, sorted(places))
 
+
+class MemoryAddress(unittest.TestCase):
+    """Runs the build step's own script, with a stand-in for python3 that prints the address."""
+
+    def address(self, public):
+        step = workflow("publish.yml").split("- name: Fetch and build")[1].split("- name:")[0]
+        self.assertNotIn("github.event.repository.name", step)
+        script = "python3() { echo \"[$WORLD_EVENTS_STATE_URL]\"; }\n" + step.split("run: |\n")[1]
+        done = subprocess.run(["bash", "-e", "-c", script], capture_output=True, text=True, env={
+            "PATH": os.environ["PATH"], "PUBLIC": public, "GITHUB_OUTPUT": os.devnull,
+            "GITHUB_REPOSITORY_OWNER": "someone", "GITHUB_REPOSITORY": "someone/a-page"})
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.strip()
+
+    def test_a_public_page_reads_its_own_memory_and_a_private_one_none(self):
+        self.assertEqual(self.address("true"), "[https://someone.github.io/a-page/state.json]")
+        self.assertEqual(self.address("false"), "[]")
+
 if __name__ == "__main__":
     unittest.main()
