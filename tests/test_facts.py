@@ -348,6 +348,41 @@ class NamedGroups(unittest.TestCase):
         for case in threads.load()["cases"]:
             self.assertIn(render.e(case["text"]), article)
 
+    def test_every_source_of_a_case_is_linked(self):
+        data = threads.load()
+        rows = data["cases"] + [row for way in data["ways"] for row in way["rows"]]
+        with tempfile.TemporaryDirectory() as folder:
+            run(folder, Internet())
+            page = read(folder, "index.html")
+        for row in rows:
+            for source in [row] + row.get("also", []):
+                self.assertTrue(source["quote"] and source["who"], row["text"])
+                self.assertTrue(source["link"].startswith("https://"), row["text"])
+                self.assertIn('href="%s"' % render.e(source["link"]), page)
+
+    def test_sentences_that_need_a_second_link_have_it(self):
+        data = threads.load()
+        rows = data["cases"] + [row for way in data["ways"] for row in way["rows"]]
+        # What the first link does not say, by the words that need the second.
+        for words, host in (("ESET had named", "welivesecurity.com"), ("ESET named", "gov.uk"),
+                            ("to a GRU group, Sandworm", "cisa.gov"), ("SolarWinds software", "cisa.gov")):
+            row = [r for r in rows if words in r["text"]]
+            self.assertEqual(len(row), 1, words)
+            self.assertIn(host, " ".join(x["link"] for x in row[0].get("also", [])), words)
+
+    def test_a_russian_claim_is_no_american_action(self):
+        with tempfile.TemporaryDirectory() as folder:
+            run(folder, Internet())
+            page = read(folder, "index.html")
+        american = page[page.index("What the US has done"):]
+        american = american[:american.index("</details>")]
+        self.assertNotIn("iPhones", american)
+        count = sum(1 for c in threads.load()["cases"] if c["side"] == "us")
+        self.assertIn("%d cases" % count, american)
+        claim = page[page.index("Russia\u2019s FSB says") - 300:page.index("Russia\u2019s FSB says")]
+        self.assertIn("A claim by Russia\u2019s FSB \u00b7 Disputed", claim)
+        self.assertNotIn("No country blamed", claim)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -625,7 +625,9 @@ class Page:
             month = "%s %s" % (MONTHS[int(month[5:]) - 1], month[:4])
         unit = case["unit"].replace("GRU 26165, 74455", "GRU units 26165 and 74455")
         unit = unit.replace("GRU 7", "GRU unit 7").replace("GRU 2", "GRU unit 2")
-        if case["side"] == "us":
+        if case.get("claim"):
+            side = w("case.claim", who=case["claim"])
+        elif case["side"] == "us":
             side = w("case.us", unit=unit)
         elif case["side"] == "none":
             side = w("case.nostate")
@@ -634,7 +636,11 @@ class Page:
         status = w("case." + case["status"], who=case.get("by", ""))
         said_so = [e(month), side] + ([status] if status != side else [])
         return tag("li", m(tag("span", Markup(" · ".join(said_so))), tag("span", case["text"], cls="ink"),
-                           self.links_line([out(case["who"], case["link"])])))
+                           self.backing(case)))
+
+    def backing(self, row):
+        """Each sentence of a case is covered by one of these links."""
+        return self.links_line([out(x["who"], x["link"]) for x in [row] + row.get("also", [])])
 
     def thread_fold(self, name, number, body):
         head = m(tag("span", name, cls="t"), tag("span", number, cls="st"))
@@ -651,7 +657,7 @@ class Page:
             n, listed = self.thread_cases([c for c in data["cases"] if c["thread"] == thread["id"]])
             folds.append(self.thread_fold(thread["name"], n, m(p(thread["what"] + ".", "soft"), listed)))
         ways = [tag("li", m(tag("strong", way["name"]), *[
-            m(tag("span", row["text"], cls="ink"), self.links_line([out(row["who"], row["link"])]))
+            m(tag("span", row["text"], cls="ink"), self.backing(row))
             for row in way["rows"]])) for way in data["ways"]]
         folds.append(self.thread_fold(w("thr.how"), w("thr.how.n", n=len(ways)),
                                       m(p(w("thr.how.lead"), "soft"), tag("ul", m(*ways), cls="lst"))))

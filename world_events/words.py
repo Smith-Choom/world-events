@@ -384,6 +384,7 @@ T = {
     "case.disputed": "Disputed",
     "case.dropped": "The first report was corrected",
     "case.nostate": "No country blamed",
+    "case.claim": "A claim by {who}",
     "case.russia": "Russia",
     "case.russia.unit": "Russia, {unit}",
     "case.us": "United States, {unit}",
