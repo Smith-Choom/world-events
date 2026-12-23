@@ -1,10 +1,12 @@
 """Data to HTML. Markup lives in web/template.html; every value is escaped here."""
+import hashlib
 import html
 import os
 import re
 import shutil
 import string
 
+from . import worldmap
 from .match import signal_rows
 from .util import safe_url, when
 
@@ -15,10 +17,14 @@ FLAWS_SHOWN = 3
 BASES = {"exploited_flaw": "exploited flaws", "advisory": "advisory changed level",
          "presidential": "presidential document", "congress": "bill status"}
 CONFIDENCE = {
-    "signal_only": "Signal only. A machine saw a drop; nobody has said what it is.",
-    "single_source": "One source has reported it.",
-    "multiple_sources": "More than one source agrees that it happened. That is not agreement on why.",
+    "signal_only": ("Signal only", "", "A machine measured a drop. Nobody has said what it is."),
+    "single_source": ("Single source", "sure_half", "One source has reported it."),
+    "multiple_sources": ("Multiple sources", "sure_full",
+                         "More than one source agrees that it happened. That is not agreement on why."),
 }
+KINDS = {"outage": "Internet outage", "exploited_flaw": "Software flaws", "advisory": "Travel advisory",
+         "presidential": "Presidential document", "congress": "Bill in Congress"}
+PIN_GAP = 6  # map units: the same mark closer than this is drawn once
 PARTS = {"extent": "how widespread", "depth": "how deep the drop", "due": "fix due within 3 days",
          "ransomware": "known use in ransomware", "agreement": "more than one source",
          "fresh": "recent or still going", "cap": "limit for unexplained signals"}
@@ -117,33 +123,6 @@ def _why(event):
     return "%s = %d points." % (" ".join(parts), score["total"])
 
 
-def _event(t, event, more=""):
-    news = ""
-    if event["related_news"]:
-        news = t["news"].substitute(items="\n".join(
-            t["news_item"].substitute(link=_link(a["link"], True), headline=e(a["headline"]),
-                                      outlet=e(a["outlet"]), seen=e(when(a["seen"])))
-            for a in event["related_news"]))
-    reports = event["reports"]
-    shown = [_report(t, r) for r in reports[:8]]
-    if len(reports) > 8:
-        shown.append("<li>%d more measurements are in data.json.</li>" % (len(reports) - 8))
-    where = ""
-    if event["places"] or event["kind"] == "outage":
-        where = t["where"].substitute(text=e(_where(event["places"])))
-    facts = "\n".join(t["fact"].substitute(text=e(f)) for f in event.get("facts", []))
-    return t["event"].substitute(
-        title=e(event["title"]), when=e(_when(event)), where=where, facts=facts, cause=_cause(t, event),
-        confidence=e(CONFIDENCE[event["confidence"]]), reports="\n".join(shown), news=news,
-        total=event["score"]["total"], why=e(_why(event)), more=more)
-
-
-def _list(t, events, empty):
-    if not events:
-        return t["empty"].substitute(text=e(empty))
-    return t["list"].substitute(items="\n".join(_event(t, ev) for ev in events))
-
-
 def _more(t, row):
     """The other drops in a row's country, each span still listed."""
     others = sorted(row[1:], key=lambda ev: ev["started"])
@@ -158,20 +137,207 @@ def _more(t, row):
         country=e(others[0]["places"][0]["name"].split(", ")[-1]), since=e(when(others[0]["started"])), items=items)
 
 
-def _signals(t, events):
-    rows = signal_rows(events)
-    if not rows:
-        return t["empty"].substitute(text="No unexplained signals right now.")
-    items = []
-    for row in rows[:SIGNALS_SHOWN]:
-        more = _more(t, row)
-        items.append(_event(t, row[0], more))
-    out = t["list"].substitute(items="\n".join(items))
+def _id(prefix, event):
+    """A page address for an event that stays the same between builds and holds no feed text."""
+    return "%s-%s" % (prefix, hashlib.sha256(event["id"].encode("utf-8", "replace")).hexdigest()[:10])
+
+
+def _sure(t, event):
+    name, fill, _ = CONFIDENCE[event["confidence"]]
+    return t["sure"].substitute(name=e(name), fill=t[fill].substitute() if fill else "")
+
+
+def _news(t, event):
+    if not event["related_news"]:
+        return ""
+    return t["news"].substitute(items="\n".join(
+        t["news_item"].substitute(link=_link(a["link"], True), headline=e(a["headline"]),
+                                  outlet=e(a["outlet"]), seen=e(when(a["seen"])))
+        for a in event["related_news"]))
+
+
+def _rows(t, event):
+    """Where, when, the reason, how sure and who saw it: the same questions for every alert."""
+    def row(name, value):
+        return t["row"].substitute(name=e(name), value=value)
+
+    def para(text):
+        return t["para"].substitute(text=e(text))
+
+    out = []
+    if event["places"] or event["kind"] == "outage":
+        out.append(row("Where", para(_where(event["places"]))))
+    out.append(row("Since when" if event["kind"] == "outage" else "When", para(_when(event))))
+    if event.get("facts"):
+        out.append(row("Details", "\n".join(para(f) for f in event["facts"])))
+    cause, value = event["cause"], _cause(t, event)
+    if value:
+        if cause and cause["said_by"] == "NetBlocks" and "amid " in cause["quote"].casefold():
+            value += t["note"].substitute(text=e(
+                "“Amid” says what was going on at the time. It is not proof of the cause."))
+        out.append(row(event["cause_label"], value))
+    out.append(row("How sure", para_html(t, _sure(t, event)) +
+                   t["note"].substitute(text=e(CONFIDENCE[event["confidence"]][2]))))
+    reports = event["reports"]
+    shown = [_report(t, r) for r in reports[:8]]
+    if len(reports) > 8:
+        shown.append("<li>%d more measurements are in data.json.</li>" % (len(reports) - 8))
+    out.append(row("Seen by", "<ul>\n%s\n</ul>" % "\n".join(shown)))
+    return "\n".join(out)
+
+
+def para_html(t, markup):
+    """A paragraph around markup that is already safe."""
+    return t["para"].substitute(text=markup)
+
+
+def _alerts(t, data):
+    """The list, and one full account for each entry in it."""
+    events = data["events"] + [e_ for e_ in data["long_running"] if e_["cause"]]
+    if not events:
+        empty = t["empty"].substitute(text="Nothing reported in the last 7 days.")
+        return empty, "", []
+    fresh, old, sheets, pinned = [], [], [], []
+    for number, event in enumerate(events, 1):
+        ident = _id("e", event)
+        item = t["item"].substitute(id=ident, number=number, title=e(event["title"]), when=e(_when(event)),
+                                    sure=_sure(t, event))
+        (fresh if number <= len(data["events"]) else old).append(item)
+        sheets.append(t["sheet"].substitute(
+            id=ident, number=number, count=len(events), kind=e(KINDS[event["kind"]]), title=e(event["title"]),
+            rows=_rows(t, event), news=_news(t, event), why=e(_why(event))))
+        pinned.append((ident, str(number), event, event["places"]))
+    listing = t["items"].substitute(items="\n".join(fresh)) if fresh else t["empty"].substitute(
+        text="Nothing reported in the last 7 days.")
+    if old:
+        listing += "\n" + t["more_items"].substitute(items="\n".join(old))
+    return listing, "\n".join(sheets), pinned
+
+
+def _letter(n):
+    return chr(ord("a") + n) if n < 26 else _letter(n // 26 - 1) + _letter(n % 26)
+
+
+def _signals(t, data):
+    rows = signal_rows(data["signals"])
+    long_running = [ev for ev in data["long_running"] if not ev["cause"]]
+    shown = rows[:SIGNALS_SHOWN]
+    groups = [("Still going when last checked", [r for r in shown if any(ev["open"] for ev in r)]),
+              ("Already over", [r for r in shown if not any(ev["open"] for ev in r)]),
+              ("Still going for more than a week", signal_rows(long_running))]
+    out, pinned, count = [], [], 0
+    for heading, group in groups:
+        items = []
+        for row in group:
+            event, letter = row[0], _letter(count)
+            count += 1
+            ident = _id("s", event)
+            items.append(t["signal"].substitute(
+                id=ident, letter=letter, title=e(event["title"]), when=e(_when(event)), cause=_cause(t, event),
+                sure=_sure(t, event), rows=_rows(t, event), news=_news(t, event), why=e(_why(event)),
+                more=_more(t, row)))
+            places = []
+            for ev in row:
+                places += [p for p in ev["places"] if p not in places]
+            pinned.append((ident, letter, event, places))
+        if items:
+            out.append(t["sig_group"].substitute(heading=e(heading), items="\n".join(items)))
+    if not out:
+        out.append(t["empty"].substitute(text="No unexplained signals right now."))
     if len(rows) > SIGNALS_SHOWN:
-        out += "\n" + t["empty"].substitute(text=e(
+        out.append(t["empty"].substitute(text=e(
             "%d more countries with lower-scored signals are not shown here; they are in data.json."
-            % (len(rows) - SIGNALS_SHOWN)))
-    return out
+            % (len(rows) - SIGNALS_SHOWN))))
+    return "\n".join(out), pinned
+
+
+def _place_name(place):
+    return place["name"] if place.get("region") else "%s (the country; no closer place is given)" % place["name"]
+
+
+def _listed(numbers):
+    return numbers[0] if len(numbers) == 1 else "%s and %s" % (", ".join(numbers[:-1]), numbers[-1])
+
+
+def _map(t, alerts, signals):
+    """Markers for known places only, and the same places in words."""
+    markers, words, nowhere = [], [], []
+    for pinned, is_signal in ((alerts, False), (signals, True)):
+        kind = "Signal" if is_signal else "Alert"
+        for ident, mark, event, places in pinned:
+            if not places:
+                nowhere.append(mark)
+                continue
+            names, drawn = [], []
+            for place in places:
+                at = worldmap.point(place)
+                if not at:
+                    names.append(_place_name(place) + " (position not known, so not marked)")
+                    continue
+                names.append(_place_name(place))
+                x, y = worldmap.xy(*at)
+                if any(abs(x - a) < PIN_GAP and abs(y - b) < PIN_GAP for a, b in drawn):
+                    continue
+                drawn.append((x, y))
+                markers.append((at[0], x, y, ident, mark, is_signal, "%s %s: %s, %s" % (
+                    kind, mark, place["name"], event["title"])))
+            words.append(t["place"].substitute(sig=" sig" if is_signal else "", mark=mark, id=ident, kind=kind,
+                                               names=e("; ".join(names))))
+    halves = []
+    land = _land()
+    for index, (west, east, label) in enumerate(worldmap.HALVES):
+        x0, width = worldmap.left(west), worldmap.left(east) - worldmap.left(west)
+        pins = []
+        # Signals first, so that an alert is drawn on top of them.
+        for lon, x, y, ident, mark, is_signal, name in sorted(markers, key=lambda m: not m[5]):
+            if west <= lon < east or (index == 1 and lon == east):
+                pins.append(t["pin"].substitute(
+                    id=ident, mark=mark, label=e(name), x="%.2f" % ((x - x0) / width * 100),
+                    y="%.2f" % (y / worldmap.HEIGHT * 100),
+                    shape=t["circle" if is_signal else "square"].substitute()))
+        halves.append(t["half"].substitute(
+            side="west" if index == 0 else "east", box="%.1f 0 %.1f %d" % (x0, width, worldmap.HEIGHT),
+            label=e(label), pins="\n".join(pins),
+            land=(t["land"].substitute(d=e(land)) if index == 0 else "") + t["use"].substitute()))
+    notes = []
+    if nowhere:
+        alert_marks = [m for m in nowhere if m.isdigit()]
+        if alert_marks:
+            one = len(alert_marks) == 1
+            notes.append("%s %s %s no place, so %s not on the map." % (
+                "Alert" if one else "Alerts", _listed(alert_marks), "has" if one else "have",
+                "it is" if one else "they are"))
+    return t["map"].substitute(
+        halves="\n".join(halves),
+        places=t["places"].substitute(items="\n".join(words)) if words else t["empty"].substitute(
+            text="No alert or signal has a place to show."),
+        notes="\n".join(t["note"].substitute(text=e(n)) for n in notes))
+
+
+def _land():
+    with open(os.path.join(WEB, "land.txt"), encoding="ascii") as f:
+        return f.read().strip()
+
+
+def _summary(data):
+    asked = [s for s in data["sources"] if s["enabled"]]
+    silent = bool(asked) and all(s["error"] for s in asked)
+    warning = "No source answered on the last try, so things may be missing from this page. " if silent else ""
+    return warning + _counts(data)
+
+
+def _counts(data):
+    alerts = len(data["events"]) + sum(1 for ev in data["long_running"] if ev["cause"])
+    drops = data["signals"] + [ev for ev in data["long_running"] if not ev["cause"]]
+    first = "No alerts." if not alerts else "%d alert%s." % (alerts, "" if alerts == 1 else "s")
+    if not drops:
+        return first + " No unexplained signals."
+    countries = len({ev["places"][0]["country"] for ev in drops})
+    going = sum(1 for ev in drops if ev["open"])
+    return "%s %d measured drop%s in %d %s %s no explanation; %s still going at the last check." % (
+        first, len(drops), "" if len(drops) == 1 else "s", countries,
+        "country" if countries == 1 else "countries", "has" if len(drops) == 1 else "have",
+        "none was" if not going else "%d %s" % (going, "was" if going == 1 else "were"))
 
 
 def _military(t, items):
@@ -196,34 +362,32 @@ def _notice(t, n):
 
 def _source(t, s):
     if not s["enabled"]:
-        status = "Off: waiting for its key"
+        state, status = "off", "– Off: waiting for its key"
     elif s["stale"]:
-        status = "⚠ Out of date: " + (s["error"] or "not answering")
+        state, status = "stale", "⚠ Out of date: " + (s["error"] or "not answering")
     elif s["error"]:
-        status = "⚠ Failed on the last try: " + s["error"]
+        state, status = "failed", "⚠ Failed on the last try: " + s["error"]
     else:
-        status = "✓ Working"
+        state, status = "ok", "✓ Working"
     newest = "none yet"
     if s["newest"]:
         newest = when(s["newest"], "date" if s["date_only"] else "minute")
     return t["source"].substitute(
-        home=_link(s["home"]), label=e(s["label"]), status=e(status), note=e(s["note"]),
+        state=state, home=_link(s["home"]), label=e(s["label"]), status=e(status), note=e(s["note"]),
         checked=e(when(s["last_success"]) if s["last_success"] else "never"),
         newest=e(newest))
 
 
 def page(data):
     t = blocks()
-    long_running = ""
-    if data["long_running"]:
-        long_running = t["long_running"].substitute(body=_list(t, data["long_running"], ""))
+    listing, sheets, alert_pins = _alerts(t, data)
+    signals, signal_pins = _signals(t, data)
     cloudflare_on = any(s["name"] == "cloudflare" and s["enabled"] for s in data["sources"])
     return t["page"].substitute(
         built_iso=e(data["built_at"]), built=e(when(data["built_at"])), stale_hours=int(data["page_stale_hours"]),
-        notices="\n".join(_notice(t, n) for n in data["notices"]),
-        reported=_list(t, data["events"], "Nothing reported in the last 7 days."),
-        signals=_signals(t, data["signals"]), military=_military(t, data["military"]),
-        long_running=long_running,
+        notices="\n".join(_notice(t, n) for n in data["notices"]), summary=e(_summary(data)),
+        listing=listing, sheets=sheets, signals=signals, map=_map(t, alert_pins, signal_pins),
+        military=_military(t, data["military"]),
         sources="\n".join(_source(t, s) for s in data["sources"]),
         credit_cloudflare=' Outage records: Cloudflare Radar, <a href="https://creativecommons.org/licenses/by-nc/4.0/" '
                           'rel="noopener noreferrer">CC BY-NC 4.0</a>.' if cloudflare_on else "") + "\n"

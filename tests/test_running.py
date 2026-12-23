@@ -160,7 +160,7 @@ class StalePage(Folder):
         page = read(self.folder, "index.html")
         self.assertIn('data-built="2026-12-23T17:00:00Z" data-stale-hours="2"', page)
         self.assertIn('id="old-page" class="warning" role="alert" hidden>⚠ Warning: this page is old.', page)
-        self.assertIn('<script src="app.js" defer></script>', page)
+        self.assertIn('<script src="app.js"></script>', page)
         # And for a reader without script.
         self.assertIn("If that is more than 2 hours ago, this page is out of date.", page)
 
@@ -390,13 +390,13 @@ class Reading(Folder):
     def test_page_structure(self):
         run(self.folder, Internet())
         page = read(self.folder, "index.html")
-        for part in ('<html lang="en">', "Content-Security-Policy", "default-src 'none'", '<main id="main">',
-                     "Skip to the events", "<caption>", 'scope="row"', "<details>"):
+        for part in ('<html lang="en">', "Content-Security-Policy", "default-src 'none'", '<main id="main"',
+                     "Skip to the alerts", '<ul class="srcs">', "<dt>How sure</dt>", "<details"):
             self.assertIn(part, page)
         for part in (" style=", " onclick=", " onload=", "<style"):
             self.assertNotIn(part, page)
         # Reported events come before unexplained signals.
-        self.assertLess(page.index("Reported events"), page.index("Unexplained signals"))
+        self.assertLess(page.index("Alerts, most important first"), page.index("Signals without explanation"))
         # State is said in words, not only shown.
         self.assertIn("✓ Working", page)
         self.assertIn("Off: waiting for its key", page)
@@ -412,7 +412,7 @@ class LabelAndFilterLog(Folder):
             else:
                 self.assertEqual((event["kind"], event["cause_label"]), ("exploited_flaw", "What the flaws are"))
         page = read(self.folder, "index.html")
-        self.assertIn("Likely cause: NetBlocks says:", page)
+        self.assertIn("<dt>Likely cause</dt><dd><p>NetBlocks says:", page)
         self.assertIn(">No explanation found yet.<", page)
 
     def test_each_drop_let_through_is_logged_with_why(self):

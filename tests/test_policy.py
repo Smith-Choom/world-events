@@ -42,7 +42,7 @@ class Flaws(Folder):
         self.assertEqual(len(new["more_causes"]), 1)
         self.assertTrue(events["cisa:2026-12-18"]["title"].startswith("Ten software flaws"))
         page = read(self.folder, "index.html")
-        self.assertIn("What the flaws are: all 10, in CISA", page)
+        self.assertIn("<dt>What the flaws are</dt><dd><details>\n<summary>All 10, in CISA", page)
         self.assertIn("Added Dec 22, 2026 (date only).", page)
         self.assertNotIn("Dec 21, 2026, ", page)
 
@@ -101,7 +101,7 @@ class Advisories(Folder):
                          "Reconsider travel to the United Arab Emirates due to terrorism and armed conflict.")
         self.assertEqual(event["places"][0]["country"], "AE")
         self.assertIn("It was Level 3: Reconsider Travel.", event["facts"])
-        self.assertIn("Reason given: State Department says:", read(self.folder, "index.html"))
+        self.assertIn("<dt>Reason given</dt><dd><p>State Department says:", read(self.folder, "index.html"))
 
     def test_level_down(self):
         (event,), _ = self.two_runs(Russia=3)
