@@ -399,5 +399,15 @@ class Keepalive(unittest.TestCase):
         runs = sorted(dt.date(year, month, int(day)) for year in (2027, 2028) for month in range(1, 13) for day in days)
         self.assertLess(max((b - a).days for a, b in zip(runs, runs[2:])), 60)
 
+
+class CongressNow(Folder):
+    def test_after_an_answer_and_a_failed_try(self):
+        internet = Internet()
+        run(self.folder, internet, env=KEYS)
+        internet.broken["congress"] = "timeout"
+        run(self.folder, internet, "2026-12-23T18:00:00Z", env=KEYS)
+        self.assertIn("We cannot check Congress right now.", row(read(self.folder, "index.html"), "washington"))
+        self.assertNotIn("We cannot check Congress yet", text(read(self.folder, "index.html")))
+
 if __name__ == "__main__":
     unittest.main()

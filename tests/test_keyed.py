@@ -9,7 +9,7 @@ from test_policy import Folder
 CLOUDFLARE = "cf-made-up-0123456789abcdef"
 CONGRESS = "cg-made-up-fedcba9876543210"
 ENV = {"CLOUDFLARE_API_TOKEN": CLOUDFLARE, "CONGRESS_API_KEY": CONGRESS}
-CANNOT = "We cannot check Congress yet."
+CANNOT = "We cannot check Congress right now."
 
 
 def note(number, start, cause, places=(), end=None, kind="NATIONWIDE"):

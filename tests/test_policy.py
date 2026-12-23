@@ -211,7 +211,7 @@ class Bills(Folder):
         self.assertTrue(of_kind(data, "congress"))
         page = read(self.folder, "index.html")
         self.assertIn("We have not read every bill yet", page)
-        self.assertNotIn("We cannot check Congress yet", page)
+        self.assertNotIn("We cannot check Congress right now", page)
         self.assertNotIn("Congress.gov has not answered yet", page)
 
     def test_a_congress_that_answers_no_lookup_at_all_is_a_failure(self):

@@ -295,7 +295,7 @@ Replaces the layout section 12 describes. The warning box, the Sources section a
 - A product in the hand-kept table gets a plain name, who it is for and an update link. Any other shows the name CISA gives it. "Install the latest update" shows only under the table's conditions.
 - A place without a known position has no marker; rows and lists still name it. "Washington" means the state only when the post says so ("western Washington" not followed by D.C., "Washington state", "state of Washington"). A bare "Washington" gives no place.
 - A Cloudflare note that names no place was dropped before. It is now kept, shows as "place not given" and gets no marker.
-- "We cannot check Congress yet" shows while Congress is off or its last read failed.
+- "We cannot check Congress right now" shows while Congress is off or its last read failed.
 - Where the built page differs from the layout reference: markers for every known place of an alert, not only the first; a label may sit under or to the other side of its marker so crowded names both show; source notes, the `data.json` link and an owners line are added under About; the dip score reads "how deep the drop".
 
 ## 14. US and Russia, our own guess, and Congress fixes (2026-12-23)

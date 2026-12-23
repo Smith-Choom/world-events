@@ -59,7 +59,7 @@ T = {
     "row.wash.unsigned": "New from the President: “{title}”.",
     "row.wash.bill": "A security bill {step}: {title}.",
     "row.wash.none": "No new security order in the Federal Register.",
-    "row.wash.congress": "We cannot check Congress yet.",
+    "row.wash.congress": "We cannot check Congress right now.",
     "strip.dips": "{n} unexplained internet dips",
     "strip.dips.one": "1 unexplained internet dip",
     "strip.dips.open": "In {c}. {open} still going when we last checked.",

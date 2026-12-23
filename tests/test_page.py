@@ -435,11 +435,11 @@ class Sentences(unittest.TestCase):
 
     def test_congress_not_connected_is_said(self):
         page = render.page(only())
-        self.assertIn("We cannot check Congress yet.", row(page, "washington"))
+        self.assertIn("We cannot check Congress right now.", row(page, "washington"))
         data = only()
         for source in data["sources"]:
             source.update(enabled=True, last_success=data["built_at"])
-        self.assertNotIn("We cannot check Congress yet.", render.page(data))
+        self.assertNotIn("We cannot check Congress right now.", render.page(data))
 
     def test_security_holes(self):
         ios = "Apple iOS and iPadOS has a hole."
