@@ -497,5 +497,23 @@ class MemoryAddress(unittest.TestCase):
         self.assertEqual(self.address("true"), "[https://someone.github.io/a-page/state.json]")
         self.assertEqual(self.address("false"), "[]")
 
+
+class NotPublished(unittest.TestCase):
+    def test_one_issue_after_three_failed_runs_closed_when_published(self):
+        gh, calls = Issues(), []
+        for earlier, published in ((("success", "success"), False), (("failure", "success"), False),
+                                   (("failure", "failure"), False), (("failure", "failure"), False),
+                                   (("failure", "failure"), True), (("success", "failure"), True)):
+            gh.runs = list(earlier)
+            notice().notify_page(published, gh)
+            calls.append(list(gh.calls))
+        self.assertEqual(calls, [[], [], ["create"], ["create"], ["create", "close"], ["create", "close"]])
+
+    def test_the_job_runs_when_the_build_fails(self):
+        job = workflow("publish.yml").split("\n  notice:\n")[1]
+        self.assertIn("needs: [build, deploy]", job)
+        self.assertIn("if: ${{ always() && ", job)
+        self.assertIn("actions: read", job)
+
 if __name__ == "__main__":
     unittest.main()

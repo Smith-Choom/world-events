@@ -244,7 +244,7 @@ The site publishes `state.json`: advisory levels, open outages, items seen, last
 
 - The whole-page warning is worked out in the reader's browser, so it appears even if GitHub has stopped running the job. It uses words and a symbol, not only colour.
 - "Quiet" is not "broken": NetBlocks posts 3 to 4 times a week, so its newest post date is shown separately from its last successful check.
-- **Telling the owner:** when a source passes its limit, the job opens one GitHub issue and closes it on recovery. That gives one email, not 48 a day. If the whole job fails, GitHub can [email](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs) the person who created the schedule, if those notifications are on.
+- **Telling the owner:** when a source passes its limit, the job opens one GitHub issue and closes it on recovery. That gives one email, not 48 a day. If three runs in a row do not publish the page, one issue says so. If the whole job fails, GitHub can [email](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs) the person who created the schedule, if those notifications are on.
 - **60 days:** GitHub [turns off schedules](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) in public repositories after 60 days without activity. A separate monthly job commits a one-line date file: 12 tiny commits a year. It reads no feeds. If it fails, it opens an issue too.
 
 ## 8. Security
@@ -273,7 +273,7 @@ Flight tracking, accounts, paid services, ThousandEyes, AI summaries, non-Englis
 - **Cause:** no alert without a quote, name and link; `UNKNOWN` must show "No explanation found yet"; news must never fill it.
 - **False alarms:** the saved 62-country IODA burst must produce no alerts and one notice.
 - **Failed sources:** each source in turn raises a simulated timeout, returns 403, returns nothing, or returns broken data; the page must still publish. A request that really hangs (a local server that never answers) is tested for the time budget, the news files and the bill lookups.
-- **Notices:** one issue per failure, closed on recovery, a stranger's issue left alone. Tested against a stand-in for `gh`; no real issue has been opened or closed yet.
+- **Notices:** one issue per failure, closed on recovery, a stranger's issue left alone. Tested against a stand-in for `gh`; no real issue has been opened or closed yet. The notice about a page that is not published has not run on GitHub yet either.
 - **Stale data:** a page built with old times must warn, including with the schedule stopped.
 - **State:** missing, damaged and first-run state must not create false advisory changes.
 - **Time:** both daylight saving changes, and date-only items.

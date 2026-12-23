@@ -17,7 +17,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    # Ten sources with 60 seconds each could fill ten minutes on their own.
+    # Seventeen sources with 60 seconds each could fill seventeen minutes on their own.
     timeout-minutes: 20
     outputs:
       health: ${{ steps.build.outputs.health }}
@@ -80,13 +80,15 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
-  # One issue per source that stops answering, closed when it comes back.
+  # One issue per source that stops answering, and one when the page itself is not
+  # published three times in a row. Each is closed when it comes back.
   notice:
-    needs: build
-    if: ${{ !github.event.repository.private }}
+    needs: [build, deploy]
+    if: ${{ always() && !github.event.repository.private }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
+      actions: read
       contents: read
       issues: write
     steps:
@@ -96,4 +98,6 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           HEALTH: ${{ needs.build.outputs.health }}
+          BUILD: ${{ needs.build.result }}
+          DEPLOY: ${{ needs.deploy.result }}
         run: python3 tools/notify.py
