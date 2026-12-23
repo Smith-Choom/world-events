@@ -409,5 +409,17 @@ class CongressNow(Folder):
         self.assertIn("We cannot check Congress right now.", row(read(self.folder, "index.html"), "washington"))
         self.assertNotIn("We cannot check Congress yet", text(read(self.folder, "index.html")))
 
+
+def web(name):
+    with open(os.path.join(ROOT, "web", name), encoding="utf-8") as f:
+        return f.read()
+
+
+class Styles(unittest.TestCase):
+    def test_the_two_columns_are_placed_only_when_there_are_two(self):
+        for column in (".mapcol{grid-column:1;", ".rail{grid-column:2;"):
+            for before in web("style.css").split(column)[:-1]:
+                self.assertTrue(before.endswith('html:not([data-size="3"]) '), column)
+
 if __name__ == "__main__":
     unittest.main()
