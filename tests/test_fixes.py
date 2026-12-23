@@ -458,5 +458,10 @@ console.log(JSON.stringify(gone));
             self.assertEqual("js" in json.loads(done.stdout), unfolded, safari)
         self.assertIn("dialog:not([open]){display:none}", web("style.css"))
 
+
+class LongNumber(unittest.TestCase):
+    def test_it_may_break_when_the_screen_is_very_narrow(self):
+        self.assertIn("@media(max-width:14em){.nb{white-space:normal}}", web("style.css").split(".nb{white-space:nowrap}")[1])
+
 if __name__ == "__main__":
     unittest.main()

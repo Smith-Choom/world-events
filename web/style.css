@@ -53,3 +53,4 @@ dialog{width:min(46rem,94vw);max-height:90vh;border:0;border-radius:1rem;padding
 .board.on .slot{display:block;overflow:visible}.board.on :is(.rows,.mapcol),main:has(.board.on) .status,html.shut:has(dialog[open]) .wrap{display:none}.board.on .rail{grid-column:1}
 html.shut{overflow:visible}dialog[open]{position:absolute;inset:0 0 auto;width:auto;max-width:none;height:auto;max-height:none;overflow:visible}dialog::backdrop{display:none}}
 dialog:not([open]){display:none}
+@media(max-width:14em){.nb{white-space:normal}}
