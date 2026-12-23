@@ -92,7 +92,8 @@ def fetch(url, headers=None, max_bytes=MAX_BYTES, timeout=TIMEOUT, retries=1, pa
             held = str((exc.headers or {}).get("Age") or "")
             error, retry = FetchError("%s answered %d" % (host, exc.code), exc.code,
                                       age=int(held) if held.isdigit() and len(held) < 7 else None), exc.code >= 500
-            exc.close()
+            if exc.fp is not None:  # Python 3.9 cannot close an answer with no body
+                exc.close()
         except FetchError as exc:
             error, retry = FetchError("%s: %s" % (host, exc), exc.status, exc.timed_out), False
         except (socket.timeout, TimeoutError):

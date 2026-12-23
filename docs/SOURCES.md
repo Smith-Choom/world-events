@@ -47,6 +47,7 @@ Tested 2026-12-23 from this Mac's connection, with a plain generic client name, 
 
 ## 4. GDELT
 - `http://data.gdeltproject.org/gdeltv2/lastupdate.txt` redirects to https; use https directly. New files every 15 minutes, posted about 10 minutes before the time in their name.
+- Fetch the files themselves from `https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/`: the same store, and a missing file is not cached there (see PROPOSAL.md).
 - Sizes per 15 minutes (zipped): events 50 to 85 KB, mentions 120 to 130 KB, GKG 4.4 to 6.7 MB (about 17 MB unzipped, about 1,300 articles).
 - **Only GKG is needed.** It has the headline, link, places and themes. Events has no headline. Mentions only counts coverage.
 - Cost: two files a run, about 11 MB and a few seconds; about 550 MB a day of downloads, none of it kept.

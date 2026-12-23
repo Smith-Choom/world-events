@@ -18,6 +18,9 @@ from ..util import UTC, clean, iso, parse_time, safe_url
 NAME, LABEL, KIND, STALE_HOURS = "gdelt", "GDELT", "news", 3
 HOME = "https://www.gdeltproject.org/"
 BASE = "https://data.gdeltproject.org/gdeltv2/"
+# The files themselves come from the same store's direct address. On the named address a
+# "not found" may be kept by a shared cache for an hour; here it is marked not to be kept.
+FILES = "https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/"
 FILES_PER_RUN = 8      # two hours of catching up at most
 FIRST_RUN_FILES = 4
 KEEP_HOURS = 72
@@ -137,7 +140,7 @@ def collect(ctx, previous):
     absent, other = [], None  # listed but answered 404; any failure of another kind
     for t in wanted:
         try:
-            fresh += read_file(ctx.fetch(BASE + _stamp(t), max_bytes=MAX_FILE)[1])
+            fresh += read_file(ctx.fetch(FILES + _stamp(t), max_bytes=MAX_FILE)[1])
             read.append(t)
             if not unread:  # stops before a gap, so the next run asks again
                 through = max(through or t, t)

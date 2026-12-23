@@ -12,6 +12,7 @@ class Stand(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         name = self.path.rsplit("/", 1)[-1]
         self.server.asked.append(name)
+        self.server.paths.append(self.path)
         if name == "lastupdate.txt":
             code, body = 200, ("1 x http://data.gdeltproject.org/gdeltv2/%s.gkg.csv.zip\n" % self.server.listed).encode()
         elif name[:14] in self.server.there:
@@ -33,6 +34,7 @@ class Late(unittest.TestCase):
     def setUp(self):
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Stand)
         self.server.asked, self.server.there, self.server.refusal = [], set(), 404
+        self.server.paths = []
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
@@ -42,7 +44,8 @@ class Late(unittest.TestCase):
 
         class Local:
             def open(self, req, timeout):
-                return opener.open(req.full_url.replace("https://data.gdeltproject.org/", stand), timeout=timeout)
+                url = req.full_url.replace(gdelt.FILES, stand + "files/").replace(gdelt.BASE, stand)
+                return opener.open(url, timeout=timeout)
 
         net._opener = Local()
         self.addCleanup(setattr, net, "_opener", opener)
@@ -54,6 +57,11 @@ class Late(unittest.TestCase):
 
     def files(self):
         return [n[8:12] for n in self.server.asked if n.endswith(".zip")]
+
+    def test_files_come_from_the_direct_address_and_the_list_does_not(self):
+        self.read("20261223170000", "161500 163000 164500 170000", {})
+        self.assertEqual([p.startswith("/files/") for p in self.server.paths], [False, True, True, True, True])
+        self.assertTrue(gdelt.FILES.startswith("https://storage.googleapis.com/data.gdeltproject.org/"))
 
     def test_the_earlier_file_is_used_and_the_missed_one_comes_next_run(self):
         first = self.read("20261223170000", "161500 163000 164500", {})
