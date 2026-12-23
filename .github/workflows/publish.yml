@@ -1,0 +1,97 @@
+name: Publish page
+
+# THE SCHEDULE IS SWITCHED OFF while this repository is private.
+# To switch it on (see README.md, "Going public"):
+#   1. Make the repository public.
+#   2. Settings > Pages > Build and deployment > Source: GitHub Actions.
+#   3. Remove the "# " in front of the two schedule lines below.
+# Started by hand while private, it tests and builds but publishes nothing.
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: "17,47 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      health: ${{ steps.build.outputs.health }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # By hand only, so a test can never stop the scheduled page.
+      - name: Test
+        if: github.event_name == 'workflow_dispatch'
+        run: python3 -m unittest discover -s tests -t tests
+
+      - name: Get the spare copy of the memory
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .state
+          key: state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: state-
+
+      - name: Fetch and build
+        id: build
+        env:
+          # Keys reach this step only.
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WORLD_EVENTS_STATE_URL: ${{ !github.event.repository.private && format('https://{0}.github.io/{1}/state.json', github.repository_owner, github.event.repository.name) || '' }}
+        run: |
+          python3 -m world_events
+          echo "health=$(python3 tools/health.py out/data.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the spare copy of the memory
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .state
+          key: state-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Pack the page
+        if: ${{ !github.event.repository.private }}
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: out
+
+  deploy:
+    needs: build
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # One issue per source that stops answering, closed when it comes back.
+  notice:
+    needs: build
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          HEALTH: ${{ needs.build.outputs.health }}
+        run: python3 tools/notify.py
