@@ -1,0 +1,52 @@
+# World Events
+
+One page of public-source events: internet outages first, with the reason **only when a named source states it**, in that source's own words and with a link.
+
+What is built: NetBlocks posts, IODA measurements, and GDELT headlines for "possibly related". A Cloudflare Radar adapter is written and tested against the documentation's example, but **not yet tried on live data**; it stays off while its key is empty. The plan is in [docs/PROPOSAL.md](docs/PROPOSAL.md), what each source returns in [docs/SOURCES.md](docs/SOURCES.md).
+
+**Not switched on:** the repository is private, nothing is published and no schedule runs.
+
+## Run it
+```sh
+./run
+```
+Builds `out/index.html` from live sources and opens it. The memory between runs is kept in `.state/`. Python standard library only.
+
+Python 3.9 and newer work, with one exception: macOS's own 3.9 cannot connect to GDELT (no TLS 1.3), so `./run` uses a newer Python when there is one.
+
+Keys are optional for this stage. To try Cloudflare, put `CLOUDFLARE_API_TOKEN` in `.env` (see `.env.example`; `.env` is never committed), then compare the first answer with `docs/samples/cloudflare-outage-from-docs.json`.
+
+## Test
+```sh
+python3 -m unittest discover -s tests -t tests
+```
+Offline, on trimmed real records. The check of the page's "old page" script needs `node` and is skipped without it.
+
+## Going public
+Do these in order. Actions run logs become public with the repository.
+
+1. Repository **Settings > General > Change visibility > Public**.
+2. **Settings > Pages > Build and deployment > Source: GitHub Actions**.
+3. In `.github/workflows/publish.yml`, remove the `# ` in front of `schedule:` and `- cron:`.
+4. Do the same in `.github/workflows/keepalive.yml`.
+5. Commit and push.
+6. **Actions > Publish page > Run workflow**, then open `https://<account>.github.io/world-events/`. The first build says "History was reset"; that is expected.
+7. Optional: **Settings > Secrets and variables > Actions**, add `CLOUDFLARE_API_TOKEN`.
+8. To hear about failures: turn on email for failed Actions runs, and watch the repository's issues. One issue opens per source that stops answering and closes when it returns.
+
+To switch off again, put the `# ` back.
+
+## Layout
+| Path | What |
+|---|---|
+| `world_events/sources/` | one adapter per source; add a file and list it in `__init__.py` |
+| `world_events/match.py` | same event, possibly related, score |
+| `world_events/state.py` | memory between runs, lost and damaged |
+| `web/template.html`, `web/style.css` | all of the markup and looks |
+| `web/app.js` | the "this page is old" warning; the content needs no script |
+| `tools/probe.py` | asks each source once; run on GitHub by the Probe workflow |
+
+Output: `index.html`, `data.json` (the events), `state.json` (the memory; public data only), `filter-log.json` (each measured drop the filter let through, and why; review it two weeks after going public).
+
+## Credits
+Outage reports: [NetBlocks](https://netblocks.org/) (short quotes and links). Outage signals and place list: [IODA, Georgia Tech](https://ioda.inetintel.cc.gatech.edu/). News matching and country codes: [the GDELT Project](https://www.gdeltproject.org/). Outage records, when switched on: Cloudflare Radar, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), so the site must stay free of ads.

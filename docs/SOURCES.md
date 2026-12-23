@@ -1,6 +1,6 @@
 # Source tests
 
-Tested 2026-12-23 from a home connection, with a plain generic client name. Not yet tested from a GitHub Actions runner. Trimmed records are in [`samples/`](samples/).
+Tested 2026-12-23 from a home connection, with a plain generic client name, and the same day [from a GitHub Actions runner](#from-githubs-servers). Trimmed records are in [`samples/`](samples/).
 
 | # | Source | Result | Says why? |
 |---|---|---|---|
@@ -101,7 +101,34 @@ Tested 2026-12-23 from a home connection, with a plain generic client name. Not 
 - Licence: [CC0](https://www.cisa.gov/sites/default/files/licenses/kev/license.txt); no CISA logo.
 - Official [GitHub copy](https://github.com/cisagov/kev-data) had the same version and count: a good fallback.
 
-## At risk from GitHub's servers
-Most at risk: State, CISA, Mastodon, Navy, Air Force and USNI, because their sites filter automated traffic. Congress.gov, Federal Register, IODA, GDELT and Cloudflare are less likely to block, but also untested there.
+## From GitHub's servers
+Run 2026-12-23 17:33Z by the hand-started [probe workflow](../.github/workflows/probe.yml) on `ubuntu-24.04`, Python 3.12.3, client name `world-events/1.0`. **Nothing was blocked.**
 
-First job in the build step: a hand-started "probe" workflow that requests each address once and prints only the status, size and newest date. Nothing else gets built on a source until it passes there.
+| Source | Stage | From GitHub | Status | Bytes | Newest record |
+|---|---|---|---|---|---|
+| Cloudflare Radar, no key | now (off) | Reached; needs the key | 400 | - | not seen |
+| IODA country alerts | now | Works | 200 | 15,078 | 12-23 16:35Z |
+| IODA region alerts | now | Works | 200 | 37,078 | 12-23 16:45Z |
+| IODA region list | (built in) | Works | 200 | 870,706 | 4,884 places |
+| NetBlocks, Mastodon API | now | Works | 200 | 197,675 | 12-21 16:22Z |
+| NetBlocks, Mastodon RSS | fallback | Works | 200 | 40,566 | 12-21 16:22Z |
+| GDELT file list | now | Works | 200 | 320 | 12-23 17:30Z |
+| GDELT GKG file | now | Works | 200 | 5,882,494 | 12-23 17:30Z |
+| State advisories | later | Works | 200 | 493,489 | 12-21 00:00Z |
+| Federal Register | later | Works | 200 | 35,461 | 12-17 (date) |
+| CISA KEV | later | Works | 200 | 2,005,563 | 12-22 (date) |
+| CISA KEV GitHub copy | later, fallback | Works | 200 | 2,005,563 | 12-22 (date) |
+| Congress.gov, `DEMO_KEY` | later | Works | 200 | 879 | 12-23 (date) |
+| USNI News | later | Works | 200 | 357,744 | 12-23 15:57Z |
+| Navy feed | later | Works | 200 | 14,624 | 12-23 13:12Z |
+| Air Force feed | later | Works | 200 | 12,149 | 12-22 15:30Z |
+| War Department feed | not used | Answered this time | 200 | 9,854 | 12-22 22:56Z |
+| White House actions feed | maybe later | Works | 200 | 509,680 | 12-21 21:29Z |
+
+Notes from the same day:
+- **War Department:** it returned 403 to every try earlier in the day. The probe's address (`war.gov`, Site=945) answered 200 both from home and from GitHub an hour later. Treat it as unreliable; it is not used.
+- **GDELT needs TLS 1.3.** The Python 3.9 that comes with macOS (LibreSSL 2.8) cannot connect; Python 3.14, curl and the runner can. `./run` picks a newer Python.
+- **IODA's region list** returns 2,000 places unless `limit` is given.
+- **Congress.gov `DEMO_KEY`** answered 429 from home (allowance used up by earlier tests) and 200 from GitHub. A real key is still needed.
+
+One success does not promise the next: sites that filter automated traffic (State, CISA, Mastodon, the military feeds) can start refusing at any time. The page says so when a source stops answering.

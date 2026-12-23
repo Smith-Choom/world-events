@@ -1,11 +1,49 @@
 # Proposal for version 1
 
-Status: waiting for approval. Nothing here is built. Facts about the sources are in [SOURCES.md](SOURCES.md).
+Status: **approved 2026-12-23. The first stage is built** (IODA, NetBlocks, GDELT; Cloudflare written but switched off and not yet tried on live data). Facts about the sources are in [SOURCES.md](SOURCES.md).
+
+## Chosen
+- IODA, NetBlocks and GDELT first, end to end. Cloudflare is added when its key is in.
+- Explained alerts first; unexplained signals in their own short list below.
+- "Possibly related" news only when place, time **and** topic all fit. News never fills in a cause and never raises the score.
+- Military news: USNI News plus the official Navy and Air Force feeds, in a separate list (a later stage).
+- Plain Python, standard library only, plus one tiny automatic commit a month for GitHub's 60-day rule.
+- Repository and page under the project's GitHub account, named `world-events`.
+- Memory: read back the published `state.json`, with the Actions cache as the spare.
+
+## Changes made while building
+Each is the smallest correction that the evidence called for.
+
+| Change | Why |
+|---|---|
+| A NetBlocks post that says "earlier today" also matches an IODA drop from the 24 hours before it, **only when both name the same region**. | The Pavlodar post (12-12 22:49Z) came 22 hours after IODA's drop in Pavlodar began (00:00Z, over by 10:20Z). Under the 12-hour rule alone one outage showed twice, once as "unexplained". |
+| A post about a blocked platform or an app's own failure never merges with a measured drop. | "Restrictions to Telegram on multiple internet providers in Iraq and Jordan" (11-17) is not something a reachability measurement can confirm; a coinciding drop would have read as two sources agreeing. |
+| IODA readings in a burst minute neither start nor end an outage. | A faulty reading at 98% of normal would otherwise "recover" a real open outage. |
+| Cloudflare entries with no `linkedUrl` link to the Radar outage centre. It asks for 28 days, not 7. | A cause needs a link; an outage still going after a week would fall out of a 7-day request. Both untested on live data. |
+
+Points the plan left open, as built:
+- **Extent** for a NetBlocks post counts only when its words say so ("nationwide", "multiple regions", "much of"). An IODA country-level drop counts as the whole country.
+- **Depth** is the middle value of the lowest readings behind an alert, as in the test code.
+- An article whose two most-mentioned countries tie is matched to neither.
+- Unexplained drops open for more than a week are grouped apart from newer ones. The signals list shows 10; the rest are in `data.json`.
+- GDELT: at most 8 files (2 hours) are caught up per run, 4 on the first. News for events older than that is not searched for.
+- If IODA has not been read for 48 hours, open drops are forgotten, because the recovery may have been missed.
+
+Added after the design mock-ups:
+- "Likely cause" does not fit every kind of alert, so each event carries `cause_label` beside `kind`: **Likely cause** (outage), **What the flaws are** (CISA), **Reason given** (State travel advisory), **Subject** (bill). Only outages are built. "No explanation found yet" is for outages without a stated cause.
+- Every IODA drop the filter lets through is logged with the values that let it through and where it landed on the page: `filter-log.json`, carried in the memory between runs, kept 35 days. **Review it two weeks after the schedule is switched on; no limit changes before then.** It only grows while runs happen.
+
+Seen on real data and **not** changed (for the two-week review):
+- Repeated short dips in three Venezuelan states took 6 of 13 signal places on 12-23; each is a separate time span, as the overlap rule says.
+- Many active-probing drops sit between 70% and 79% of normal, just under the 80% line.
+- In the mock-up data several of eight signals looked like noise (Hong Kong, Laghouat in Algeria, two Argentine provinces).
+- A NetBlocks post merges with any drop in that country that is still open, however old.
+
 
 ## 1. Stack
-**Recommended: Python, standard library only, writing plain HTML.** One command fetches, matches, ranks and writes a folder; GitHub Actions publishes that folder. No packages to update, so there is little to break when nobody looks at it for a year. A small hand-written script in the page handles time display, preferences and the "this page is old" warning.
+**Chosen: Python, standard library only, writing plain HTML.** One command fetches, matches, ranks and writes a folder; GitHub Actions publishes that folder. No packages to update, so there is little to break when nobody looks at it for a year. A small hand-written script in the page handles time display, preferences and the "this page is old" warning.
 
-**Runner-up: Node with a static site generator such as Astro.** Nicer for a complex page, but brings hundreds of packages and regular breaking updates.
+**Not chosen: Node with a static site generator such as Astro.** Nicer for a complex page, but brings hundreds of packages and regular breaking updates.
 
 - Schedule: `17,47 * * * *`. GitHub [warns](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) that runs at the top of the hour can be late or dropped, so any single run may still be missed.
 - Cost: standard runners are [free for public repositories](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
@@ -133,8 +171,8 @@ Limits of this test: Cloudflare was missing, and only four bills were checked fo
 
 | Option | For | Against |
 |---|---|---|
-| **Read back the published site** (recommended) | No commits, no write access to the repository, visible to anyone | A bad publish could damage it |
-| **Actions cache** (recommended as the spare) | Simple | [Removed after 7 days unused](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching) |
+| **Read back the published site** (chosen) | No commits, no write access to the repository, visible to anyone | A bad publish could damage it |
+| **Actions cache** (chosen as the spare) | Simple | [Removed after 7 days unused](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching) |
 | Artifacts | Kept up to 90 days | More steps to find the last good one |
 | Force-pushed data branch | Easy to inspect | The job that reads untrusted feeds would need write access to the code |
 
