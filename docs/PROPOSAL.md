@@ -232,3 +232,9 @@ Flight tracking, accounts, paid services, ThousandEyes, AI summaries, non-Englis
 - **Time:** both daylight saving changes, and date-only items.
 - **Safety:** hostile headlines (`<script>`, `javascript:` links, reversed text) must appear as harmless text; the finished site and logs are searched for both keys.
 - **Reading:** keyboard use, 200% zoom, and no meaning carried by colour alone.
+
+## 12. Changes made while building the chosen design (2026-12-23)
+- The mock-up's hand-written "What happened" row is left out: filling it would mean writing summaries, which the plan rules out.
+- A place is drawn on the map only if Natural Earth has a point for it (4541 of 4560 regions). A region without one is not moved to the middle of its country.
+- A source is called out of date only some hours after it starts failing, so a try where every source failed showed "No alerts" with no warning. The summary line now says that no source answered.
+- There is no "new since your last visit" mark, because the mock-up has none.

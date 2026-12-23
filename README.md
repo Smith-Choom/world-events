@@ -43,7 +43,9 @@ To switch off again, put the `# ` back.
 | `world_events/match.py` | same event, possibly related, score |
 | `world_events/state.py` | memory between runs, lost and damaged |
 | `web/template.html`, `web/style.css` | all of the markup and looks |
-| `web/app.js` | the "this page is old" warning; the content needs no script |
+| `web/app.js` | the "this page is old" warning, one alert open at a time, text size and colors; the content needs no script |
+| `world_events/worldmap.py`, `web/land.txt` | the map: where a known place goes, and the Natural Earth outlines |
+| `tools/build_map.py` | rebuilds the outlines and place points from downloaded Natural Earth files |
 | `tools/probe.py` | asks each source once; run on GitHub by the Probe workflow |
 
 Output: `index.html`, `data.json` (the events), `state.json` (the memory; public data only), `filter-log.json` (each measured drop the filter let through, and why; review it two weeks after going public).
