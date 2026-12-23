@@ -81,6 +81,14 @@ class LowAdvisories(unittest.TestCase):
         self.assertEqual([e["id"] for e in match.best_first(found)], ["advisory:10", "advisory:5"])
         self.assertEqual(match.document_events([document("advisory", 5)], match.parse_time("2026-12-28T00:00:00Z")), [])
 
+class LongerForSecurityDocuments(unittest.TestCase):
+    def test_others_keep_seven_days(self):
+        def document(name, **extra):
+            return dict({"id": name, "kind": "presidential", "base": 30, "extras": {},
+                         "started": "2026-12-12T00:00:00Z", "listed_from": "2026-12-15T00:00:00Z"}, **extra)
+        found = match.document_events([document("security", list_days=14), document("other")], NOW)
+        self.assertEqual([e["id"] for e in found], ["security"])
+
 
 if __name__ == "__main__":
     unittest.main()

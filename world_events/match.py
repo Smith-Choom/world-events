@@ -191,10 +191,11 @@ def document_events(events, now):
             parts["fresh"] = fresh
         parts["total"] = sum(parts.values())
         listed = parse_time(event.pop("listed_from"))
+        days = event.pop("list_days", LIST_DAYS)
         # Every change of advisory level is listed, also to Level 1 or 2; their points put them at the bottom.
         # No other kind gets around the limit.
         low = parts["total"] < MIN_SCORE and event["kind"] != "advisory"
-        if low or now - listed > dt.timedelta(days=LIST_DAYS):
+        if low or now - listed > dt.timedelta(days=days):
             continue
         event.update(score=parts, cause_label=CAUSE_LABELS[event["kind"]], long_running=False)
         out.append(event)

@@ -158,17 +158,20 @@ class Documents(Folder):
         data = run(self.folder, Internet(), "2026-12-18T17:00:00Z")
         events = of_kind(data, "presidential")
         self.assertEqual([e["title"] for e in events if e["score"]["base"] == 30],
-                         ["Protecting Americans From Foreign Extremism"])
+                         ["Protecting Americans From Foreign Extremism",
+                          "Presidential Determination Pursuant to Section 907 of the FREEDOM Support Act"])
         (event,) = [e for e in events if "Extremism" in e["title"]]
         self.assertIn("Signed Dec 9, 2026. Published in the Federal Register Dec 15, 2026.", event["facts"][0])
         self.assertIsNone(event["cause"])
         self.assertIn("4 to 7 days behind", read(self.folder, "index.html"))
         self.assertNotIn("Seafood", read(self.folder, "index.html"))
 
-    def test_listed_for_seven_days_from_publication_not_signing(self):
+    def test_listed_for_fourteen_days_from_publication_not_signing(self):
         data = run(self.folder, Internet(), "2026-12-21T17:00:00Z")  # 12 days after signing
         self.assertTrue(any("Extremism" in e["title"] for e in of_kind(data, "presidential")))
-        data = run(self.folder, Internet(), "2026-12-22T17:00:00Z")
+        data = run(self.folder, Internet(), "2026-12-28T17:00:00Z")  # published 12-15
+        self.assertTrue(any("Extremism" in e["title"] for e in of_kind(data, "presidential")))
+        data = run(self.folder, Internet(), "2026-12-29T17:00:00Z")
         self.assertFalse(any("Extremism" in e["title"] for e in of_kind(data, "presidential")))
 
 

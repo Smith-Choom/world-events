@@ -11,6 +11,7 @@ HOME = "https://www.federalregister.gov/presidential-documents"
 URL = ("https://www.federalregister.gov/api/v1/documents.json?conditions%5Btype%5D%5B%5D=PRESDOCU"
        "&order=newest&per_page=40" + "".join("&fields%5B%5D=" + f for f in (
            "title", "document_number", "publication_date", "signing_date", "subtype", "html_url")))
+SECURITY_DAYS = 14  # listed this long after publication; other documents 7 days
 # A word list on the title. It will miss some documents and catch some wrongly.
 _SECURITY = re.compile(r"\b(national (?:emergency|security|defense)|sanction|arms\b|weapon|military|armed forces|"
                        r"defense|foreign|extremis|terror|cyber|nuclear|iran|russia|china|syria|freedom support)",
@@ -39,7 +40,11 @@ def collect(ctx, previous):
     data = load_json(ctx.fetch(URL)[1])
     found = policy.rows(data.get("results") if isinstance(data, dict) else None, "list of documents")
     parsed = policy.most(policy.cleaned({"records": found}, _record), len(found))
-    return {"records": [r for r in parsed if policy.recent(r["published"], ctx.now)],
+    def keep(r):
+        days = SECURITY_DAYS + 2 if security(r["title"]) else policy.KEEP_DAYS
+        return policy.recent(r["published"], ctx.now, days)
+
+    return {"records": [r for r in parsed if keep(r)],
             "newest": policy.midnight(max(r["published"] for r in parsed))}
 
 
@@ -61,7 +66,11 @@ def events(data, now):
         facts = ["%s%s. Published in the Federal Register %s." %
                  (r["subtype"] + ". " if r["subtype"] else "", signed, when(r["published"], "date")),
                  "This source runs 4 to 7 days behind."]
-        out.append(policy.event(
+        national = security(r["title"])
+        event = policy.event(
             "presidential", "fedreg:%s" % r["number"], NAME, r["title"], r["signed"] or r["published"],
-            r["published"], 30 if security(r["title"]) else 5, r["link"], "Federal Register", facts=facts))
+            r["published"], 30 if national else 5, r["link"], "Federal Register", facts=facts)
+        if national:
+            event["list_days"] = SECURITY_DAYS
+        out.append(event)
     return out

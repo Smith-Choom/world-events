@@ -409,8 +409,10 @@ class LabelAndFilterLog(Folder):
         for event in data["events"] + data["signals"]:
             if event["kind"] == "outage":
                 self.assertEqual(event["cause_label"], "Likely cause")
-            else:
-                self.assertEqual((event["kind"], event["cause_label"]), ("exploited_flaw", "What the flaws are"))
+            elif event["kind"] == "exploited_flaw":
+                self.assertEqual(event["cause_label"], "What the flaws are")
+            else:  # a presidential document has no such text
+                self.assertEqual((event["kind"], event["cause_label"]), ("presidential", ""))
         page = read(self.folder, "index.html")
         self.assertIn("<dt>Likely cause</dt><dd><p>NetBlocks says:", page)
         self.assertIn(">No explanation found yet.<", page)
