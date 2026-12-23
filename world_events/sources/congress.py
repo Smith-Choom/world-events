@@ -184,6 +184,10 @@ def collect(ctx, previous):
         out["detail"] = "; ".join(problems + ([out["detail"]] if out.get("detail") else []))
         if not records and not subjects:
             out["problem"] = out.pop("detail")
+    wanted = [r["id"] for r in records if not naming(r["title"])]
+    if wanted and "problem" not in out:  # for the run's log: the page is the only other place it shows
+        held = "official titles held for %d of %d bills" % (sum(1 for k in wanted if official.get(k)), len(wanted))
+        out["detail"] = "; ".join([out["detail"], held] if out.get("detail") else [held])
     return out
 
 
