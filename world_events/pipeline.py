@@ -62,6 +62,7 @@ def gather(ctx, saved, log):
             continue
         slot = saved["sources"].setdefault(module.NAME, {
             "data": {}, "last_success": None, "failing_since": None, "newest": None, "error": None})
+        detail = ""
         try:
             limited = Context(_within(ctx.fetch, SOURCE_SECONDS), ctx.now, ctx.env, ctx.gdelt_files)
             data = module.collect(limited, slot["data"])
@@ -72,14 +73,16 @@ def gather(ctx, saved, log):
             error = "unexpected answer (%s)" % type(exc).__name__
         else:
             problem, newest = data.pop("problem", None), data.pop("newest", None) or slot["newest"]
+            detail = data.pop("detail", None)
+            detail = " (%s)" % detail if detail else ""
             if problem is None:
                 slot.update(data=data, last_success=iso(ctx.now), failing_since=None, newest=newest, error=None)
-                log("%s: ok, %d records" % (module.NAME, count))
+                log("%s: ok, %d records%s" % (module.NAME, count, detail))
                 continue
             slot.update(data=data, newest=newest)
             error = problem
         slot.update(error=error, failing_since=slot["failing_since"] or iso(ctx.now))
-        log("%s: FAILED: %s" % (module.NAME, error))
+        log("%s: FAILED: %s%s" % (module.NAME, error, detail))
 
 
 def source_status(ctx, saved):

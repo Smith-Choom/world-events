@@ -82,6 +82,11 @@ Seen on real data and **not** changed (for the two-week review):
 - A country named only in an "As ..." or "While ..." opening is not where the outage is. It is left out of the places, or, where the rest of the sentence names none of them, the post is an update. This turns one real post about Iran's own blackout into an update with no place, which is a miss and not an error.
 - An outage known only from NetBlocks leaves the page 7 days after its post. One that joins a measured drop still open stays longer, in `long_running`; on the current page that list is now closed until opened.
 
+**A news file listed but answering 404 (2026-12-23).** Three hand-started runs on GitHub got a 404 for a GDELT file the list named, always among the newest. The same runs read the list, and in one case other files, so GitHub's address was not being refused. From another machine the list named files that were already there: each is written about 10 minutes before the time in its name, and about a minute before it is listed. The refusal is served as cacheable for an hour, so a request that came too early at the same cache could explain it; this was not reproduced, and the cause is not proven. The log now says how old the refusal was, when the answer says.
+- A missing file is not asked for twice in a run. It is asked for again in the next run.
+- While a file at most 30 minutes older than the listed one has been read, now or earlier, a 404 is no fault. Other kinds of failure are treated as before.
+- The log names the listed file, the newest one used, those read and those missing.
+
 ## 1. Stack
 **Chosen: Python, standard library only, writing plain HTML.** One command fetches, matches, ranks and writes a folder; GitHub Actions publishes that folder. No packages to update, so there is little to break when nobody looks at it for a year. A small hand-written script in the page handles time display, preferences and the "this page is old" warning.
 

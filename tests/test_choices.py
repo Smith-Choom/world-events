@@ -93,9 +93,9 @@ class GdeltReason(unittest.TestCase):
                 return 200, b"1 x http://data.gdeltproject.org/gdeltv2/20261221150000.gkg.csv.zip\n"
             if "20261221150000" in url:
                 return 200, gkg_zip(fixture("gdelt_rows.json"))
-            raise FetchError("data.gdeltproject.org answered 404", 404)
+            raise FetchError("data.gdeltproject.org answered 500", 500)
         found = gdelt.collect(Ctx(fetch, match.parse_time("2026-12-21T15:05:00Z")), {})
-        self.assertIn("(FetchError: data.gdeltproject.org answered 404)", found["problem"])
+        self.assertIn("(FetchError: data.gdeltproject.org answered 500)", found["problem"])
         self.assertNotIn("gkg.csv", found["problem"])
 
 

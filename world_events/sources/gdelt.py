@@ -27,6 +27,7 @@ MAX_FILE = 25 * 1024 * 1024
 MAX_UNZIPPED = 120 * 1024 * 1024
 MAX_EXTRAS = 50000     # the longest real one seen was 18,111 characters
 OLD_HOURS = 2          # a new file is due every 15 minutes
+STEPS_BACK = 2         # how far behind the listed file the last one read may be
 
 _THEME = re.compile(r"POWER_OUTAGE|WITHOUT_POWER|POWER_BLACKOUT|INTERNET|TELECOM|CYBER_ATTACK|BLACKOUT")
 _HEADLINE = re.compile(r"\b(internet|outages?|blackouts?|offline|power (?:cuts?|outages?|failures?|grid)|"
@@ -109,6 +110,10 @@ def _stamp(t):
     return t.strftime("%Y%m%d%H%M%S") + ".gkg.csv.zip"
 
 
+def _short(t):
+    return t.strftime("%m-%d %H:%MZ")
+
+
 def note(data, now):
     lost = len(data.get("missed", []))
     return "%d news file%s of the last three days could not be read." % (lost, "" if lost == 1 else "s") if lost else ""
@@ -128,21 +133,31 @@ def collect(ctx, previous):
     wanted = [latest - dt.timedelta(minutes=15 * i) for i in range(limit)]
     wanted = sorted(t for t in wanted if done is None or t > done or ctx.gdelt_files)
 
-    fresh, read, failed, through, unread = [], 0, None, done, []
+    fresh, read, failed, through, unread = [], [], None, done, []
+    absent, other = [], None  # listed but answered 404; any failure of another kind
     for t in wanted:
         try:
             fresh += read_file(ctx.fetch(BASE + _stamp(t), max_bytes=MAX_FILE)[1])
-            read += 1
+            read.append(t)
             if not unread:  # stops before a gap, so the next run asks again
                 through = max(through or t, t)
         except (FetchError, SourceError) as exc:
             failed = exc
             unread.append(t)
+            if getattr(exc, "status", None) == 404:
+                age = getattr(exc, "age", None)
+                absent.append(_short(t) + (" (that answer was %d s old)" % age if age is not None else ""))
+            else:
+                other = exc
             if getattr(exc, "timed_out", False):
                 unread += [later for later in wanted if later > t]
                 break
-    if wanted and not read:
-        raise SourceError(str(failed))
+    # The file list can run ahead of the files. A 404 is then no fault while a file at most
+    # STEPS_BACK earlier has been read, now or before; the missing one is asked for next run.
+    recent = latest - dt.timedelta(minutes=15 * STEPS_BACK)
+    held = max(read + ([done] if done else []), default=None)
+    if wanted and not read and (other or held is None or held < recent):
+        raise SourceError("%s (not read: %s)" % (failed, ", ".join(absent or map(_short, unread))))
 
     # A file that failed and has now left the two-hour window is gone for good: say so.
     oldest = latest - dt.timedelta(minutes=15 * (limit - 1))
@@ -155,10 +170,15 @@ def collect(ctx, previous):
         by_link.setdefault(a["link"], a)
     cutoff = iso(ctx.now - dt.timedelta(hours=KEEP_HOURS))
     records = sorted((a for a in by_link.values() if a["seen"] >= cutoff), key=lambda a: a["seen"])[-MAX_ARTICLES:]
-    out = {"records": records, "through": iso(through) if through else None, "newest": iso(latest),
-           "unread": [iso(t) for t in unread], "missed": sorted(iso(t) for t in missed)}
+    out = {"records": records, "through": iso(through) if through else None,
+           "newest": iso(held or latest),
+           "unread": [iso(t) for t in unread], "missed": sorted(iso(t) for t in missed),
+           "detail": "listed %s, newest used %s%s%s" % (
+               _short(latest), _short(held) if held else "none",
+               ", read now " + " ".join(map(_short, read)) if read else ", nothing new read",
+               ", not there yet (404) " + ", ".join(absent) if absent else "")}
     problems = []
-    if unread:
+    if other:
         # The reason: the kind of error and its words, which name the host and status but never a path.
         problems.append("%d news file%s could not be read and will be tried again (%s: %s)" %
                         (len(unread), "" if len(unread) == 1 else "s", type(failed).__name__, failed))

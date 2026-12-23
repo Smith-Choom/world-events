@@ -18,9 +18,10 @@ SECRET_HEADERS = ("authorization", "x-api-key")
 
 
 class FetchError(Exception):
-    def __init__(self, message, status=None, timed_out=False):
+    def __init__(self, message, status=None, timed_out=False, age=None):
         super().__init__(message)
         self.status, self.timed_out = status, timed_out
+        self.age = age  # seconds a cache had already held a refusal, when it says
 
 
 class _SafeRedirect(urllib.request.HTTPRedirectHandler):
@@ -88,7 +89,10 @@ def fetch(url, headers=None, max_bytes=MAX_BYTES, timeout=TIMEOUT, retries=1, pa
         try:
             return _once(url, headers or {}, max_bytes, limit)
         except urllib.error.HTTPError as exc:
-            error, retry = FetchError("%s answered %d" % (host, exc.code), exc.code), exc.code >= 500
+            held = str((exc.headers or {}).get("Age") or "")
+            error, retry = FetchError("%s answered %d" % (host, exc.code), exc.code,
+                                      age=int(held) if held.isdigit() and len(held) < 7 else None), exc.code >= 500
+            exc.close()
         except FetchError as exc:
             error, retry = FetchError("%s: %s" % (host, exc), exc.status, exc.timed_out), False
         except (socket.timeout, TimeoutError):
