@@ -6,6 +6,7 @@ All of it is public data. Nothing in it is trusted: every record is re-checked.
 import datetime as dt
 import json
 
+from . import facts
 from .filterlog import clean_log
 from .guess import clean_history
 from .net import FetchError
@@ -19,7 +20,7 @@ MAX_STATE = 8 * 1024 * 1024
 
 def empty():
     return {"version": VERSION, "saved_at": None, "reset_on": None, "sources": {}, "news": {}, "filter_log": {},
-            "guesses": {}}
+            "guesses": {}, "facts": {}}
 
 
 def _time_or_none(value):
@@ -65,6 +66,10 @@ def parse(raw):
         out["guesses"] = clean_history(data.get("guesses"))
     except Exception:
         out["guesses"] = {}
+    try:
+        out["facts"] = facts.clean_state(data.get("facts"))
+    except Exception:
+        out["facts"] = {}
     news = data.get("news")
     if isinstance(news, dict):
         for rid, rows in news.items():

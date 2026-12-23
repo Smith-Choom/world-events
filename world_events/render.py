@@ -10,6 +10,7 @@ import shutil
 import string
 
 from . import threads, words, worldmap
+from .facts import bills
 from .match import LABELS
 from .sources import said
 from .util import EASTERN, MONTHS, parse_time, safe_url
@@ -553,10 +554,14 @@ class Page:
                                       w("guess.change.title")))
         n = len(self.bills)
         heading = "Security bills" if n > 1 else "A security bill"
-        lines = [self.policy_line(x) for x in _newest(self.bills)]
+        lines = [self.policy_line(x, True) for x in _newest(self.bills)]
         items = tag("ul", m(*[tag("li", m(strong(name), tag("span", line), links)) for name, line, links in lines]),
                     cls="lst")
-        return tag("article", m(tag("h3", heading), p(self.bills_sentence(), "lead"),
+        follows = ""
+        if any(x["bill"]["status"] == "sent" for x in self.bills):
+            follows = self.rows([("What happens next?", m(w("bill.next"), " ",
+                                                           out(w("bill.next.link"), words.CONSTITUTION)))])
+        return tag("article", m(tag("h3", heading), p(self.bills_sentence(), "lead"), follows,
                                 self.details(items, "Which bills"), *boxes), cls="item", id="bills", tabindex="-1")
 
     # ---- US and Russia
@@ -863,7 +868,7 @@ class Page:
             size = m(w("dip.size", k=max(1, min(10, round((1 - min(ratios)) * 10)))), " ", size)
         rows = [("Where", m(regions, ", ", country) if regions else country), ("Since when", since),
                 ("Likely cause", w("outage.cause.none"))] + self.same_row(x) + [
-                ("How big", size), ("How sure is this?", w("sure.machine"))]
+                ] + self.usual(x) + [("How big", size), ("How sure is this?", w("sure.machine"))]
         spans = [tag("li", w("dip.span", title=ev["title"], start=utc(ev["started"]),
                              end=utc(ev["ended"]) if ev.get("ended") else "still going")) for ev in group]
         state = w("dip.going" if x["open"] else "dip.over")
@@ -875,6 +880,23 @@ class Page:
         head = m(tag("span", w("dip.title", country=country), cls="t"), tag("span", state, cls="st"))
         return tag("details", m(tag("summary", head), tag("div", body)), cls="item dip",
                    id="dip-" + x["places"][0]["country"])
+
+    def usual(self, x):
+        """On how many of the past 30 days there was a drop here. Nothing without a count for every place."""
+        history = x.get("history")
+        if not history:
+            return []
+        counts = [days for _, days in history]
+        if len(set(counts)) == 1:
+            line = w("dip.days.each" if len(counts) > 1 else "dip.days", n=counts[0])
+        else:
+            country = x["places"][0].get("country")
+            named = [(self.regions({"places": [{"country": country, "region": region}]}) or [country_of(x["places"][0])])[0]
+                     for region, _ in history]
+            line = w("dip.days.list", places=join([m(name, " ", days) for name, days in zip(named, counts)]))
+        if min(counts) >= 10:
+            line = m(line, " ", w("dip.days.common"))
+        return [("Is this unusual here?", line)]
 
     def dips_heading(self):
         n = len(self.dips)
@@ -906,7 +928,7 @@ class Page:
             (f.get("maker_link") or "").startswith(update_address) and f.get("required_action", "").startswith("Apply")
             for f in flaws)
         added = max(f["added"] for f in flaws)
-        rows = [("Since when", w("cyber.when", ago=ago(added, True), date=dd(added, True))),
+        rows = [("Since when", w("cyber.when", ago=ago(added, True), date=dd(added, True)))] + self.attacked(flaws) + [
                 ("Who is behind it?", w("cyber.who")),
                 ("How sure is this?", w("sure.one", org=words.ORGS["CISA"])),
                 ("Do I need to do anything?",
@@ -919,9 +941,45 @@ class Page:
         due = [f["due"] for f in flaws if f.get("due")]
         known = "known" if any(f.get("ransomware") for f in flaws) else "not known"
         tech = m(p(strong(w("cyber.words"))), self.flaw_words(flaws),
-                 p(w("cyber.fixby", date=dd(min(due), True) if due else "not given", known=known)))
+                 p(w("cyber.fixby", date=dd(min(due), True) if due else "not given", known=known)),
+                 self.year(flaws))
         return self.article(None, w("cyber.title", product=row[1]), w("cyber.what"), rows, links,
                             m(self.hole_guess(flaws), self.details(tech)))
+
+    def attacked(self, flaws):
+        """The maker's own sentences on who was attacked, each said once."""
+        found = {}
+        for f in flaws:
+            a = f.get("attack")
+            if a:
+                finders = found.setdefault((a["maker"], a["said"]), [])
+                if a.get("finders") and a["finders"] not in finders:
+                    finders.append(a["finders"])
+        parts = []
+        for (maker, said), finders in found.items():
+            line = w("cyber.attacked", maker=maker, said=said)
+            if finders:
+                line = m(line, " ", w("cyber.credit", finders="; ".join(x.rstrip(". ") for x in finders)))
+            parts.append(line)
+        if not parts:
+            return []
+        return [("Who was attacked?", m(*[tag("span", part, cls="ot") for part in parts]) if len(parts) > 1
+                 else parts[0])]
+
+    def year(self, flaws):
+        """How many holes CISA listed in the past year, and how many were these makers'."""
+        newest = max(flaws, key=lambda f: f["added"])["event"].get("year")
+        if not newest:
+            return ""
+        lines = [w("cyber.year", n=newest["total"])]
+        counts = {}
+        for f in flaws:
+            counts.update(f["event"].get("year", {}).get("makers", {}))
+        for maker in dict.fromkeys(f["maker"] for f in flaws):
+            if maker in counts:
+                lines.append(w("cyber.year.one" if counts[maker] == 1 else "cyber.year.many",
+                               k=counts[maker], maker=maker))
+        return p(Markup(" ".join(lines)))
 
     def rest_article(self, heading, lead, flaws):
         return self.article(None, heading, lead, [], (),
@@ -1019,24 +1077,78 @@ class Page:
     def order_article(self, x):
         doc = x["document"]
         if doc.get("signed"):
-            key = "order.what" if doc.get("type") == "Executive Order" else "order.what.other"
-            lead = w(key, date=dd(doc["signed"], True))
+            order = doc.get("type") == "Executive Order"
+            key = "order.what.number" if order and doc.get("order") else "order.what" if order else "order.what.other"
+            lead = w(key, date=dd(doc["signed"], True), **({"number": doc["order"]} if key == "order.what.number" else {}))
         else:
             lead = w("order.published", date=dd(doc.get("published"), True))
         heading = x["title"]
         rows = [("When was it published?", w("order.when", date=dd(doc.get("published"), True))),
-                ("What does it say?", w("order.says"))]
+                ("What does it say?", self.order_says(doc))]
         return self.article(None, heading, lead, rows,
                             [out(w("link.read", org="the " + x.get("publisher", "Federal Register")), x.get("link"))],
                             self.guess(x["id"]))
 
-    def policy_line(self, x):
+    def order_says(self, doc):
+        """Its own headings and its length. No summary."""
+        pages = doc.get("pages")
+        if pages == 1:
+            says = w("order.length.one")
+        elif pages:
+            says = w("order.length", n=words.PAGES.get(pages, pages))
+        else:
+            says = w("order.says")
+        if doc.get("parts"):
+            says = m(w("order.parts", headings=Markup(", ").join(m("“", h, "”") for h in doc["parts"])), " ", says)
+        return says
+
+    def bill_facts(self, bill):
+        """The summary by Congress's researchers, the votes and the sponsor, when the bill's file was read."""
+        found = bill.get("file")
+        if not found:
+            return []
+        summary, lines = found["summary"], []
+        if summary:
+            lines.append(w("bill.summary", version=self.version(summary), words=summary["text"]))
+        else:
+            lines.append(w("bill.summary.none"))
+        rest = [w("bill.vote." + v["how"], chamber=v["chamber"], date=self.bill_day(v["date"]),
+                  final=w("bill.vote.final") if v["final"] else "",
+                  **({"yeas": v["yeas"], "nays": v["nays"]} if v["how"] == "count" else {}))
+                for v in found["votes"]]
+        who = found["sponsor"]
+        if who:
+            rest.append(w("bill.sponsor", title=who["title"], name=who["name"], party=bills.PARTIES[who["party"]],
+                          state=bills.STATES[who["state"]]))
+        if rest:
+            lines.append(Markup(" ".join(rest)))
+        return lines
+
+    def bill_day(self, date):
+        """A vote can be a year old, so then the year is said."""
+        t = parse_time(date)
+        return m(_day(t), "" if t.year == parse_time(self.data["built_at"]).year else ", %d" % t.year)
+
+    def version(self, summary):
+        name = summary["ver"]
+        if name.startswith("Introduced"):
+            return w("bill.first.changed" if summary["changed"] else "bill.first.same")
+        for start, key in (("Passed House", "house"), ("Passed Senate", "senate"), ("Reported", "committee"),
+                           ("Public Law", "law")):
+            if name.startswith(start):
+                return w("bill.ver." + key)
+        return w("bill.ver.other", name=name)
+
+    def policy_line(self, x, full=False):
         if x["kind"] == "congress":
             bill = x["bill"]
             step = words.STEPS.get(bill["status"], "latest action")
             line = w("all.bill", Step=step[0].upper() + step[1:], date=stamp(bill["action_date"], True))
             official = bill.get("official")
-            if official and official != bill.get("title"):
+            facts = self.bill_facts(bill) if full else []
+            if facts:  # the researchers' words say more than the official title
+                line = m(line, *[tag("span", part, cls="ot") for part in facts])
+            elif official and official != bill.get("title"):
                 line = m(line, tag("span", w("bill.official", title=official), cls="ot"))
             return (bill.get("title") or bill["code"], line,
                     self.links_line([out(w("link.read", org="Congress.gov"), x.get("link"))]))
@@ -1187,7 +1299,7 @@ class Page:
             lines.append(w("status.update.sub", org=org, n_updates=self.n_updates(), when=when(updates[0]["started"])))
         else:
             head = w("status.none")
-            asked = [s for s in self.data["sources"] if s["enabled"]]
+            asked = [s for s in self.data["sources"] if s["enabled"] and not s.get("extra")]
             # "Every connected source answered" only when it is so.
             if not any(s["stale"] or s["error"] for s in asked):
                 built = self.data["built_at"]

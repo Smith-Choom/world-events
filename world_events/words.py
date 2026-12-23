@@ -126,6 +126,10 @@ T = {
     "dip.more": "There were {n} dips here since {date}.",
     "dip.measured": "Measured by IODA, Georgia Tech’s internet monitor.",
     "dip.span": "{title}. {start} to {end}.",
+    "dip.days": "IODA marked a drop on {n} of the past 30 days.",
+    "dip.days.each": "IODA marked a drop on {n} of the past 30 days in each of these places.",
+    "dip.days.list": "Days with a drop, of the past 30, by IODA’s record: {places}.",
+    "dip.days.common": "Drops are common here, so one more says little.",
     "dip.see": "See the {n} with no explanation yet",
     # Security holes
     "cyber.intro": "A security hole is a mistake in a program that lets hackers in. CISA, the US cybersecurity agency, "
@@ -134,6 +138,11 @@ T = {
     "cyber.what": "CISA says hackers are already using it.",
     "cyber.when": "On the list since {ago}{date}.",
     "cyber.who": "CISA does not say.",
+    "cyber.attacked": "{maker} says: “{said}”",
+    "cyber.credit": "It credits the find to: {finders}.",
+    "cyber.year": "In the past year CISA listed {n} holes.",
+    "cyber.year.one": "{k} of them was {maker}’s.",
+    "cyber.year.many": "{k} of them were {maker}’s.",
     "cyber.do.update": "If you use {product_or}, install the latest update.",
     "cyber.do.maker": "If you use {product_or}, follow the maker’s instructions.",
     "cyber.do.work": "There is nothing to do at home, unless you run one of these yourself. Then follow the maker’s instructions.",
@@ -161,6 +170,10 @@ T = {
     "travel.line": "{country}: Level {old} to Level {new}",
     # Orders
     "order.what": "The President signed this order on {date}.",
+    "order.what.number": "The President signed Executive Order {number} on {date}.",
+    "order.parts": "Its parts are headed {headings}.",
+    "order.length": "We do not sum it up. The full text is {n} pages long.",
+    "order.length.one": "We do not sum it up. The full text is one page long.",
     "order.what.other": "The President signed this document on {date}.",
     "order.published": "This document was published on {date}.",
     "order.when": "In the government’s official journal, the Federal Register, on {date}.",
@@ -229,6 +242,23 @@ T = {
     "all.naming.one": "1 naming or honoring bill left out of this list",
     "all.naming": "{n} naming or honoring bills left out of this list",
     "bill.official": "Official title: “{title}”",
+    "bill.next": "The President has ten days, not counting Sundays, to sign a bill or send it back.",
+    "bill.next.link": "The Constitution, Article 1, Section 7",
+    "bill.summary": "Congress’s researchers, on the bill {version}: “{words}”",
+    "bill.summary.none": "Congress’s researchers have not written a summary of it yet.",
+    "bill.first": "as first written",
+    "bill.first.same": "as first written, not changed since",
+    "bill.first.changed": "as first written, later changed",
+    "bill.ver.house": "as passed by the House",
+    "bill.ver.senate": "as passed by the Senate",
+    "bill.ver.committee": "as sent out of committee",
+    "bill.ver.law": "as it became law",
+    "bill.ver.other": "in the version Congress.gov calls “{name}”",
+    "bill.vote.voice": "{chamber}: voice vote{final}, {date}.",
+    "bill.vote.consent": "{chamber}: no one objected{final}, {date}.",
+    "bill.vote.count": "{chamber}: {yeas} to {nays}{final}, {date}.",
+    "bill.vote.final": " on the final text",
+    "bill.sponsor": "Introduced by {title}. {name}, {party}, {state}.",
     # Our own guess
     "guess.title": "Could this be part of the contest between the US and Russia?",
     "guess.label": "Our guess, made by a fixed checklist. Nobody has confirmed it.",
@@ -443,12 +473,16 @@ COMPASS = {"central", "eastern", "northern", "southern", "western", "north", "so
            "north eastern", "north western", "south eastern", "south western", "north central", "south central"}
 TOPICS = {"outages": "internet outages", "cyber": "cyber threats", "travel": "travel warnings",
           "washington": "the White House and Congress", "dips": "internet dips", "military": "the military"}
+CONSTITUTION = "https://www.archives.gov/founding-docs/constitution-transcript"
+PAGES = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten"}
+
 SOURCE_TOPICS = {"cloudflare": "Internet outages", "netblocks": "Internet outages", "ioda": "Internet dips",
                  "gdelt": "Matching news headlines", "cisa": "Security holes", "advisories": "Travel warnings",
                  "fedreg": "Presidential orders", "congress": "Bills in Congress", "usni": "Military news",
                  "navy": "Military news", "airforce": "Military news", "ukgov": "US and Russia", "doj": "US and Russia",
                  "cisaadv": "US and Russia", "microsoft": "US and Russia", "google": "US and Russia",
-                 "eset": "US and Russia"}
+                 "eset": "US and Russia", "iodapast": "Internet dips", "makers": "Security holes",
+                 "billfiles": "Bills in Congress", "ordertext": "Presidential orders"}
 # What may be missing from the page when a source has not answered. The military feeds and the news
 # matching are told under their own lists and in "About this page", not in the top lines.
 MISSING = {"netblocks": "internet outages", "cloudflare": "internet outages", "cisa": "new security holes",
