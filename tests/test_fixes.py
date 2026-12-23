@@ -468,5 +468,16 @@ class OpenedAnswer(unittest.TestCase):
     def test_its_heading_is_part_of_its_name(self):
         self.assertRegex(web("app.js"), r"setAttribute\('aria-label','Full answer'\+\(hd\?': '\+hd\.textContent")
 
+
+class PastCases(Folder):
+    def test_newest_first(self):
+        run(self.folder, Internet())
+        page = render.Page(json.loads(read(self.folder, "data.json")))
+        listed = [c["name"] for c in sorted(page.usru["cases"], key=lambda c: -int(c["year"]))]
+        found = str(page.score())
+        places = [found.index(str(render.e(name))) for name in listed]
+        self.assertGreater(len(places), 20)
+        self.assertEqual(places, sorted(places))
+
 if __name__ == "__main__":
     unittest.main()

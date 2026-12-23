@@ -707,7 +707,7 @@ class Page:
                       m(w("score.said"), ": ", c["said"], ". ", w("score.later"), ": ", c["later"], ". ",
                         w("score.result"), ": ", strong(c["result"]), "."),
                       self.links_line([out(w("score.report"), c["first"]), out(w("score.source"), c["link"])]))
-                     for c in cases]
+                     for c in sorted(cases, key=lambda c: -int(c["year"]))]
             body += [tag("h4", w("score.tried", n=len(cases))),
                      p(w("score.summary", russia=len(russia), hit=up(russia), false=up(others), others=len(others))),
                      p(w("score.first"), "soft"), self.topic_list(lines)]
