@@ -317,11 +317,6 @@ class Page:
             add("link.evidence", cause["said_by"], cause.get("link"))
         return links
 
-    def why(self, x):
-        score = x["score"]
-        parts = ", ".join("%s %s" % (words.POINTS.get(k, k), v) for k, v in score.items() if k != "total")
-        return p(m(strong("Why it is on this page:"), " ", parts, ". Total %s points." % score["total"]))
-
     def rows(self, rows):
         return tag("dl", m(*[tag("div", m(tag("dt", name), tag("dd", value))) for name, value in rows]))
 
@@ -379,8 +374,7 @@ class Page:
         said = x.get("said")
         tech = m(p(m(strong("%s’s own words:" % said["said_by"]), " “", said["quote"], "”")) if said else "",
                  p(m(strong("Exact time of the report:"), " ",
-                     dd(x["started"], True) if date else utc(x["started"]))),
-                 self.why(x))
+                     dd(x["started"], True) if date else utc(x["started"]))))
         return self.article(self.ids[x["id"]], self.title(x), w("outage.what", org=org), rows, self.report_links(x),
                             m(self.guess(x["id"]), self.details(tech), self.back("outages")))
 
@@ -391,7 +385,7 @@ class Page:
                 ("What the post says", w("update.words", org=said["said_by"], quote=said["quote"])),
                 ("How sure is this?", w("update.sure", org=words.ORGS.get(said["said_by"], said["said_by"])))]
         rows += self.same_row(x) + [("Do I need to do anything?", w("outage.do"))]
-        tech = m(p(m(strong("Exact time of the post:"), " ", utc(x["started"]))), self.why(x))
+        tech = p(m(strong("Exact time of the post:"), " ", utc(x["started"])))
         return self.article(self.ids[x["id"]], self.title(x), w("update.what"), rows, self.report_links(x),
                             m(self.guess(x["id"]), self.details(tech), self.back("outages")))
 
@@ -858,7 +852,7 @@ class Page:
             state = m(state, " · ", w("dip.count", n=len(group)))
         lead = w("dip.what", regions=m(regions, " in ", country) if regions else country)
         body = m(p(lead, "lead"), self.rows(rows), p(self.charts(x), "links"), self.guess(x["id"]),
-                 self.details(m(p(w("dip.measured")), tag("ul", m(*spans)), self.why(x))), self.back("dips"))
+                 self.details(m(p(w("dip.measured")), tag("ul", m(*spans)))), self.back("dips"))
         head = m(tag("span", w("dip.title", country=country), cls="t"), tag("span", state, cls="st"))
         return tag("details", m(tag("summary", head), tag("div", body)), cls="item dip",
                    id="dip-" + x["places"][0]["country"])
@@ -906,8 +900,7 @@ class Page:
         due = [f["due"] for f in flaws if f.get("due")]
         known = "known" if any(f.get("ransomware") for f in flaws) else "not known"
         tech = m(p(strong(w("cyber.words"))), self.flaw_words(flaws),
-                 p(w("cyber.fixby", date=dd(min(due), True) if due else "not given", known=known)),
-                 self.why(flaws[0]["event"]))
+                 p(w("cyber.fixby", date=dd(min(due), True) if due else "not given", known=known)))
         return self.article(None, w("cyber.title", product=row[1]), w("cyber.what"), rows, links,
                             m(self.hole_guess(flaws), self.details(tech)))
 

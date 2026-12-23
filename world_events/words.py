@@ -432,10 +432,6 @@ STEPS_MANY = dict(STEPS, vetoed="were vetoed by the President")
 REGIONS = {("US", "Washington"): "Washington state, US", ("HK", "Eastern"): "Eastern district, Hong Kong"}
 COMPASS = {"central", "eastern", "northern", "southern", "western", "north", "south", "east", "west",
            "north eastern", "north western", "south eastern", "south western", "north central", "south central"}
-# The parts of the score, in plain words.
-POINTS = {"base": "kind of alert", "extent": "how widespread", "depth": "how deep the drop", "due": "fix due within 3 days",
-          "ransomware": "known use in ransomware", "agreement": "more than one source",
-          "fresh": "recent or still going", "cap": "limit for unexplained dips"}
 TOPICS = {"outages": "internet outages", "cyber": "cyber threats", "travel": "travel warnings",
           "washington": "the White House and Congress", "dips": "internet dips", "military": "the military"}
 SOURCE_TOPICS = {"cloudflare": "Internet outages", "netblocks": "Internet outages", "ioda": "Internet dips",
