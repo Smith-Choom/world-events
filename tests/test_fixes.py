@@ -32,5 +32,84 @@ class Orders(Folder):
         self.assertIn("No new security orders", row(page, "washington"))
         self.assertNotIn("No new orders", text(page))
 
+
+def bill(number, title, day, action, congress):
+    return {"congress": congress, "type": "HR", "number": str(number), "title": title,
+            "latestAction": {"actionDate": day, "text": action}}
+
+
+class TwoCongresses(Internet):
+    """Congress.gov with a list and details for each Congress. Both use the same bill numbers."""
+
+    def __init__(self, old=(), new=(), new_area="Armed Forces and National Security"):
+        super().__init__()
+        self.lists, self.new_area = {119: list(old), 120: list(new)}, new_area
+
+    def __call__(self, url, headers=None, **kw):
+        found = re.search(r"api\.congress\.gov/v3/bill/(\d+)(?:/hr/(\d+))?(/titles)?", url)
+        if not found:
+            return super().__call__(url, headers, **kw)
+        self.asked.append((url, headers or {}))
+        congress, number = int(found.group(1)), found.group(2)
+        if found.group(3):
+            return 200, body({"titles": []})
+        if number:
+            area = self.new_area if congress == 120 else "Armed Forces and National Security"
+            return 200, body({"bill": {"policyArea": {"name": area}, "legislationUrl":
+                                       "https://www.congress.gov/bill/%dth-congress/house-bill/%s" % (congress, number)}})
+        return 200, body({"bills": self.lists[congress]})
+
+    def congresses(self):
+        return {int(n) for url, _ in self.asked for n in re.findall(r"/v3/bill/(\d+)\?", url)}
+
+
+class NewCongress(Folder):
+    ENV = {"CONGRESS_API_KEY": "y"}
+
+    def shown(self, internet, now):
+        data = run(self.folder, internet, now, env=self.ENV)
+        self.source = next(s for s in data["sources"] if s["name"] == "congress")
+        return {e["bill"]["title"]: (e["bill"]["status"], e["link"].split("/bill/")[1])
+                for e in data["events"] if e["kind"] == "congress"}
+
+    def test_last_signatures_and_first_bills_both_show_with_their_own_links(self):
+        old = [bill(100, "Old Defense Act", "2027-01-08", "Became Public Law No: 119-900.", 119),
+               bill(102, "Vetoed Defense Act", "2027-01-07", "Vetoed by President.", 119),
+               bill(103, "Unfinished Defense Act", "2027-01-02", "Received in the Senate.", 119)]
+        new = [bill(100, "New Defense Act", "2027-01-08", "Presented to President.", 120)]
+        shown = self.shown(TwoCongresses(old, new), "2027-01-09T17:00:00Z")
+        self.assertEqual(shown, {"Old Defense Act": ("law", "119th-congress/house-bill/100"),
+                                 "Vetoed Defense Act": ("vetoed", "119th-congress/house-bill/102"),
+                                 "New Defense Act": ("sent", "120th-congress/house-bill/100")})
+
+    def test_a_law_read_before_january_3_keeps_its_link_and_subject(self):
+        old = [bill(100, "Old Defense Act", "2026-12-31", "Became Public Law No: 119-900.", 119)]
+        self.shown(TwoCongresses(old), "2027-01-02T17:00:00Z")
+        new = [bill(5, "Some New Act", "2027-01-05", "Introduced in House", 120)]
+        shown = self.shown(TwoCongresses((), new, "Taxation"), "2027-01-06T17:00:00Z")
+        self.assertEqual(shown, {"Old Defense Act": ("law", "119th-congress/house-bill/100")})
+
+    def test_which_congress_is_asked_when(self):
+        one = lambda n: [bill(1, "An Act", "2027-01-01", "Introduced in House", n)]
+        for now, asked in (("2027-01-02T23:59:00Z", {119}), ("2027-01-03T00:00:00Z", {119, 120}),
+                           ("2027-01-17T23:59:00Z", {119, 120}), ("2027-01-18T00:00:00Z", {120}),
+                           ("2028-01-05T00:00:00Z", {120})):
+            with self.subTest(now):
+                internet = TwoCongresses(one(119), one(120))
+                self.shown(internet, now)
+                self.assertEqual(internet.congresses(), asked)
+
+    def test_an_empty_new_list_is_no_failure_while_the_old_one_is_read(self):
+        old = [bill(100, "Old Defense Act", "2027-01-04", "Presented to President.", 119)]
+        self.assertEqual(len(self.shown(TwoCongresses(old), "2027-01-05T17:00:00Z")), 1)
+        self.assertIsNone(self.source["error"])
+        self.assertFalse(self.source["partial"])
+
+    def test_a_link_to_another_congress_is_not_used(self):
+        from world_events.sources import congress
+        link = "https://www.congress.gov/bill/%s-congress/house-bill/1"
+        self.assertEqual(congress._address(120, link % "120th"), link % "120th")
+        self.assertEqual(congress._address(120, link % "119th"), congress.HOME)
+
 if __name__ == "__main__":
     unittest.main()

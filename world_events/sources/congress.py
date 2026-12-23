@@ -5,7 +5,7 @@ import re
 from . import SourceError, policy
 from .common import load_json
 from ..net import FetchError
-from ..util import clean, safe_url, when
+from ..util import UTC, clean, safe_url, when
 
 NAME, LABEL, KIND, STALE_HOURS = "congress", "Congress.gov", "policy", 24
 DATE_ONLY = True
@@ -70,11 +70,25 @@ def status(kind, text):
     return "passed" if _PASSAGE.match(text) or re.search(other, text) else None
 
 
-def _bill(b, since):
+def _congresses(now):
+    """The Congress to read, newest first. From Jan 3 to Jan 17 the old one too: its last bills are still being signed."""
+    current = ((now - dt.timedelta(days=2)).year - 1789) // 2 + 1
+    began = dt.datetime(1787 + 2 * current, 1, 3, tzinfo=UTC)
+    return [current, current - 1] if began <= now < began + dt.timedelta(days=15) else [current]
+
+
+def _address(congress, link):
+    """The bill's own page, unless the address names another Congress: both use the same bill numbers."""
+    link = safe_url(link)
+    named = re.search(r"/bill/(\d+)[a-z]{2}-congress/", link or "")
+    return HOME if not link or (named and int(named.group(1)) != congress) else link
+
+
+def _bill(b, since, latest):
     kind, number = str(b["type"]).upper(), str(b["number"])
     action = b["latestAction"]
     day, text = policy.date(action["actionDate"]), clean(action["text"], 300)
-    if kind not in TYPES or not number.isdigit() or not day or day < since:
+    if kind not in TYPES or not number.isdigit() or not day or not since <= day <= latest:
         return None
     state = status(kind, text)
     if not state:
@@ -94,47 +108,58 @@ def _enacted(ctx, url, headers):
 
 def collect(ctx, previous):
     headers = {"X-Api-Key": ctx.env["CONGRESS_API_KEY"]}  # a header, so no address or log holds it
-    congress = ((ctx.now - dt.timedelta(days=2)).year - 1789) // 2 + 1
+    congresses = _congresses(ctx.now)
     since = (ctx.now - dt.timedelta(days=8)).strftime("%Y-%m-%d")
-    bills, offset, newest, problems = {}, 0, None, []
+    latest = (ctx.now + dt.timedelta(days=1)).strftime("%Y-%m-%d")  # a date after tomorrow is a mistake
+    bills, newest, problems = {}, None, []  # a bill is known by its Congress, kind and number
     halted = False  # after one timeout nothing more is asked
-    for _ in range(MAX_PAGES):
-        try:
-            data = load_json(ctx.fetch(API % congress + "?format=json&limit=%d&offset=%d&sort=updateDate+desc"
-                                       "&fromDateTime=%sT00:00:00Z" % (PAGE, offset, since), headers=headers)[1])
-        except FetchError as exc:
-            if not (exc.timed_out and offset):
-                raise
-            halted = True
-            problems.append("the list of bills was cut short by a timeout")
-            break
-        found = data.get("bills") if isinstance(data, dict) else None
-        if not isinstance(found, list) or (not found and not offset):
-            raise SourceError("list of bills is empty or not the expected shape")
-        for b in found:
+    for congress in congresses:
+        if halted:
+            problems.append("bills of Congress %d were not asked for" % congress)
+            continue
+        offset = 0
+        for _ in range(MAX_PAGES):
             try:
-                newest = max(newest or "", policy.date(b["latestAction"]["actionDate"]) or "") or None
-                c = _bill(b, since)
-            except (KeyError, TypeError, ValueError, AttributeError):
-                continue
-            if c:  # the list can name a bill twice
-                bills.setdefault((c["kind"], c["number"]), c)
-        offset += PAGE
-        if len(found) < PAGE:
-            break
-    else:
-        problems.append("more updated bills than one run reads")
+                data = load_json(ctx.fetch(API % congress + "?format=json&limit=%d&offset=%d&sort=updateDate+desc"
+                                           "&fromDateTime=%sT00:00:00Z" % (PAGE, offset, since), headers=headers)[1])
+            except FetchError as exc:
+                if not (exc.timed_out and (offset or congress != congresses[0])):
+                    raise
+                halted = True
+                problems.append("the list of bills was cut short by a timeout")
+                break
+            found = data.get("bills") if isinstance(data, dict) else None
+            # In its first days a new Congress may have no bills, which is no failure while the old one is read too.
+            if not isinstance(found, list) or (not found and not offset and len(congresses) == 1):
+                raise SourceError("list of bills is empty or not the expected shape")
+            for b in found:
+                try:
+                    if b.get("congress", congress) != congress:
+                        continue
+                    day = policy.date(b["latestAction"]["actionDate"]) or ""
+                    newest = max(newest or "", day if day <= latest else "") or None
+                    c = _bill(b, since, latest)
+                except (KeyError, TypeError, ValueError, AttributeError):
+                    continue
+                # What only one chamber had passed ended with its Congress.
+                if c and (congress == congresses[0] or c["status"] != "passed"):
+                    bills.setdefault((congress, c["kind"], c["number"]), c)  # the list can name a bill twice
+            offset += PAGE
+            if len(found) < PAGE:
+                break
+        else:
+            problems.append("more updated bills than one run reads")
     if newest is None:
         raise SourceError("unexpected shape")
     # A procedural note after a veto does not mention it, and must neither drop the bill nor read as passage.
     for r in previous.get("records", []):
-        key = (r["kind"], r["number"])
+        key = (int(r["id"].split("-")[0]), r["kind"], r["number"])
         if r["status"] in VETOES + ("law",) and r["day"] >= since and (key not in bills or bills[key]["status"] == "passed"):
             bills[key] = {k: r[k] for k in ("kind", "number", "title", "day", "action", "status")}
 
     known = dict(previous.get("subjects", {}))
     subjects, records, lookups, missed = {}, [], 0, 0
-    for c in bills.values():
+    for (congress, _, _), c in bills.items():
         key = "%d-%s-%s" % (congress, c["kind"].lower(), c["number"])
         subject = known.get(key)
         if subject is None:
@@ -146,7 +171,7 @@ def collect(ctx, previous):
                 detail = load_json(ctx.fetch(API % congress + "/%s/%s?format=json" % (c["kind"].lower(), c["number"]),
                                              headers=headers, retries=0)[1])["bill"]
                 area = clean((detail.get("policyArea") or {}).get("name"), 80)
-                subject = {"area": area, "link": safe_url(detail.get("legislationUrl")) or HOME}
+                subject = {"area": area, "link": _address(congress, detail.get("legislationUrl"))}
             except (FetchError, SourceError, KeyError, TypeError, AttributeError) as exc:
                 halted = halted or getattr(exc, "timed_out", False)
                 missed += 1
@@ -163,9 +188,9 @@ def collect(ctx, previous):
     for r in records:
         if r["id"] in official or naming(r["title"]) or halted:
             continue
-        kind, number = r["kind"].lower(), r["number"]
+        congress, kind, number = r["id"].split("-")
         try:
-            rows = load_json(ctx.fetch(API % congress + "/%s/%s/titles?format=json&limit=100" % (kind, number),
+            rows = load_json(ctx.fetch(API % int(congress) + "/%s/%s/titles?format=json&limit=100" % (kind, number),
                                        headers=headers, retries=0)[1])["titles"]
             official[r["id"]] = _official(rows)
         except (FetchError, SourceError, KeyError, TypeError, AttributeError) as exc:
@@ -196,6 +221,8 @@ def clean_data(data):
         link = safe_url(r["link"])
         if not (link and policy.date(r["day"]) and r["kind"] in TYPES and r["status"] in POINTS
                 and r["area"] in SUBJECTS):
+            return None
+        if not re.fullmatch(r"\d{1,4}-[a-z]+-\d+", r["id"]):
             return None
         return {"id": clean(r["id"], 40), "kind": r["kind"], "number": str(int(r["number"])),
                 "title": clean(r["title"], 250), "day": r["day"], "action": clean(r["action"], 300),
