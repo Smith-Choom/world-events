@@ -1432,7 +1432,7 @@ class Page:
             return bills, "", m(line, " " if congress else "", congress)
         if self.down("fedreg"):
             return "Could not check", "even", self.silent("fedreg")
-        return "No new orders", "calm", m(w("row.wash.none"), " " if congress else "", congress)
+        return "No new security orders", "calm", m(w("row.wash.none"), " " if congress else "", congress)
 
     def topic_rows(self):
         """One entry for each topic beside the map. A new topic is one more entry here and its panel."""

@@ -178,7 +178,7 @@ T = {
     "order.published": "This document was published on {date}.",
     "order.when": "In the government’s official journal, the Federal Register, on {date}.",
     "order.says": "We do not sum it up. The full text is at the link.",
-    "order.none": "No new orders.",
+    "order.none": "No new security orders.",
     "order.delay": "Orders appear in the official journal 4 to 7 days after signing.",
     # "Everything on this topic"
     "all.title": "Everything on {topic}",
