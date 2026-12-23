@@ -367,9 +367,9 @@ T = {
     "thr.link": "The same targets, again and again: {n} past cases",
     "thr.title": "The same targets, again and again",
     "thr.lead": "What governments, courts and companies have tied to either side, with a source for each.",
-    "thr.rule": "Picked and checked by hand. Not a full list. Charged is not convicted.",
-    "thr.thin": "The US rarely speaks about its own actions, so its side is thin here. We cannot tell how much it does. "
-                "We do not read Russia’s own government sites or channels.",
+    "thr.rule": "Picked one at a time and checked against the sources. Not a full list. Charged is not convicted.",
+    "thr.thin": "Most US cases here are sanctions and court orders, which are public. The US rarely speaks about "
+                "its secret actions, so we cannot tell how much it does. We do not read Russia’s own government sites or channels.",
     "thr.how": "How they get in",
     "thr.how.n": "{n} ways",
     "thr.how.lead": "All three Russian services have used known holes.",

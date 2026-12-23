@@ -365,10 +365,30 @@ class NamedGroups(unittest.TestCase):
         rows = data["cases"] + [row for way in data["ways"] for row in way["rows"]]
         # What the first link does not say, by the words that need the second.
         for words, host in (("ESET had named", "welivesecurity.com"), ("ESET named", "gov.uk"),
-                            ("to a GRU group, Sandworm", "cisa.gov"), ("SolarWinds software", "cisa.gov")):
+                            ("to a GRU group, Sandworm", "cisa.gov"), ("SolarWinds software", "cisa.gov"),
+                            ("France’s cyber agency said", "cbsnews.com")):
             row = [r for r in rows if words in r["text"]]
             self.assertEqual(len(row), 1, words)
             self.assertIn(host, " ".join(x["link"] for x in row[0].get("also", [])), words)
+
+    def test_every_case_has_a_fold_and_a_blame_has_a_name(self):
+        data = threads.load()
+        folds = {t["id"] for t in data["threads"]}
+        for case in data["cases"]:
+            self.assertIn(case["thread"], folds, case["text"])
+            if case["status"] == "attributed":
+                self.assertTrue(case.get("by"), case["text"])
+        self.assertEqual(threads.named(data, "A warning from US Cyber Command"), ["elections", "not tied to one target"])
+
+    def test_a_case_whose_source_names_russia_is_not_called_unblamed(self):
+        cases = threads.load()["cases"]
+        for words in ("California was told", "Ukrainian gunners"):
+            self.assertEqual([c["side"] for c in cases if words in c["text"]], ["russia"], words)
+
+    def test_the_router_repair_is_told_once(self):
+        texts = [c["text"] for c in threads.load()["cases"] if c["thread"] == "routers" and c["date"] == "2026-04"]
+        self.assertEqual(len(texts), 2)
+        self.assertEqual(sum(1 for t in texts if "FBI" in t), 1)
 
     def test_a_russian_claim_is_no_american_action(self):
         with tempfile.TemporaryDirectory() as folder:
