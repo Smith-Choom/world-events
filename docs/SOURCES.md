@@ -1,6 +1,6 @@
 # Source tests
 
-Tested 2026-12-23 from a home connection, with a plain generic client name, and the same day [from a GitHub Actions runner](#from-githubs-servers). Trimmed records are in [`samples/`](samples/).
+Tested 2026-12-23 from this Mac's connection, with a plain generic client name, and the same day [from a GitHub Actions runner](#from-githubs-servers). Trimmed records are in [`samples/`](samples/).
 
 | # | Source | Result | Says why? |
 |---|---|---|---|
@@ -126,9 +126,9 @@ Run 2026-12-23 17:33Z by the hand-started [probe workflow](../.github/workflows/
 | White House actions feed | maybe later | Works | 200 | 509,680 | 12-21 21:29Z |
 
 Notes from the same day:
-- **War Department:** it returned 403 to every try earlier in the day. The probe's address (`war.gov`, Site=945) answered 200 both from home and from GitHub an hour later. Treat it as unreliable; it is not used.
+- **War Department:** it returned 403 to every try earlier in the day. The probe's address (`war.gov`, Site=945) answered 200 both from this Mac and from GitHub an hour later. Treat it as unreliable; it is not used.
 - **GDELT needs TLS 1.3.** The Python 3.9 that comes with macOS (LibreSSL 2.8) cannot connect; Python 3.14, curl and the runner can. `./run` picks a newer Python.
 - **IODA's region list** returns 2,000 places unless `limit` is given.
-- **Congress.gov `DEMO_KEY`** answered 429 from home (allowance used up by earlier tests) and 200 from GitHub. A real key is still needed.
+- **Congress.gov `DEMO_KEY`** answered 429 from this Mac (allowance used up by earlier tests) and 200 from GitHub. A real key is still needed.
 
 One success does not promise the next: sites that filter automated traffic (State, CISA, Mastodon, the military feeds) can start refusing at any time. The page says so when a source stops answering.

@@ -26,6 +26,10 @@ Each is the smallest correction that the evidence called for.
 | CISA entries link to the catalog page, not to one flaw. "Due within 3 days" counts from the date added. | The feed gives no per-flaw page. This is how the mock-ups scored it. |
 | State's reason is the whole opening sentence, only when it says "due to". The advisory date is the UTC date of `Updated`, shown as a date. | 134 of 218 advisories have such a sentence, mostly not Level 1. The others say no reason is quoted. |
 | Advisory levels are remembered by country name. | The feed's `Category` codes repeat (`IS`, `A1`). |
+| A post about service coming back is never a new outage. A clear, full restoration that names the place (and network) of an open NetBlocks outage ends it, shown as "NetBlocks reports service restored" with the link; any other is dropped. A clause that only gives a duration or names the outage is no cause. | "Internet connectivity has been restored in #Iraq after a 12-hour outage" became a new outage with the cause "after a 12-hour outage". Posts that report partial recovery while the incident goes on are still outages. |
+| Two reports merge only when both name the same region or both name none; a named network never merges with a drop that names none; a post does not merge with a drop that began more than 24 hours before it; two posts from one source with different reasons stay two; a reason stays with the report that states it. Otherwise both are listed, each saying "Possibly the same event". An alert a person reported is never listed under "Signals without explanation". | A post about one network, or about a whole country, absorbed any regional drop, took its start (weeks earlier) and was labelled "Multiple sources". |
+| Each source has about 60 seconds in all, stops at its first timeout, keeps what it has and says what is missing. The build job's limit went from 10 to 20 minutes. | 100 bill lookups at 30 seconds each, or 8 news files at about 62, could outlast the job and publish nothing. |
+| An IODA answer whose newest reading is over 6 hours old, or a newest GDELT file over 2 hours old, is reported as a problem. Sources that are quiet by nature show the date of their newest record, with no warning. | A source that keeps answering with old data read as "Working". The longest quiet spell in the saved IODA data was 163 minutes. |
 
 Points the plan left open, as built:
 - **Extent** for a NetBlocks post counts only when its words say so ("nationwide", "multiple regions", "much of"). An IODA country-level drop counts as the whole country.
@@ -43,7 +47,7 @@ Seen on real data and **not** changed (for the two-week review):
 - Repeated short dips in three Venezuelan states took 6 of 13 signal places on 12-23; each is a separate time span, as the overlap rule says. The page now shows one row per country with every span inside it; the data and the log still hold each span.
 - Many active-probing drops sit between 70% and 79% of normal, just under the 80% line.
 - In the mock-up data several of eight signals looked like noise (Hong Kong, Laghouat in Algeria, two Argentine provinces).
-- A NetBlocks post merges with any drop in that country that is still open, however old.
+- ~~A NetBlocks post merges with any drop in that country that is still open, however old.~~ Changed after the code review: see the table above.
 
 
 ## 1. Stack
@@ -124,8 +128,10 @@ For NetBlocks, `started` is the time of the post and the page says "reported at"
 ## 4. Same event, or only related?
 **Same event** (merged into one alert) when all are true:
 1. Both are outage reports from Cloudflare, IODA or NetBlocks.
-2. Same country, and the same region or network when both name one.
-3. Start times within 12 hours, or one falls inside the other. In testing IODA and NetBlocks times differed by 3 to 12 hours for the same outage.
+2. Same country, the same region (or neither names one) and the same networks (or neither names one).
+3. Start times within 12 hours, or one falls inside the other. In testing IODA and NetBlocks times differed by 3 to 12 hours for the same outage. A post never merges with a drop that began more than 24 hours before it.
+
+Reports that are near but fail these are listed separately as "Possibly the same event".
 
 Two IODA regions are grouped only if they are in one country **and overlap in time**. Policy items never merge with outages. CISA additions are one alert per day.
 
@@ -187,7 +193,7 @@ The site publishes `state.json`: advisory levels, open outages, items seen, last
 **If both are lost:** the run records today as the new starting point, reports no advisory "changes", and says on the page "History was reset on (date)". The first run ever does the same.
 
 ## 7. Failures and staleness
-- Each source runs alone with a 30-second limit and one retry. If it fails, its last good data stays, marked with its age.
+- Each source runs alone: 30 seconds a request, one retry, about 60 seconds in all. If it fails, its last good data stays, marked with its age.
 - A source is also treated as failed if it answers with nothing or an unexpected shape.
 
 | Source | Warn when last success is older than |
@@ -226,11 +232,12 @@ Flight tracking, accounts, paid services, ThousandEyes, AI summaries, non-Englis
 - **Matching:** saved real records for the Washington, Paraguay, Pavlodar and Sri Lanka outages must merge or stay apart as expected; the two Argentine provinces must not group; the Nigerian terrorism headline must not appear.
 - **Cause:** no alert without a quote, name and link; `UNKNOWN` must show "No explanation found yet"; news must never fill it.
 - **False alarms:** the saved 62-country IODA burst must produce no alerts and one notice.
-- **Failed sources:** each source in turn times out, returns 403, returns nothing, or returns broken data; the page must still publish.
+- **Failed sources:** each source in turn raises a simulated timeout, returns 403, returns nothing, or returns broken data; the page must still publish. A request that really hangs (a local server that never answers) is tested for the time budget, the news files and the bill lookups.
+- **Notices:** one issue per failure, closed on recovery, a stranger's issue left alone. Tested against a stand-in for `gh`; no real issue has been opened or closed yet.
 - **Stale data:** a page built with old times must warn, including with the schedule stopped.
 - **State:** missing, damaged and first-run state must not create false advisory changes.
 - **Time:** both daylight saving changes, and date-only items.
-- **Safety:** hostile headlines (`<script>`, `javascript:` links, reversed text) must appear as harmless text; the finished site and logs are searched for both keys.
+- **Safety:** hostile headlines (`<script>`, `javascript:` links, reversed text) must appear as harmless text; the offline test builds with stand-in keys and searches its own output and log for them. It does not read a real workflow log.
 - **Reading:** keyboard use, 200% zoom, and no meaning carried by colour alone.
 
 ## 12. Changes made while building the chosen design (2026-12-23)
