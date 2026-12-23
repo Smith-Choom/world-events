@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 from . import SourceError
 from .common import clean_reports, load_json, report
 from ..net import FetchError
-from ..places import _NAMES, find_places, fold
+from ..places import _NAMES, COUNTRIES, find_places, fold
 from ..util import clean, iso, make_cause, parse_time, safe_url
 
 NAME, LABEL, KIND, STALE_HOURS = "netblocks", "NetBlocks", "outage", 3
@@ -312,6 +312,49 @@ def _listed(names):
     return names[0] if len(names) == 1 else "%s and %s" % (", ".join(names[:-1]), names[-1])
 
 
+# A lead-in of circumstances before the statement: "As Iran threatens ..., network data show ...".
+_LEAD = re.compile(r"(?:as|while|after|following|despite|although|though|amid|with)\b.*?,\s*"
+                   r"(?=(?:\w+ )?(?:network|metrics|data|live|real-time|internet|connectivity)\b)", re.I)
+
+
+def _outage_places(first, places):
+    """The places, without a country the outage clause does not name. None when that leaves no telling which."""
+    lead = _LEAD.match(first)
+    # A lead-in about the internet itself is part of what happened.
+    skip = lead and re.match(r"(?:as|while)\b", first, re.I) and not re.search(r"\b(?:internet|connectivity|blackout|shutdown|outage)\b", lead.group(0), re.I)
+    # With one country and no such lead-in there is no second country to be mistaken about.
+    if not skip and len({p["country"] for p in places}) < 2:
+        return places
+    clause = first[lead.end():] if skip else first
+    clause = re.sub(r"\bsuch as\b", "including", clause)
+    clause = re.sub(r"^(?:after|following|amid|as)\b[^,]*,\s*", "", clause, flags=re.I)
+    clause = _CIRCUMSTANCE.split(clause, 1)[0].split(";")[0]
+    named = {p["country"] for p in find_places(clause)}
+    if named:
+        return [p for p in places if p["country"] in named]
+    # The sentence names a country, but only around the statement. A country named in no part of it
+    # (read from a hashtag or a later sentence) is left as it was.
+    around = {p["country"] for p in find_places(first)}
+    return None if around & {p["country"] for p in places} else places
+
+
+def mention(post_id, link, created, markup, tags=()):
+    """Any post about internet service somewhere: what an earlier outage is told it was followed by."""
+    read = _read(post_id, link, created, markup)
+    if not read:
+        return None
+    text, link, start = read
+    first = (sentences(_strip_lead(text)) or [""])[0]
+    if _NOT_OUTAGE.search(text) or not _SUBJECT.search(text) or not make_cause(first, LABEL, link):
+        return None
+    found = find_places(first, tags)
+    places = _outage_places(first, found) or found or find_places(text)
+    if not places:
+        return None
+    return {"time": iso(start), "quote": make_cause(first, LABEL, link)["quote"], "link": link,
+            "places": places, "network": _network(first, places)}
+
+
 def normalize(post_id, link, created, markup, tags=()):
     """One post to a report: an outage or an update. None when it is about something else or about recovery."""
     read = _read(post_id, link, created, markup)
@@ -343,6 +386,12 @@ def normalize(post_id, link, created, markup, tags=()):
     # The first sentence names where. Later ones are read only when it names no place.
     cut = lambda said: re.split(r";|\battribut\w+|\bas (?=#?[A-Z])", said)[0]
     places = find_places(cut((sentences(before) or [""])[0]), tags) or find_places(cut(before), tags)
+    named = _outage_places((sentences(before) or [""])[0], places)
+    if named is None:
+        # Which country is out cannot be told, so it is not shown as an outage of any.
+        return report(NAME, NAME, rid, link, iso(start), [], "NetBlocks posted an update about internet service",
+                      time_kind="reported", mergeable=False, kind="update", said=said)
+    places = named
     network = _network(before, places)
     unplaced = _unplaced(first, places, network)
     return report(NAME, NAME, rid, link, iso(start), places, clean(head, 220), network=network,
@@ -439,8 +488,26 @@ def collect(ctx, previous):
     records = [normalize(*p) for p in posts]
     records = [r for r in records if r and (ctx.now - parse_time(r["start"])).days < KEEP_DAYS]
     end_restored(records, [b for b in (restoration(*p) for p in posts) if b])
-    return {"records": records, "newest": iso(max(times))}
+    mentions = [m for m in (mention(*p) for p in posts) if m and (ctx.now - parse_time(m["time"])).days < KEEP_DAYS]
+    return {"records": records, "posts": mentions, "newest": iso(max(times))}
 
 
 def clean_data(data):
-    return {"records": clean_reports(data)}
+    return {"records": clean_reports(data), "posts": clean_mentions(data)}
+
+
+def clean_mentions(data):
+    """The saved posts that are still well formed."""
+    found = data.get("posts") if isinstance(data, dict) else None
+    out = []
+    for m in found if isinstance(found, list) else []:
+        try:
+            said = make_cause(m["quote"], LABEL, m["link"])
+            places = [{"country": p["country"], "region": clean(p["region"], 80) if p["region"] else None,
+                       "name": clean(p["name"], 120)} for p in m["places"] if p["country"] in COUNTRIES]
+            if said and places and parse_time(m["time"]) and safe_url(m["link"]):
+                out.append({"time": iso(parse_time(m["time"])), "quote": said["quote"], "link": said["link"],
+                            "places": places, "network": clean(m["network"], 60) if m["network"] else None})
+        except (KeyError, TypeError, ValueError, AttributeError):
+            continue
+    return out

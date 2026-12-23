@@ -76,6 +76,12 @@ Seen on real data and **not** changed (for the two-week review):
 - NetBlocks' spellings of some IODA regions were added (Odesa, Donetsk, Azad Jammu and Kashmir and others). No operator names were added: none recurred often enough to change an outcome, and a named operator only ever merges with itself.
 - Updates are not counted as alerts. `updates.count` in data.json is the number listed, and the summary line never says "No alerts." while there is one.
 
+**What NetBlocks posted afterwards (2026-12-23).** Since most recovery posts read as updates, "no report that it is over" could be untrue while NetBlocks had already posted "restored".
+- An outage carries `later_posts`: NetBlocks posts after it about the same country, and the same region or network where one is named. Each has the time, the exact first sentence and the link; newest first, at most 3. A post naming no region fits any region of its country. A later post does not end the outage, gives no cause, and is not also counted in `updates.count`.
+- `no_report_allowed` is true only with no later post and a successful NetBlocks read in the last run. Otherwise, after a failed read, `unchecked_since` gives the last successful one.
+- A country named only in an "As ..." or "While ..." opening is not where the outage is. It is left out of the places, or, where the rest of the sentence names none of them, the post is an update. This turns one real post about Iran's own blackout into an update with no place, which is a miss and not an error.
+- An outage known only from NetBlocks leaves the page 7 days after its post. One that joins a measured drop still open stays longer, in `long_running`; on the current page that list is now closed until opened.
+
 ## 1. Stack
 **Chosen: Python, standard library only, writing plain HTML.** One command fetches, matches, ranks and writes a folder; GitHub Actions publishes that folder. No packages to update, so there is little to break when nobody looks at it for a year. A small hand-written script in the page handles time display, preferences and the "this page is old" warning.
 

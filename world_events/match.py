@@ -288,6 +288,41 @@ def build_event(members, now):
     }
 
 
+LATER_SHOWN = 3
+
+
+def _same_place(event, post):
+    """Same country; and where both name a region or either names a network, the same one."""
+    networks = {fold(n) for n in event["networks"]}
+    if post["network"]:
+        if fold(post["network"]) not in networks:
+            return False
+    elif networks and not any(n in fold(post["quote"]) for n in networks):
+        return False
+    return any(not _regions(event, cc) or not _regions(post, cc) or _regions(event, cc) & _regions(post, cc)
+               for cc in _countries(event) & _countries(post))
+
+
+def attach_later(events, posts):
+    """Gives each reported outage what NetBlocks posted about the same place afterwards, newest first.
+
+    It ends nothing and gives no cause. Returns the links of the posts attached to some outage.
+    """
+    used = set()
+    for event in events:
+        if event["kind"] != "outage" or event["confidence"] == "signal_only":
+            continue
+        own = {r["link"] for r in event["reports"]}
+        told = [parse_time(r["start"]) for r in event["reports"] if r["source"] == "netblocks"]
+        since = max(told) if told else parse_time(event["started"])
+        fits = sorted((p for p in posts if p["link"] not in own and parse_time(p["time"]) > since
+                       and _same_place(event, p)), key=lambda p: p["time"], reverse=True)
+        used.update(p["link"] for p in fits)
+        event["later_posts"] = [{"time": p["time"], "quote": p["quote"], "link": p["link"], "said_by": "NetBlocks",
+                                 "publisher": "NetBlocks"} for p in fits[:LATER_SHOWN]]
+    return used
+
+
 def _headline_key(headline):
     return re.sub(r"\W+", "", headline.casefold())[:45]
 

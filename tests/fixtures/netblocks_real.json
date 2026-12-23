@@ -36,14 +36,11 @@
   "cause": null
  },
  {
-  "why": "'amid ..., network data show' belongs to what came before it",
+  "why": "Neither country is named by the statement itself, so which one is down cannot be told",
   "text": "ℹ️ Note: As Iran threatens to declare war on Northern Iraq amid reports of a Kurdish military buildup, network data show connectivity in the area has been diminished since conflict onset on 28 February, corresponding to power issues after gas field closures for staff safety.",
-  "kind": "outage",
-  "places": [
-   "Iraq",
-   "Iran"
-  ],
-  "cause": "corresponding to power issues after gas field closures for staff safety"
+  "kind": "update",
+  "places": [],
+  "cause": null
  },
  {
   "why": "A comparison with an earlier blackout is not a cause",

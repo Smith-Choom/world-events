@@ -101,6 +101,20 @@ def _where(places):
     return "; ".join(names[:6]) + extra
 
 
+def _over(t, event):
+    """For a reported outage: what was posted afterwards, or that no report of an end was seen."""
+    out = [t["para"].substitute(text=e("NetBlocks posted again on %s:" % when(p["time"]))) + "\n" +
+           t["cause_netblocks"].substitute(label=e("Later post"), who=e(p["said_by"]), quote=e(p["quote"]),
+                                           link=_link(p["link"]))
+           for p in event.get("later_posts", [])]
+    if not event.get("ended"):
+        if event.get("unchecked_since"):
+            out.append(para_html(t, e("We could not check since %s." % when(event["unchecked_since"]))))
+        elif event.get("no_report_allowed"):
+            out.append(para_html(t, e("We have seen no report that it is over.")))
+    return "\n".join(out)
+
+
 def _report(t, r):
     if r["source"] not in ("ioda", "netblocks", "cloudflare"):
         return t["document"].substitute(link=_link(r["link"]), label=e(r["title"]))
@@ -188,6 +202,9 @@ def _rows(t, event, refs):
     if event.get("restored"):
         since += "\n" + t["restored"].substitute(link=_link(event["restored"]))
     out.append(row("Since when" if event["kind"] == "outage" else "When", since))
+    over = _over(t, event)
+    if over:
+        out.append(row("Is it over?", over))
     if event.get("facts"):
         out.append(row("Details", "\n".join(para(f) for f in event["facts"])))
     cause, value = event["cause"], _cause(t, event)

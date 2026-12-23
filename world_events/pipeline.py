@@ -7,7 +7,7 @@ import time
 
 from . import filterlog, match, render, state as memory
 from .net import TIMEOUT, FetchError, fetch as net_fetch
-from .sources import ALL, SourceError, common
+from .sources import ALL, SourceError, common, netblocks
 from .util import UTC, iso, parse_time
 
 PAGE_STALE_HOURS = 2
@@ -159,8 +159,19 @@ def _attribute(events, military):
     return military
 
 
+def _over(events, slot):
+    """What may be said about whether a reported outage is over."""
+    since = (slot.get("last_success") or slot.get("failing_since")) if slot.get("error") else None
+    for event in events:
+        if "later_posts" in event:
+            # "No report that it is over" only when nothing was posted since and NetBlocks was just read.
+            event.update(unchecked_since=since,
+                         no_report_allowed=not (event["later_posts"] or event["ended"] or slot.get("error"))
+                         and bool(slot.get("last_success")))
+
+
 def assemble(ctx, saved, log=print):
-    reports, articles, bursts, documents, news = [], [], [], [], []
+    reports, articles, bursts, documents, news, posts = [], [], [], [], [], []
     for module in ALL:
         slot = saved["sources"].get(module.NAME)
         if not slot:
@@ -169,6 +180,8 @@ def assemble(ctx, saved, log=print):
             records = list(slot["data"].get("records", []))
             if module.KIND == "outage":
                 records = [c for c in map(common.clean_report, records) if c]
+            if module.NAME == netblocks.NAME:
+                posts = netblocks.clean_mentions(slot["data"])
             noisy = [b for b in slot["data"].get("bursts", []) if parse_time(b["time"]) and b["countries"] > 0]
             if module.KIND == "policy":
                 if slot["data"]:
@@ -181,12 +194,16 @@ def assemble(ctx, saved, log=print):
     explained, signals, long_running = _match(reports, articles, saved["news"], ctx.now, saved, log)
     explained = _showable(match.best_first(explained + documents), log)
     signals, long_running = _showable(signals, log), _showable(long_running, log)
+    attached = match.attach_later(explained + long_running, posts)
+    # A post shown under an outage is not listed or counted a second time.
+    explained = [e for e in explained if not (e["kind"] == "update" and e["reports"][0]["link"] in attached)]
     events = explained + signals + long_running
     # NetBlocks posts that could not be sorted: whatever shows a count of outages must show this one too.
     updates = sum(1 for e in explained if e["kind"] == "update")
     saved["news"] = {r["id"]: e["related_news"] for e in events if e["related_news"] for r in e["reports"]}
 
     sources = source_status(ctx, saved)
+    _over(explained + long_running, saved["sources"].get(netblocks.NAME) or {})
     notices = []
     reset = parse_time(saved["reset_on"])
     if reset and ctx.now - reset < dt.timedelta(days=RESET_NOTICE_DAYS):
