@@ -567,8 +567,8 @@ class Page:
     # ---- US and Russia
 
     def spoken(self):
-        """How many of today's alerts have a statement."""
-        return sum(1 for g in self.guesses.values() if g.get("statement"))
+        """How many of today's alerts have a statement or are named in a government warning."""
+        return sum(1 for g in self.guesses.values() if g.get("statement") or g.get("warning"))
 
     def unread(self):
         return [u for u in self.usru.get("unread", []) if u["side"] == "government"]

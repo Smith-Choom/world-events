@@ -168,5 +168,22 @@ class EmptyText(Folder):
                 data = run(self.folder, internet)
                 self.assertEqual([len(e["flaws"]) for e in data["events"] if e["kind"] == "exploited_flaw"], [2])
 
+
+def warned(title="Russian State Actors Target Routers", day="Thu, 09 Jul 2026 12:00:00 GMT", words="They used %s."):
+    """One hole on today's list that a government advisory names."""
+    internet = Internet()
+    cve = max(internet.cisa["vulnerabilities"], key=lambda v: v["dateAdded"])["cveID"]
+    internet.said["cisaadv"] = feed((title, "https://www.cisa.gov/news-events/example", day,
+                                     "Russian state-sponsored actors exploit routers. " + words % cve))
+    return internet
+
+
+class Warnings(Folder):
+    def test_the_topic_does_not_contradict_the_box(self):
+        run(self.folder, warned())
+        page = text(read(self.folder, "index.html"))
+        self.assertIn("A government warning of", page)
+        self.assertNotIn("We know of no government or court that has blamed", page)
+
 if __name__ == "__main__":
     unittest.main()
