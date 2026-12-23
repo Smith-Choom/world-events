@@ -355,5 +355,20 @@ class UnreadableEnd(Folder):
         data = run(self.folder, internet, env=KEYS)
         self.assertEqual([e["open"] for e in data["events"] if e["kind"] == "outage"], [False])
 
+
+class SmallWordings(Folder):
+    def test_a_short_drop_is_not_denied(self):
+        internet = Internet()
+        internet.ioda = [alert("region", "2951", "2026-12-23T04:00:00Z", 28, 176),
+                         alert("region", "2951", "2026-12-23T04:50:00Z", 176, 176)]
+        run(self.folder, internet)
+        self.assertIn("None big and long enough to list in the last few days.", strip(read(self.folder, "index.html")))
+
+    def test_a_routing_drop_and_the_kept_statements(self):
+        run(self.folder, Internet())
+        page = text(read(self.folder, "index.html"))
+        self.assertIn("in 10 networks there could not be reached.", page)
+        self.assertIn("We keep the newest 40 from each publisher, for up to four months.", page)
+
 if __name__ == "__main__":
     unittest.main()
