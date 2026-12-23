@@ -154,5 +154,19 @@ class HalfCharacters(Folder):
         saved.update(saved_at=NOW, news={"a": "\ud800"})
         pipeline._write(os.path.join(self.folder, "x"), pipeline._pack(saved))
 
+
+class EmptyText(Folder):
+    def test_the_whole_day_stays(self):
+        apple = dict(vendorProject="Apple", product="iOS", shortDescription="Apple iOS and iPadOS contain a flaw.",
+                     notes="https://support.apple.com/en-us/1")
+        for change in ({"shortDescription": ""}, dict(apple, requiredAction="")):
+            with self.subTest(change):
+                internet = Internet()
+                day = [v for v in internet.cisa["vulnerabilities"] if v["dateAdded"] == "2026-12-22"]
+                day[0].update(change)
+                internet.cisa["vulnerabilities"] = day
+                data = run(self.folder, internet)
+                self.assertEqual([len(e["flaws"]) for e in data["events"] if e["kind"] == "exploited_flaw"], [2])
+
 if __name__ == "__main__":
     unittest.main()

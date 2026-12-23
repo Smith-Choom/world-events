@@ -124,8 +124,8 @@ def events(data, now):
         detail = {"count": len(flaws), "makers": vendors, "due": min(due) if due else None,
                   "products": list(dict.fromkeys(r["product"] for r in flaws if r.get("product"))),
                   "flaws": [{"cve": r["cve"], "name": r["name"], "maker": r["vendor"],
-                             "product": r.get("product") or None, "what": r["what"] or None, "added": r["added"],
-                             "due": r["due"], "required_action": r.get("action") or None,
+                             "product": r.get("product") or None, "what": r["what"] or r["name"], "added": r["added"],
+                             "due": r["due"], "required_action": r.get("action") or "",
                              "ransomware": r["ransomware"], "maker_link": r.get("maker_link"), "said_by": "CISA", "link": HOME} for r in flaws]}
         year = data.get("year")
         if year:
