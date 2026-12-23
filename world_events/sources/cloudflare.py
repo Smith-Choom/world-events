@@ -1,8 +1,9 @@
 """Cloudflare Radar outage annotations.
 
-NOT YET TRIED ON LIVE DATA. Written from the record in Cloudflare's own
-documentation (docs/samples/cloudflare-outage-from-docs.json). It stays switched
-off while CLOUDFLARE_API_TOKEN is empty. Check the first live answer against it.
+Written from the record in Cloudflare's own documentation
+(docs/samples/cloudflare-outage-from-docs.json). The first live read, on 2026-12-23,
+succeeded; its records have not yet been checked by hand against this code. It stays
+switched off while CLOUDFLARE_API_TOKEN is empty.
 
 Data: Cloudflare Radar, CC BY-NC 4.0.
 """
