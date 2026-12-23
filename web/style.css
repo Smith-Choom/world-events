@@ -59,9 +59,12 @@ html:not(.js) .ctrl, html:not(.js) .disp, html:not(.js) .back { display:none; }
 nav { display:flex; flex-wrap:wrap; gap:.2rem 1.4rem; margin:.7rem 0 .5rem; }
 nav a { display:inline-flex; align-items:center; justify-content:center; min-height:2.4rem; min-width:2.4rem; }
 
-.warning { background:var(--warnbg); color:var(--warnink); border:.12rem solid var(--warn); border-radius:.3rem;
-  padding:.6rem 1rem; margin:.6rem 0; font-weight:700; }
-.warning a { color:inherit; display:inline-block; padding:.2rem 0; }
+/* One box for what matters. It is hidden while it has nothing to say. */
+.warnings { background:var(--warnbg); color:var(--warnink); border:.12rem solid var(--warn); border-radius:.3rem;
+  padding:.4rem .9rem; margin:.5rem 0; }
+.warnings p { margin:.2rem 0; }
+.pointer a { display:inline-block; padding:.2rem 0; }
+section > .note { margin:.3rem 0 .7rem; }
 .sum { margin:.8rem 0; font-size:1.1rem; }
 
 /* The desk: one column, or list and open alert side by side when there is room. */
@@ -149,7 +152,7 @@ section { padding:1.2rem 1.3rem; margin-top:1.2rem; container-type:inline-size; 
 footer { margin-top:1.5rem; font-size:.9rem; }
 
 /* One thing at a time on a narrow screen: the open alert, the warnings and a way back. */
-html.reading .top, html.reading nav, html.reading .sum, html.reading .list, html.reading section,
+html.reading .top, html.reading nav, html.reading .pointer, html.reading .sum, html.reading .list, html.reading section,
 html.reading footer { display:none; }
 @media (max-width:44em) {
   .wrap { padding-inline:.7rem; }

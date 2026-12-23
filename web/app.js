@@ -22,7 +22,11 @@
     var built = Date.parse(document.body.dataset.built);
     var limit = Number(document.body.dataset.staleHours) * 3600000;
     var warning = document.getElementById("old-page");
-    if (warning) { warning.hidden = !(Date.now() - built > limit); }
+    if (!warning) { return; }
+    warning.hidden = !(Date.now() - built > limit);
+    // The box shows if the page was built with a warning in it, or has grown old since.
+    var box = warning.parentNode;
+    if (box) { box.hidden = warning.hidden && !box.hasAttribute("data-warn"); }
   }
 
   function arrange() {

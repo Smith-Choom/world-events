@@ -24,7 +24,7 @@ CONFIDENCE = {
 }
 KINDS = {"outage": "Internet outage", "exploited_flaw": "Software flaws", "advisory": "Travel advisory",
          "presidential": "Presidential document", "congress": "Bill in Congress"}
-PIN_GAP = 6  # map units: the same mark closer than this is drawn once
+PIN_GAP = 40  # map units: markers of one alert or signal closer than this would overlap on a computer
 PARTS = {"extent": "how widespread", "depth": "how deep the drop", "due": "fix due within 3 days",
          "ransomware": "known use in ransomware", "agreement": "more than one source",
          "fresh": "recent or still going", "cap": "limit for unexplained signals"}
@@ -259,6 +259,27 @@ def _listed(numbers):
     return numbers[0] if len(numbers) == 1 else "%s and %s" % (", ".join(numbers[:-1]), numbers[-1])
 
 
+def _merged(known):
+    """(name, (x, y)) to (x, y, names): places whose markers would overlap share one at their middle."""
+    groups = [[(name, at)] for name, at in known]
+
+    def middle(group):
+        return tuple(sum(at[axis] for _, at in group) / len(group) for axis in (0, 1))
+
+    while True:
+        close = []
+        for i in range(len(groups)):
+            for j in range(i + 1, len(groups)):
+                (a, b), (c, d) = middle(groups[i]), middle(groups[j])
+                apart = (a - c) ** 2 + (b - d) ** 2
+                if apart < PIN_GAP ** 2:
+                    close.append((apart, i, j))
+        if not close:
+            return [middle(g) + ([name for name, _ in g],) for g in groups]
+        _, i, j = min(close)
+        groups[i] += groups.pop(j)
+
+
 def _map(t, alerts, signals):
     """Markers for known places only, and the same places in words."""
     markers, words, nowhere = [], [], []
@@ -268,19 +289,17 @@ def _map(t, alerts, signals):
             if not places:
                 nowhere.append(mark)
                 continue
-            names, drawn = [], []
+            names, known = [], []
             for place in places:
                 at = worldmap.point(place)
                 if not at:
                     names.append(_place_name(place) + " (position not known, so not marked)")
                     continue
                 names.append(_place_name(place))
-                x, y = worldmap.xy(*at)
-                if any(abs(x - a) < PIN_GAP and abs(y - b) < PIN_GAP for a, b in drawn):
-                    continue
-                drawn.append((x, y))
-                markers.append((at[0], x, y, ident, mark, is_signal, "%s %s: %s, %s" % (
-                    kind, mark, place["name"], event["title"])))
+                known.append((place["name"], worldmap.xy(*at)))
+            for x, y, here in _merged(known):
+                markers.append((x, y, ident, mark, is_signal, "%s %s: %s, %s" % (
+                    kind, mark, ", ".join(here), event["title"])))
             words.append(t["place"].substitute(sig=" sig" if is_signal else "", mark=mark, id=ident, kind=kind,
                                                names=e("; ".join(names))))
     halves = []
@@ -289,8 +308,8 @@ def _map(t, alerts, signals):
         x0, width = worldmap.left(west), worldmap.left(east) - worldmap.left(west)
         pins = []
         # Signals first, so that an alert is drawn on top of them.
-        for lon, x, y, ident, mark, is_signal, name in sorted(markers, key=lambda m: not m[5]):
-            if west <= lon < east or (index == 1 and lon == east):
+        for x, y, ident, mark, is_signal, name in sorted(markers, key=lambda m: not m[4]):
+            if x0 <= x < x0 + width or (index == 1 and x >= x0 + width):
                 pins.append(t["pin"].substitute(
                     id=ident, mark=mark, label=e(name), x="%.2f" % ((x - x0) / width * 100),
                     y="%.2f" % (y / worldmap.HEIGHT * 100),
@@ -320,13 +339,6 @@ def _land():
 
 
 def _summary(data):
-    asked = [s for s in data["sources"] if s["enabled"]]
-    silent = bool(asked) and all(s["error"] for s in asked)
-    warning = "No source answered on the last try, so things may be missing from this page. " if silent else ""
-    return warning + _counts(data)
-
-
-def _counts(data):
     alerts = len(data["events"]) + sum(1 for ev in data["long_running"] if ev["cause"])
     drops = data["signals"] + [ev for ev in data["long_running"] if not ev["cause"]]
     first = "No alerts." if not alerts else "%d alert%s." % (alerts, "" if alerts == 1 else "s")
@@ -348,16 +360,33 @@ def _military(t, items):
                                       time=e(when(i["time"]))) for i in items[:MILITARY_SHOWN]))
 
 
-def _notice(t, n):
-    if n["kind"] == "reset":
-        text = "History was reset on %s. Older events may be missing and no changes are reported across that date." % when(n["time"])
-    elif n["kind"] == "ioda_problem":
-        text = ("IODA appears to have a measurement problem: %d countries changed in the same minute on %s. "
-                "Those readings are left out." % (n["countries"], when(n["time"])))
-    else:
-        since = "since %s" % when(n["time"]) if n["time"] else "and has never been read successfully"
-        text = "%s has not answered properly %s. What is shown from it may be out of date." % (n["source"], since)
-    return t["notice"].substitute(text=e(text))
+def _warnings(t, data):
+    """What the reader should not miss: nothing answered, or a source out of date."""
+    asked = [s for s in data["sources"] if s["enabled"]]
+    if asked and all(s["error"] for s in asked):
+        return [t["warn"].substitute(subject="No source answered", text=e(
+            "on the last try: %s. Things may be missing." % ", ".join(s["label"] for s in asked)))]
+    out = []
+    for n in data["notices"]:
+        if n["kind"] == "stale":
+            since = ("since %s" % when(n["time"]).split(" (")[0]) if n["time"] else "and never read successfully"
+            out.append(t["warn"].substitute(subject=e(n["source"]), text=e("is out of date %s." % since)))
+    return out
+
+
+def _notes(t, notices):
+    """What the reader cannot act on. It is kept with the sources."""
+    out = []
+    for n in notices:
+        if n["kind"] == "reset":
+            out.append(t["data_note"].substitute(subject="History", text=e(
+                "was reset on %s. Older events may be missing and no changes are reported across that date."
+                % when(n["time"]))))
+        elif n["kind"] == "ioda_problem":
+            out.append(t["data_note"].substitute(subject="IODA", text=e(
+                "appears to have had a measurement problem: %d countries changed in the same minute on %s. "
+                "Those readings are left out." % (n["countries"], when(n["time"])))))
+    return out
 
 
 def _source(t, s):
@@ -382,10 +411,13 @@ def page(data):
     t = blocks()
     listing, sheets, alert_pins = _alerts(t, data)
     signals, signal_pins = _signals(t, data)
+    warnings, notes = _warnings(t, data), _notes(t, data["notices"])
+    pointer = t["pointer"].substitute(count=len(notes), notes="note" if len(notes) == 1 else "notes") if notes else ""
     cloudflare_on = any(s["name"] == "cloudflare" and s["enabled"] for s in data["sources"])
     return t["page"].substitute(
         built_iso=e(data["built_at"]), built=e(when(data["built_at"])), stale_hours=int(data["page_stale_hours"]),
-        notices="\n".join(_notice(t, n) for n in data["notices"]), summary=e(_summary(data)),
+        warn_box="data-warn" if warnings else "hidden", warnings="\n".join(warnings), pointer=pointer,
+        notes="\n".join(notes), summary=e(_summary(data)),
         listing=listing, sheets=sheets, signals=signals, map=_map(t, alert_pins, signal_pins),
         military=_military(t, data["military"]),
         sources="\n".join(_source(t, s) for s in data["sources"]),

@@ -26,10 +26,11 @@
 </div>
 </header>
 <nav aria-label="On this page"><a href="#alerts">Alerts</a><a href="#signals">Signals</a><a href="#map">Map</a><a href="#news">Military news</a><a href="#sources">Sources</a></nav>
-<div class="warnings">
-<p id="old-page" class="warning" role="alert" hidden>⚠ Warning: this page is old. It was built more than $stale_hours hours ago and may be missing events.</p>
-$notices
+<div class="warnings" $warn_box>
+<p id="old-page" role="alert" hidden>⚠ <b>This page is old:</b> built more than $stale_hours hours ago.</p>
+$warnings
 </div>
+$pointer
 <main id="main" tabindex="-1">
 <p class="sum">$summary</p>
 <div class="deskbox">
@@ -60,6 +61,7 @@ $military
 </section>
 <section id="sources" aria-labelledby="h-sources">
 <h2 id="h-sources">Are the sources working?</h2>
+$notes
 <ul class="srcs">
 $sources
 </ul>
@@ -166,8 +168,12 @@ $items
 </ul>
 <!--block military_item-->
 <li><a href="$link" rel="noopener noreferrer">$headline</a><span class="by">$outlet, $time</span></li>
-<!--block notice-->
-<p class="warning">⚠ $text <a href="#sources">See all sources</a></p>
+<!--block warn-->
+<p>⚠ <b>$subject</b> $text</p>
+<!--block data_note-->
+<p class="note"><b>$subject</b> $text</p>
+<!--block pointer-->
+<p class="pointer">$count $notes about the data. <a href="#sources">See sources</a></p>
 <!--block empty-->
 <p>$text</p>
 <!--block cause_said-->

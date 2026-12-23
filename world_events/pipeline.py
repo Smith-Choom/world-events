@@ -92,7 +92,8 @@ def assemble(ctx, saved):
     recent = [b for b in bursts if ctx.now - parse_time(b["time"]) < dt.timedelta(hours=48)]
     if recent:
         worst = max(recent, key=lambda b: b["countries"])
-        notices.append({"kind": "ioda_problem", "time": recent[-1]["time"], "countries": worst["countries"]})
+        latest = max((b["time"] for b in recent), key=parse_time)
+        notices.append({"kind": "ioda_problem", "time": latest, "countries": worst["countries"]})
     for s in sources:
         if s["stale"]:
             notices.append({"kind": "stale", "source": s["label"], "time": s["last_success"]})

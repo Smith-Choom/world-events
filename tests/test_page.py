@@ -1,12 +1,14 @@
 """The page itself: every value escaped in every place it can land, the map, and the empty page."""
 import copy
+import datetime as dt
 import html.parser
 import json
 import unittest
 
-from helpers import NEW, Internet, read, run
+from helpers import NEW, Internet, fixture, read, run
 from test_policy import ENV, Folder
 from world_events import render, worldmap
+from world_events.util import iso, parse_time
 
 BAD = '"\'><script>alert(1)</script><img src=x onerror=alert(2)> style="x" $items </svg>'
 # Words the page chooses by, and times: these are never free text from a feed.
@@ -72,6 +74,18 @@ class Escaping(Folder):
 
 
 class Map(Folder):
+    def test_places_of_one_signal_that_would_overlap_share_a_marker_at_their_middle(self):
+        merged = render._merged([("A", (100.0, 100.0)), ("B", (110.0, 100.0)), ("C", (400.0, 100.0))])
+        self.assertEqual(merged, [(105.0, 100.0, ["A", "B"]), (400.0, 100.0, ["C"])])
+        data = run(self.folder, Internet())
+        data["events"], signal = [], data["signals"][0]
+        data["signals"], data["long_running"] = [signal], []
+        signal["places"] = [{"country": "US", "region": r, "name": r} for r in ("Connecticut", "Rhode Island")]
+        page = render.page(data)
+        self.assertEqual(page.count('<svg x="'), 1)
+        self.assertIn('aria-label="Signal a: Connecticut, Rhode Island, ', page)
+        self.assertIn("Connecticut; Rhode Island", page.split('<ul class="places">')[1])
+
     def test_markers_only_where_the_place_is_known_and_all_are_said_in_words(self):
         data = run(self.folder, Internet())
         page = render.page(data)
@@ -94,14 +108,77 @@ class Map(Folder):
         self.assertIsNone(worldmap.point({"country": "XX", "region": None}))
 
 
+def warnings(page):
+    """How many lines the warning box was built with, not counting the browser's own old-page line."""
+    box = page.split('<div class="warnings"')[1].split("</div>")[0]
+    return box.count("<p>")
+
+
+def sources_part(page):
+    return page.split('<h2 id="h-sources">')[1].split("</section>")[0]
+
+
+class Notices(Folder):
+    def test_quiet_notes_sit_with_the_sources_and_the_top_only_points_to_them(self):
+        internet = Internet()
+        internet.ioda = fixture("ioda_burst.json")["data"]
+        data = run(self.folder, internet, "2026-12-21T19:00:00Z")
+        self.assertEqual(sorted(n["kind"] for n in data["notices"]), ["ioda_problem", "reset"])
+        page = read(self.folder, "index.html")
+        self.assertIn('<div class="warnings" hidden>', page)
+        self.assertEqual(warnings(page), 0)
+        self.assertIn('2 notes about the data. <a href="#sources">See sources</a>', page)
+        self.assertIn("<b>History</b> was reset on", sources_part(page))
+        self.assertIn("<b>IODA</b> appears to have had a measurement problem", sources_part(page))
+        self.assertEqual(page.count("measurement problem"), 1)
+
+    def test_the_ioda_note_drops_48_hours_after_the_faulty_minute(self):
+        internet = Internet()
+        internet.ioda = fixture("ioda_burst.json")["data"]
+        data = run(self.folder, internet, "2026-12-21T19:00:00Z")
+        minute = parse_time([n for n in data["notices"] if n["kind"] == "ioda_problem"][0]["time"])
+        for after, kept in ((dt.timedelta(hours=47, minutes=59), True), (dt.timedelta(hours=48), False)):
+            data = run(self.folder, internet, iso(minute + after))
+            self.assertEqual("ioda_problem" in [n["kind"] for n in data["notices"]], kept, after)
+            self.assertEqual("measurement problem" in read(self.folder, "index.html"), kept, after)
+
+    def test_the_reset_note_drops_7_days_after_the_reset(self):
+        run(self.folder, Internet())
+        for now, kept in (("2026-12-30T16:59:00Z", True), ("2026-12-30T17:00:00Z", False)):
+            run(self.folder, Internet("20261230163000"), now)
+            self.assertEqual("was reset on" in read(self.folder, "index.html"), kept, now)
+
+    def test_one_stale_source_is_one_line_at_the_top(self):
+        internet = Internet()
+        run(self.folder, internet)
+        internet.broken["ioda"] = "403"
+        run(self.folder, internet, "2026-12-23T20:30:00Z")
+        page = read(self.folder, "index.html")
+        self.assertIn('<div class="warnings" data-warn>', page)
+        self.assertEqual(warnings(page), 1)
+        self.assertIn("⚠ <b>IODA</b> is out of date since Dec 23, 12:00 PM Eastern.</p>", page)
+
+    def test_all_down_for_days_is_still_one_line(self):
+        internet = Internet()
+        run(self.folder, internet)
+        internet.broken = {n: "timeout" for n in ("netblocks", "ioda", "gdelt", "cloudflare") + NEW}
+        data = run(self.folder, internet, "2026-12-27T18:00:00Z")
+        self.assertGreater(len([n for n in data["notices"] if n["kind"] == "stale"]), 1)
+        page = read(self.folder, "index.html")
+        self.assertEqual(warnings(page), 1)
+        self.assertIn("<b>No source answered</b>", page)
+        self.assertNotIn("is out of date", sources_part(page).split("<ul")[0] + page.split("<main")[0].split("<nav")[1])
+
+
 class Empty(Folder):
     def test_no_alerts_and_everything_down(self):
         internet = Internet()
         internet.broken = {n: "timeout" for n in ("netblocks", "ioda", "gdelt", "cloudflare") + NEW}
         run(self.folder, internet)
         page = read(self.folder, "index.html")
-        self.assertIn("No source answered on the last try, so things may be missing from this page. "
-                      "No alerts. No unexplained signals.", page)
+        self.assertIn("No alerts. No unexplained signals.", page)
+        self.assertEqual(warnings(page), 1)
+        self.assertIn("<b>No source answered</b> on the last try: NetBlocks, IODA, GDELT", page)
         self.assertIn("Nothing reported in the last 7 days.", page)
         self.assertNotIn('class="sheet"', page)
         self.assertNotIn("$", page)

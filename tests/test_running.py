@@ -83,7 +83,7 @@ class FailedSources(Folder):
         self.assertFalse([n for n in data["notices"] if n["kind"] == "stale"])
         data = run(self.folder, internet, "2026-12-23T20:30:00Z")
         self.assertEqual([n["source"] for n in data["notices"] if n["kind"] == "stale"], ["IODA"])
-        self.assertIn("IODA has not answered properly since", read(self.folder, "index.html"))
+        self.assertIn("⚠ <b>IODA</b> is out of date since", read(self.folder, "index.html"))
         internet.broken = {}
         data = run(self.folder, internet, "2026-12-23T21:00:00Z")
         self.assertFalse([n for n in data["notices"] if n["kind"] == "stale"])
@@ -112,7 +112,7 @@ class Burst(Folder):
         internet.ioda = fixture("ioda_burst.json")["data"]
         data = run(self.folder, internet, "2026-12-21T19:00:00Z")
         self.assertEqual(data["signals"], [])
-        self.assertIn("IODA appears to have a measurement problem", read(self.folder, "index.html"))
+        self.assertIn("<b>IODA</b> appears to have had a measurement problem", read(self.folder, "index.html"))
         first = ioda_records([alert("country", "PY", "2026-12-21T10:00:00Z", 10, 200)], "2026-12-21T12:00:00Z")
         faulty = [alert("country", c, "2026-12-21T17:00:00Z", 300, 307) for c in ("PY", "AD", "LK", "NG", "KZ")]
         self.assertEqual([r["open"] for r in ioda_records(faulty, "2026-12-21T18:00:00Z", first)["records"]], [True])
@@ -159,7 +159,7 @@ class StalePage(Folder):
         run(self.folder, Internet())
         page = read(self.folder, "index.html")
         self.assertIn('data-built="2026-12-23T17:00:00Z" data-stale-hours="2"', page)
-        self.assertIn('id="old-page" class="warning" role="alert" hidden>⚠ Warning: this page is old.', page)
+        self.assertIn('<div class="warnings" hidden>\n<p id="old-page" role="alert" hidden>⚠ <b>This page is old:</b>', page)
         self.assertIn('<script src="app.js"></script>', page)
         # And for a reader without script.
         self.assertIn("If that is more than 2 hours ago, this page is out of date.", page)
