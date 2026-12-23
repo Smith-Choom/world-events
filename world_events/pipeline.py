@@ -215,7 +215,8 @@ def _usru(ctx, saved, events, sources, log):
     statements = _once(statements)
     guesses = {}
     try:
-        guesses, names = guess.make(events, warned, [r for r in statements if r["side"] == "company"])
+        guesses, names = guess.make(events, warned, [r for r in statements if r["side"] == "company"],
+                                    guess.confirmed(log))
         guess.maybe(events, guesses, statements)
         guess.record(saved["guesses"], guesses, names, ctx.now)
     except Exception as exc:  # a guess is never worth the page

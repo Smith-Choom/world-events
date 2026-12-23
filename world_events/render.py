@@ -430,7 +430,8 @@ class Page:
 
     def statement_line(self, st, cve=None):
         fields = {"who": st["who"], "date": full_date(st["date"], "date"), "quote": st["quote"]}
-        line = w("guess.said.hole", cve=cve, **fields) if cve else w("guess.said", **fields)
+        ident = "guess.said.used" if st.get("used") else "guess.said.hole"
+        line = w(ident, cve=cve, **fields) if cve else w("guess.said", **fields)
         return line, out(w("link.statement"), st["link"])
 
     def guessed(self, g, basis, to, against, change, extra=""):
@@ -510,15 +511,11 @@ class Page:
         rest = [(cve, g) for cve, g in found if not g.get("statement")]
         if rest:
             order = ("Very unlikely", "Unlikely", "Cannot tell", "Possible", "Likely")
-            cve, g = max(rest, key=lambda r: (order.index(r[1]["step"]), bool(r[1].get("warning"))))
+            cve, g = max(rest, key=lambda r: order.index(r[1]["step"]))
             common = m(w("guess.hole.common"), " ", out(w("link.cisalist"), words.KEV))
             to, against = "", common
-            warned = g.get("warning")
-            if warned:
-                basis = w("guess.basis.warned")
-                to = m(w("guess.hole.warned", date=full_date(warned["date"], "date"), cve=cve, words=warned["quote"]), " ",
-                       out(w("link.statement"), warned["link"]))
-            elif g["rule"] == 8 and g["step"] == "Very unlikely":
+            mentioned = [(c, x["mention"]) for c, x in rest if x.get("mention")]
+            if g["rule"] == 8 and g["step"] == "Very unlikely":
                 basis, against = w("guess.basis.ransom"), m(w("guess.hole.ransom"), " ", common)
             else:
                 basis = w("guess.basis.hole" if len(rest) == 1 else "guess.basis.holes")
@@ -529,7 +526,7 @@ class Page:
                          else w("guess.basis.one", org=orgs[0]))
                 to = m(*[m(w("guess.company", org=firm["who"], cve=c, words=firm["quote"].strip(" .")), " ",
                            out(w("link.read", org=firm["who"]), firm["link"]), " ") for c, firm in tied], to)
-                nobody = "" if warned else m(w("guess.hole.nogov"), " ")
+                nobody = "" if g.get("mention") else m(w("guess.hole.nogov"), " ")
                 against = m(nobody, w("guess.hole.ransom") if g.get("ransomware") else "")
             named = [(c, firm) for c, x in rest for firm in x.get("named", [])]
             extra = ""
@@ -537,6 +534,9 @@ class Page:
                 extra = p(m(w("guess.hole.named"), " ",
                             *[out("%s, %s: %s" % (firm["who"], c, firm["headline"]), firm["link"])
                               for c, firm in named]), "soft")
+            if mentioned:
+                extra = m(*[p(m(w("guess.hole.mention") if len(rest) == 1 else w("guess.holes.mention", cve=c), " ",
+                                out(w("link.statement"), x["link"])), "soft") for c, x in mentioned], extra)
             boxes.append(self.guessed(g, basis, to, against,
                                       w("guess.change.hole" if len(rest) == 1 else "guess.change.holes"), extra))
         return m(*boxes)
@@ -576,8 +576,8 @@ class Page:
     # ---- US and Russia
 
     def spoken(self):
-        """How many of today's alerts have a statement or are named in a government warning."""
-        return sum(1 for g in self.guesses.values() if g.get("statement") or g.get("warning"))
+        """How many of today's alerts have a statement. An advisory that only names a hole is none."""
+        return sum(1 for g in self.guesses.values() if g.get("statement"))
 
     def unread(self):
         return [u for u in self.usru.get("unread", []) if u["side"] == "government"]

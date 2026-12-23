@@ -104,7 +104,10 @@ class Guesses(Folder):
         net.said["cisaadv"] = feed(("Russian State Actors Exploit New Hole", "https://www.cisa.gov/news-events/new",
                                     "Wed, 23 Dec 2026 12:00:00 GMT",
                                     "Russian state-sponsored actors exploit CVE-2026-145459 on routers."))
-        data = self.go(net, LATER)
+        row = {"who": "CISA and partners", "date": "2026-12-23", "link": "https://www.cisa.gov/news-events/new",
+               "quote": "Russian state-sponsored actors exploit CVE-2026-145459 on routers.", "says": "russia", "used": True}
+        with mock.patch.object(guess, "confirmed", lambda log: {HOLE[4:]: row}):
+            data = self.go(net, LATER)
         self.assertEqual(data["guesses"][HOLE]["statement"]["says"], "russia")
         kept = self.history()[HOLE]
         self.assertEqual(kept["f"], first)

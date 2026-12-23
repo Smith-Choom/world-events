@@ -9,11 +9,12 @@ import subprocess
 import sys
 import time
 import unittest
+from unittest import mock
 
 from helpers import HERE, NOW, Internet, alert, at, body, feed, fixture_cloudflare, read, run
 from test_page import part, row, state, strip, text
 from test_policy import Folder
-from world_events import pipeline, render, state as memory
+from world_events import guess, pipeline, render, state as memory
 from world_events.util import iso
 
 ROOT = os.path.join(HERE, "..")
@@ -182,15 +183,15 @@ class Warnings(Folder):
     def test_the_topic_does_not_contradict_the_box(self):
         run(self.folder, warned())
         page = text(read(self.folder, "index.html"))
-        self.assertIn("A government warning of", page)
-        self.assertNotIn("We know of no government or court that has blamed", page)
+        self.assertIn("A US advisory about Russian hackers also names", page)
+        self.assertIn("We know of no government or court that has blamed", page)
 
 
 class OnlyNamed(Folder):
     def test_a_mention_is_told_as_a_mention(self):
         run(self.folder, warned(words="Separately, patch %s, which other criminals use."))
         page = text(read(self.folder, "index.html"))
-        self.assertRegex(page, r"A government warning of [^“]* about Russian state hackers also names CVE-")
+        self.assertRegex(page, r"A US advisory about Russian hackers also names (this hole|one of these holes, CVE-)")
         self.assertNotIn("as used by a Russian state group:", page)
 
     def test_a_statement_about_a_hole(self):
@@ -310,8 +311,9 @@ class DaysAndYears(Folder):
                       part(read(self.folder, "index.html"), "about"))
 
     def test_a_warning_of_last_year(self):
-        run(self.folder, warned(day="Wed, 09 Jul 2025 12:00:00 GMT"))
-        self.assertIn("A government warning of Jul 9, 2025", text(read(self.folder, "index.html")))
+        said = {"who": "CISA", "date": "2025-07-09", "quote": "x", "link": "https://www.cisa.gov/x", "used": True}
+        line, _ = render.Page(state("index")).statement_line(said, "CVE-2026-1")
+        self.assertIn("on Jul 9, 2025", line)
 
 
 class CheckMark(Folder):
@@ -514,6 +516,88 @@ class NotPublished(unittest.TestCase):
         self.assertIn("needs: [build, deploy]", job)
         self.assertIn("if: ${{ always() && ", job)
         self.assertIn("actions: read", job)
+
+
+class WhoUsedTheHole(Folder):
+    """An advisory replaces our guess on a hole, and counts in the score, only when a person recorded its sentence."""
+    LINK = "https://www.cisa.gov/news-events/example"
+    DAY = "2026-12-24"
+
+    def go(self, records, named=True, now="2026-12-24T17:00:00Z"):
+        """A first run with no advisory, then one with the advisory and the records. (guess, kept line, page, log)"""
+        internet = warned(day="Thu, 24 Dec 2026 12:00:00 GMT") if named else Internet()
+        self.cve = max(internet.cisa["vulnerabilities"], key=lambda v: v["dateAdded"])["cveID"]
+        path, log = os.path.join(self.folder, "confirmed.json"), []
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(records(self.cve), f)
+        real = guess.confirmed
+        with mock.patch.object(guess, "confirmed", lambda log: real(log, path)):
+            first = Internet()
+            first.said["cisaadv"] = feed(("Russian State Actors Phish", self.LINK + "2", "Thu, 09 Jul 2026 12:00:00 GMT",
+                                          "Russian state-sponsored actors send phishing mail."))
+            with mock.patch.object(guess, "confirmed", lambda log: {}):
+                self.before = run(self.folder, first)["guesses"]["cve:" + self.cve]
+            data = run(self.folder, internet, now, log=log.append)
+        kept = json.loads(read(self.folder, "state.json"))["guesses"]["cve:" + self.cve]
+        return data["guesses"]["cve:" + self.cve], kept, text(read(self.folder, "index.html")), "\n".join(log)
+
+    def record(self, cve, **change):
+        return dict({"hole": cve, "link": self.LINK, "sentence": "Russian actors exploit %s." % cve,
+                     "who": "CISA and partners", "date": self.DAY, "read": self.DAY}, **change)
+
+    def unchanged(self, got, kept):
+        self.assertEqual((got["step"], got["rule"]), (self.before["step"], self.before["rule"]))
+        self.assertNotIn("statement", got)
+        self.assertNotIn("o", kept)
+        self.assertNotIn("l", kept)
+
+    def test_a_mention_leaves_the_guess_and_the_score(self):
+        got, kept, page, _ = self.go(lambda cve: [])
+        self.unchanged(got, kept)
+        self.assertIn("A US advisory about Russian hackers also names one of these holes, %s." % self.cve, page)
+        self.assertIn(self.LINK + '"', read(self.folder, "index.html"))
+        self.assertIn("None of our guesses has an answer that we know of yet.", page)
+
+    def test_a_record_replaces_the_guess_and_counts(self):
+        got, kept, page, _ = self.go(lambda cve: [self.record(cve)])
+        self.assertEqual(got["statement"]["link"], self.LINK)
+        self.assertEqual((kept["o"]["says"], kept["o"]["date"]), ("russia", self.DAY))
+        self.assertIn("%s: no guess. CISA and partners said on Dec 24, 2026 that Russian hackers used this hole: "
+                      "“Russian actors exploit %s.”" % (self.cve, self.cve), page)
+        self.assertNotIn("also names", page)
+        self.assertNotIn("None of our guesses has an answer", page)
+
+    def test_an_advisory_older_than_the_guess_replaces_it_and_is_no_score(self):
+        got, kept, _, _ = self.go(lambda cve: [self.record(cve, date="2026-07-23")])
+        self.assertIn("statement", got)
+        self.assertNotIn("o", kept)
+
+    def test_a_record_with_a_missing_field_is_left_out_and_told(self):
+        for field in ("hole", "link", "sentence", "who", "date", "read"):
+            with self.subTest(field):
+                shutil.rmtree(self.folder)
+                os.makedirs(self.folder)
+                got, kept, page, log = self.go(lambda cve: ["odd", {k: v for k, v in self.record(cve).items() if k != field}])
+                self.unchanged(got, kept)
+                self.assertIn("confirmed holes: record 2 ignored, missing or not readable: %s\n" % field, log)
+                self.assertIn("also names one of these holes", page)
+
+    def test_a_damaged_file_does_not_stop_the_run(self):
+        got, kept, _, log = self.go(lambda cve: {"hole": cve})
+        self.unchanged(got, kept)
+        self.assertIn("confirmed holes: the file cannot be read", log)
+
+    def test_no_advisory(self):
+        got, kept, page, _ = self.go(lambda cve: [], named=False)
+        self.unchanged(got, kept)
+        self.assertNotIn("mention", got)
+        self.assertNotIn("A US advisory about Russian hackers", page)
+
+    def test_the_records_kept_here_are_whole(self):
+        log = []
+        found = guess.confirmed(log.append)
+        self.assertEqual((sorted(found), log), (["CVE-2008-4128", "CVE-2018-0171", "CVE-2025-66376"], []))
+        self.assertTrue(all(cve in s["quote"] for cve, s in found.items()))
 
 if __name__ == "__main__":
     unittest.main()

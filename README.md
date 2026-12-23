@@ -4,7 +4,7 @@ One page of public-source events: internet outages, exploited software flaws, tr
 
 What is built: NetBlocks posts, IODA measurements, GDELT headlines for "possibly related", CISA's list of exploited flaws, State Department advisories (only a level that changed between our checks), Federal Register presidential documents (4 to 7 days behind), Congress.gov bills (needs a key), and USNI, Navy and Air Force headlines. An opened alert also reads, where it applies, IODA's past 30 days, the maker's own page, the bill's file at govinfo.gov and the order's text (`world_events/facts/`; no keys). Cloudflare Radar outages need a key and stay off without it. The plan is in [docs/PROPOSAL.md](docs/PROPOSAL.md), what each source returns in [docs/SOURCES.md](docs/SOURCES.md).
 
-**US and Russia.** A fifth topic lists what the UK government, the US Justice Department, CISA, Microsoft, Google and ESET have said. Each alert also carries our own guess, made by a fixed checklist (`world_events/checklist.py`, tested as it stands, so do not edit it) and never by AI. A government or court statement replaces the guess. To tie a statement to one alert by hand, add a row to `world_events/data/statements.json` with `alert`, `who`, `date`, `link`, `quote` and `says` (`russia`, `us` or `other`). Every guess is kept in the state file, and the keepalive workflow copies them to `data/guesses.json`.
+**US and Russia.** A fifth topic lists what the UK government, the US Justice Department, CISA, Microsoft, Google and ESET have said. Each alert also carries our own guess, made by a fixed checklist (`world_events/checklist.py`, tested as it stands, so do not edit it) and never by AI. A government or court statement replaces the guess; an advisory that only names a security hole does not (see [Record an advisory](#record-an-advisory-that-says-who-used-a-hole)). To tie a statement to one alert by hand, add a row to `world_events/data/statements.json` with `alert`, `who`, `date`, `link`, `quote` and `says` (`russia`, `us` or `other`). Every guess is kept in the state file, and the keepalive workflow copies them to `data/guesses.json`.
 
 **The page:** <https://smith-choom.github.io/world-events/>, rebuilt about every 30 minutes.
 
@@ -23,6 +23,29 @@ Keys are optional. Without its key a source says "Off: waiting for its key". Bil
 python3 -m unittest discover -s tests -t tests
 ```
 Offline, on trimmed real records. The check of the page's "old page" script needs `node` and is skipped without it.
+
+## Record an advisory that says who used a hole
+The program finds CISA advisories about Russian hackers that name a hole on the page. It cannot tell "they used it" from a mere mention, so it only links the advisory and leaves our guess and the score alone. When you have read it yourself:
+
+1. Open the advisory and find the sentence that says Russian hackers used that hole. No such sentence: record nothing.
+2. Add a record to `world_events/data/confirmed.json`. All six fields are needed:
+
+```json
+{
+ "hole": "CVE-2025-66376",
+ "link": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-204a",
+ "sentence": "The exact sentence, word for word.",
+ "who": "CISA and partners",
+ "date": "2026-07-23",
+ "read": "2026-12-23"
+}
+```
+
+`date` is the advisory's release date, `read` the day you read it. When the sentence ends in a list of holes, copy the sentence and the list as far as this hole. One record for each hole.
+
+3. Run `./run`. A record with a missing field is left out, and the log says which: `confirmed holes: record 4 ignored, missing or not readable: sentence`.
+
+The record then replaces our guess on that hole. It counts in "How good are our guesses?" only when the advisory is not older than our guess.
 
 ## Going public
 Done here on 2026-12-23. For a copy of this repository, do these in order. Actions run logs become public with the repository.

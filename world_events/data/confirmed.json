@@ -1,0 +1,26 @@
+[
+ {
+  "hole": "CVE-2025-66376",
+  "link": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-204a",
+  "sentence": "LAUNDRY BEAR uses the Ulej capability to exploit the CVE-2025-66376 vulnerability in organizations using ZCS.",
+  "who": "CISA and partners",
+  "date": "2026-07-23",
+  "read": "2026-12-23"
+ },
+ {
+  "hole": "CVE-2018-0171",
+  "link": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-194a",
+  "sentence": "The actors previously exploited at least the following CVEs [T1584.008, T1588.005, T1190, T1068]: CVE-2018-0171",
+  "who": "CISA and partners",
+  "date": "2026-07-13",
+  "read": "2026-12-23"
+ },
+ {
+  "hole": "CVE-2008-4128",
+  "link": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-194a",
+  "sentence": "The actors previously exploited at least the following CVEs [T1584.008, T1588.005, T1190, T1068]: CVE-2018-0171 CVE-2008-4128",
+  "who": "CISA and partners",
+  "date": "2026-07-13",
+  "read": "2026-12-23"
+ }
+]

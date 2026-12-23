@@ -46,6 +46,38 @@ def hand_statements():
     return out
 
 
+def confirmed(log=print, path=None):
+    """{hole: statement}: government advisories that say Russian hackers used that hole.
+
+    A person has read each sentence; no word rule can tell use from mere mention. A record that is not whole
+    is left out and named in the log.
+    """
+    try:
+        with open(path or os.path.join(DATA, "confirmed.json"), encoding="utf-8") as f:
+            rows = json.load(f)
+        if not isinstance(rows, list):
+            raise ValueError
+    except (OSError, ValueError):
+        log("confirmed holes: the file cannot be read, no record used")
+        return {}
+    out = {}
+    for n, row in enumerate(rows, 1):
+        row = row if isinstance(row, dict) else {}
+        good = {"hole": lambda v: said.CVE.fullmatch(v), "link": safe_url, "sentence": lambda v: clean(v, 500),
+                "who": lambda v: clean(v, 60), "date": _day, "read": _day}
+        bad = [k for k, test in good.items() if not (isinstance(row.get(k), str) and test(row[k]))]
+        if bad:
+            log("confirmed holes: record %d ignored, missing or not readable: %s" % (n, ", ".join(bad)))
+            continue
+        out.setdefault(row["hole"], {"who": clean(row["who"], 60), "date": row["date"], "link": row["link"],
+                                     "quote": clean(row["sentence"], 500), "says": "russia", "used": True})
+    return out
+
+
+def _day(text):
+    return re.fullmatch(r"\d{4}-\d\d-\d\d", text) and parse_time(text)
+
+
 def _orgs(event):
     return event.get("reported_by") or []
 
@@ -96,15 +128,16 @@ def companies(records):
     return out
 
 
-def _hole(flaw, gov, firms):
-    """One security hole. A government warning that names it either counts in the checklist or, when it came
-    after the hole was listed, replaces the guess."""
-    warned = gov.get(flaw["cve"])
-    later = warned and warned["date"] >= flaw["added"]
-    g = _answer({"kind": "hole", "text": flaw.get("what", ""), "countries": [], "gov_hole": bool(warned) and not later,
+def _hole(flaw, gov, firms, used):
+    """One security hole. A recorded advisory that says Russian hackers used it replaces the guess. An advisory
+    that only names it is linked beside the guess and changes nothing."""
+    cve = flaw["cve"]
+    g = _answer({"kind": "hole", "text": flaw.get("what", ""), "countries": [],
                  "ransomware": bool(flaw.get("ransomware"))}, [])
-    if warned:
-        g["statement" if later else "warning"] = warned
+    if cve in used:
+        g["statement"] = used[cve]
+    elif cve in gov:
+        g["mention"] = gov[cve]
     g["ransomware"] = bool(flaw.get("ransomware"))
     firm = firms.get(flaw["cve"]) or {}
     if firm.get("named"):
@@ -140,13 +173,12 @@ def _travel(event):
     return g
 
 
-def warnings(records):
-    """CVE number to the earliest government warning that lays it on a state."""
+def mentions(records):
+    """CVE number to the earliest US advisory about Russian state hackers that names it, for whatever reason."""
     out = {}
     for r in sorted(records, key=lambda r: r["time"]):
         for cve in r.get("cves", []):
-            out.setdefault(cve, {"who": "CISA and partners", "date": r["time"][:10], "link": r["link"],
-                                 "quote": r["quote"] or r["headline"], "says": "russia"})
+            out.setdefault(cve, {"link": r["link"]})
     return out
 
 
@@ -158,9 +190,9 @@ def _name(event, flaw=None):
     return clean(event.get("title") or event["kind"], 60)
 
 
-def make(events, gov_records, company_records=()):
+def make(events, gov_records, company_records=(), used=None):
     """{alert key: guess}, and {alert key: short name}. Military headlines are not alerts and get none."""
-    gov, hand, firms = warnings(gov_records), hand_statements(), companies(company_records)
+    gov, hand, firms = mentions(gov_records), hand_statements(), companies(company_records)
     guesses, names = {}, {}
 
     def put(key, name, g):
@@ -180,7 +212,7 @@ def make(events, gov_records, company_records=()):
                 put(event["id"], _name(event), _report(event, gov))
             elif kind == "exploited_flaw":
                 for flaw in event.get("flaws", []):
-                    put("cve:" + flaw["cve"], _name(event, flaw), _hole(flaw, gov, firms))
+                    put("cve:" + flaw["cve"], _name(event, flaw), _hole(flaw, gov, firms, used or {}))
             elif kind == "advisory":
                 put(event["id"], _name(event), _travel(event))
             elif kind == "presidential" or (kind == "congress" and not event["bill"].get("naming")):
@@ -275,8 +307,9 @@ def record(history, guesses, names, now):
         entry = history.get(key)
         line = [today, g["step"], g["rule"], clean(g["words"], 80)]
         if g.get("statement"):
-            if entry and "o" not in entry:  # an outcome counts only beside a guess made before it
-                entry["o"] = g["statement"]
+            # An outcome counts only beside a guess made before it; a record can be of an older advisory.
+            if entry and "o" not in entry and not (g["statement"].get("used") and g["statement"]["date"] < entry["f"][0]):
+                entry["o"] = {k: g["statement"][k] for k in ("who", "date", "link", "quote", "says")}
         elif g["step"] == "Official statement":
             continue
         elif entry is None:
