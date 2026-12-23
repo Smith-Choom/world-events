@@ -6,7 +6,7 @@ import re
 import threading
 import time
 
-from . import filterlog, guess, match, render, state as memory
+from . import filterlog, guess, match, render, state as memory, threads
 from .net import TIMEOUT, FetchError, fetch as net_fetch
 from .sources import ALL, SourceError, common, netblocks, said
 from .util import UTC, iso, parse_time
@@ -221,7 +221,7 @@ def _usru(ctx, saved, events, sources, log):
     except Exception as exc:  # a guess is never worth the page
         log("guess: not made (%s)" % type(exc).__name__)
     return {"statements": statements, "unread": unread, "made": guess.made(saved["guesses"]),
-            "cases": guess.cases()}, guesses
+            "cases": guess.cases(), "threads": threads.load()}, guesses
 
 
 def assemble(ctx, saved, log=print):

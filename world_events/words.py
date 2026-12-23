@@ -323,6 +323,30 @@ T = {
     "score.report": "First report",
     "score.source": "Source",
     "score.changed": "Later changed to {step}.",
+    # The same targets, again and again
+    "thr.link": "The same targets, again and again: {n} past cases",
+    "thr.title": "The same targets, again and again",
+    "thr.lead": "What governments, courts and companies have tied to either side, with a source for each.",
+    "thr.rule": "Picked and checked by hand. Not a full list. Charged is not convicted.",
+    "thr.thin": "The US rarely speaks about its own actions, so its side is thin here. We cannot tell how much it does. "
+                "We do not read Russia’s own government sites or channels.",
+    "thr.how": "How they get in",
+    "thr.how.n": "{n} ways",
+    "thr.how.lead": "All three Russian services have used known holes.",
+    "thr.us": "What the US has done",
+    "thr.cases": "{n} cases",
+    "thr.cases.one": "1 case",
+    "thr.earlier": "Earlier cases with this group: {link}.",
+    "case.charged": "Charged in court",
+    "case.convicted": "Convicted in court",
+    "case.attributed": "Blamed by {who}",
+    "case.own": "The US has confirmed it",
+    "case.disputed": "Disputed",
+    "case.dropped": "The first report was corrected",
+    "case.nostate": "No country blamed",
+    "case.russia": "Russia",
+    "case.russia.unit": "Russia, {unit}",
+    "case.us": "United States, {unit}",
 }
 
 # The background on the US and Russia, each sentence with its source. Fixed text; it is not changed without a review.

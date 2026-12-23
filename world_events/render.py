@@ -9,7 +9,7 @@ import os
 import shutil
 import string
 
-from . import words, worldmap
+from . import threads, words, worldmap
 from .match import LABELS
 from .sources import said
 from .util import EASTERN, MONTHS, parse_time, safe_url
@@ -588,9 +588,59 @@ class Page:
             note = tag("span", m(w("usru.mitre", group=group.title(), words=words_), " ",
                                  out(w("link.read", org="MITRE"), "https://attack.mitre.org/groups/" + code)))
         quote = tag("q", r["quote"]) if r["quote"] else ""
+        earlier = self.earlier(r)
+        if earlier:
+            earlier = tag("span", earlier)
         also = self.links_line([out(w("usru.also"), link) for link in r["also"]]) if r.get("also") else ""
         return tag("li", m(tag("span", m(stamp(r["time"], r.get("date_only", False)), " · ", r["who"])),
-                           out(r["headline"], r["link"]), quote, note, also))
+                           out(r["headline"], r["link"]), quote, note, earlier, also))
+
+    def earlier(self, statement):
+        """Only under a statement that names a group in its own words."""
+        data = self.usru.get("threads")
+        found = data and threads.named(data, "%s\n%s" % (statement["headline"], statement.get("quote", "")))
+        return w("thr.earlier", link=go(join(found), "threads")) if found else ""
+
+    def thread_case(self, case):
+        month = case["date"]
+        if len(month) == 7 and month[4] == "-":
+            month = "%s %s" % (MONTHS[int(month[5:]) - 1], month[:4])
+        unit = case["unit"].replace("GRU 26165, 74455", "GRU units 26165 and 74455")
+        unit = unit.replace("GRU 7", "GRU unit 7").replace("GRU 2", "GRU unit 2")
+        if case["side"] == "us":
+            side = w("case.us", unit=unit)
+        elif case["side"] == "none":
+            side = w("case.nostate")
+        else:
+            side = w("case.russia") if unit == "Russia" else w("case.russia.unit", unit=unit)
+        status = w("case." + case["status"], who=case.get("by", ""))
+        said_so = [e(month), side] + ([status] if status != side else [])
+        return tag("li", m(tag("span", Markup(" · ".join(said_so))), tag("span", case["text"], cls="ink"),
+                           self.links_line([out(case["who"], case["link"])])))
+
+    def thread_fold(self, name, number, body):
+        head = m(tag("span", name, cls="t"), tag("span", number, cls="st"))
+        return tag("details", m(tag("summary", head), tag("div", body)), cls="thr")
+
+    def thread_cases(self, cases):
+        n = w("thr.cases", n=len(cases)) if len(cases) != 1 else w("thr.cases.one")
+        return n, tag("ul", m(*[self.thread_case(c) for c in threads.newest_first(cases)]), cls="lst")
+
+    def threads_article(self):
+        data = self.usru["threads"]
+        folds = []
+        for thread in data["threads"]:
+            n, listed = self.thread_cases([c for c in data["cases"] if c["thread"] == thread["id"]])
+            folds.append(self.thread_fold(thread["name"], n, m(p(thread["what"] + ".", "soft"), listed)))
+        ways = [tag("li", m(tag("strong", way["name"]), *[
+            m(tag("span", row["text"], cls="ink"), self.links_line([out(row["who"], row["link"])]))
+            for row in way["rows"]])) for way in data["ways"]]
+        folds.append(self.thread_fold(w("thr.how"), w("thr.how.n", n=len(ways)),
+                                      m(p(w("thr.how.lead"), "soft"), tag("ul", m(*ways), cls="lst"))))
+        n, listed = self.thread_cases([c for c in data["cases"] if c["side"] == "us"])
+        folds.append(self.thread_fold(w("thr.us"), n, listed))
+        return tag("article", m(tag("h3", w("thr.title")), p(w("thr.lead")), p(w("thr.rule"), "soft"),
+                                p(w("thr.thin"), "soft"), *folds), cls="item", id="threads", tabindex="-1")
 
     def statement_list(self, rows):
         if not rows:
@@ -639,7 +689,9 @@ class Page:
         if pointed:
             look = tag("ul", m(*[tag("li", m(tag("span", w("usru.maybe.item", country=f["country"], who=f["who"],
                                                           date=dd(f["date"], True))),
-                                            out(f["headline"], f["link"]))) for f in pointed]), cls="lst")
+                                            out(f["headline"], f["link"]),
+                                            tag("span", self.earlier(f)) if self.earlier(f) else ""))
+                               for f in pointed]), cls="lst")
         holes = len(self.flaws)
         things = [count(k, one) for k, one in ((len(self.outages), "internet outage"), (holes, "security hole"),
                                                (len(self.dips), "unexplained dip")) if k]
@@ -662,10 +714,12 @@ class Page:
             sourced(text, label, url, date) for date, text, label, url in words.TIMELINE]), cls="lst")), cls="item")
         limits = tag("article", m(tag("h3", w("usru.limits.title")), p(w("usru.limits.1")), p(w("usru.limits.2"))),
                      cls="item")
+        cases = self.usru.get("threads")
         return self.panel("usru", "US and Russia", m(
-            p(strong(lead), "lead"), look, p(w("usru.how"), "soft"),
+            p(strong(lead), "lead"),
+            p(go(w("thr.link", n=len(cases["cases"])), "threads"), "links") if cases else "", look, p(w("usru.how"), "soft"),
             p(w("usru.checked", things=join(things)), "soft") if things else "",
-            p(w("usru.side")), said_so, self.score(), zone, timeline, limits))
+            p(w("usru.side")), said_so, self.threads_article() if cases else "", self.score(), zone, timeline, limits))
 
     # ---- "Everything on ..."
 
