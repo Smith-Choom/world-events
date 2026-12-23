@@ -251,7 +251,7 @@ T = {
     "guess.state": "{org} points to a state: “{words}”.",
     "guess.says": "{org} says: “{words}”.",
     "guess.nobody": "We know of no government or court that has said who did it.",
-    "guess.maybe": "A government statement we read names the same country ({country}) and is dated after this began. It may be about this; read it:",
+    "guess.maybe": "A government statement we read names the same country ({country}), speaks of internet, power or cables, and is dated after this began. It may be about this; read it:",
     "guess.maybe.see": "See the statement above. We have not tied it to this.",
     "guess.company": "{org} says a state’s hackers used {cve}: “{words}”.",
     "guess.hole.nogov": "No CISA advisory we have read names this hole as used by a state group.",
@@ -279,14 +279,14 @@ T = {
     "link.document": "The document",
     # US and Russia
     "usru.row.maybe": "One may be about today",
-    "usru.row.maybe.line": "A government statement names a country with an outage or dip. Read it.",
+    "usru.row.maybe.line": "A government statement may be about an outage or dip. Read it.",
     "usru.row.none": "No statement we know of",
     "usru.row.some": "A statement on {n} of today’s alerts",
     "usru.row.unsure": "Could not check",
     "usru.row.line": "See what others have said, and how good our own guesses are.",
     "usru.lead.maybe": "A government statement may be about one of today’s outages or dips. We have not tied it to any; read it:",
     "usru.maybe.item": "Country named: {country}. {who}, {date}",
-    "usru.how": "Security holes are matched to CISA’s advisories by their number. For outages and dips we only look for the country’s name; tying a statement to one is done by hand.",
+    "usru.how": "Security holes are matched to CISA’s advisories by their number. For outages and dips we only look for the country’s name and words such as “internet”, “power grid” or “cable”; tying a statement to one is done by hand.",
     "usru.also": "The same news on a second page",
     "usru.lead.none": "We know of no government or court that has blamed today’s alerts on either country.",
     "usru.lead.some": "A government or court has spoken about {n} of today’s alerts. Its words are shown with the alert.",
@@ -325,7 +325,7 @@ T = {
     "score.changed": "Later changed to {step}.",
 }
 
-# The background on the US and Russia, each sentence with its source. Approved by the owner; changes only on request.
+# The background on the US and Russia, each sentence with its source. Fixed text; it is not changed without a review.
 NIC = "https://www.dni.gov/files/ODNI/documents/assessments/NIC-Unclassified-Updated-IC-Gray-Zone-Lexicon-July2024.pdf"
 _GOV_UK = "https://www.gov.uk/government/news/"
 _DOJ = "https://www.justice.gov/"

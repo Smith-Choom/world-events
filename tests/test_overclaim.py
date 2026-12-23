@@ -43,7 +43,7 @@ class Nobody(Folder):
     def test_a_statement_naming_the_country_of_an_outage_is_pointed_to(self):
         net = Internet()  # the saved outage is in Washington, United States, from December 21
         link = "https://www.justice.gov/opa/pr/made-up-outage"
-        net.said["doj"] = body({"results": [release("Russian Charged Over United States Network Attack", link)]})
+        net.said["doj"] = body({"results": [release("Russian Charged Over United States Power Grid Attack", link)]})
         data = self.go(net)
         outage = [g for g in data["guesses"].values() if g["kind"] == "outage"][0]
         self.assertEqual([m["link"] for m in outage["maybe"]], [link])
@@ -54,10 +54,19 @@ class Nobody(Folder):
             if "It may be about this" in box:
                 self.assertNotIn("We know of no", box)
 
+    def test_the_countrys_name_alone_is_not_enough(self):
+        for title in ("U.S. Attorney: Russian Sentenced for Cyberattacks on Oil and Gas Infrastructure",
+                      "Russian Hacker Sentenced in the United States for Abuse of Power and Fraud"):
+            with self.subTest(title):
+                net = Internet()
+                net.said["doj"] = body({"results": [release(title, "https://www.justice.gov/opa/pr/other")]})
+                data = self.go(net)
+                self.assertFalse([g for g in data["guesses"].values() if g.get("maybe")])
+
     def test_an_older_statement_or_a_companys_is_not_pointed_to(self):
         net = Internet()
         net.said["doj"] = body({"results": [release(
-            "Russian Charged Over United States Network Attack", "https://www.justice.gov/opa/pr/old", "1797076800")]})
+            "Russian Charged Over United States Power Grid Attack", "https://www.justice.gov/opa/pr/old", "1797076800")]})
         net.said["eset"] = feed(("Sandworm hits the United States", "https://www.welivesecurity.com/en/x", DAY, "x"))
         data = self.go(net)
         self.assertFalse([g for g in data["guesses"].values() if g.get("maybe")])

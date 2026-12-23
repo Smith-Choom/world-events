@@ -203,8 +203,14 @@ ALSO_CALLED = {"US": ("United States", "U.S.", "American"), "GB": ("United Kingd
                "BY": ("Belarusian",), "RO": ("Romanian",)}
 
 
+# A statement must also speak of what went down. A country's name alone ties nearly every US release to a US outage.
+WENT_DOWN = re.compile(r"\b(?:internet|outages?|blackouts?|electricity|telecom\w*|broadband|connectivity|cables?|grid|"
+                       r"power (?:cuts?|plants?|stations?|suppl(?:y|ies)|systems?|lines?|network))\b", re.I)
+
+
 def maybe(events, guesses, statements):
-    """Point each outage or dip at government statements that name its country and are dated after it began.
+    """Point each outage or dip at government statements that name its country, speak of internet, power or cables,
+    and are dated after it began.
 
     Nothing here says they are about it; the page asks the reader to look.
     """
@@ -220,8 +226,9 @@ def maybe(events, guesses, statements):
             for r in statements:
                 # A date without a time counts from its own day.
                 length = 10 if r.get("date_only") or event.get("time_precision") == "date" else 20
+                words = "%s %s" % (r["headline"], r["quote"])
                 if (r["side"] == "government" and r["time"][:length] >= event["started"][:length]
-                        and pattern.search("%s %s" % (r["headline"], r["quote"]))
+                        and pattern.search(words) and WENT_DOWN.search(words)
                         and r["link"] not in [f["link"] for f in found]):
                     found.append({"country": name, "who": r["who"], "headline": r["headline"], "link": r["link"],
                                   "date": r["time"][:10]})

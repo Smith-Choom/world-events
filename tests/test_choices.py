@@ -1,4 +1,4 @@
-"""The owner's content choices of 2026-12-23."""
+"""The content choices of 2026-12-23."""
 import unittest
 
 from helpers import alert, Internet, fixture, read, run, Ctx, gkg_zip
