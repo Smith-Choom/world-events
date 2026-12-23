@@ -71,6 +71,16 @@ class Vetoes(Folder):
         self.assertEqual(later["id"], first["id"])
         self.assertIn("failed to pass the Senate over the veto", later["title"])
 
+class LowAdvisories(unittest.TestCase):
+    def test_every_level_change_is_listed_and_nothing_else_gets_under_the_limit(self):
+        def document(kind, base):
+            return {"id": "%s:%d" % (kind, base), "kind": kind, "base": base, "extras": {},
+                    "started": "2026-12-15T00:00:00Z", "listed_from": "2026-12-20T00:00:00Z"}
+        found = match.document_events([document("advisory", 5), document("advisory", 10),
+                                       document("presidential", 5), document("congress", 15)], NOW)
+        self.assertEqual([e["id"] for e in match.best_first(found)], ["advisory:10", "advisory:5"])
+        self.assertEqual(match.document_events([document("advisory", 5)], match.parse_time("2026-12-28T00:00:00Z")), [])
+
 
 if __name__ == "__main__":
     unittest.main()
