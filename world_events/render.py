@@ -11,6 +11,7 @@ import string
 
 from . import words, worldmap
 from .match import LABELS
+from .sources import said
 from .util import EASTERN, MONTHS, parse_time, safe_url
 
 WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
@@ -215,7 +216,11 @@ class Page:
         self.outages, self.updates = kind("outage"), kind("update")
         self.long = [ev for ev in data["long_running"] if ev.get("confidence") != "signal_only"]
         self.dips = data["signals"] + [ev for ev in data["long_running"] if ev.get("confidence") == "signal_only"]
-        self.travel, self.orders, self.bills = kind("advisory"), kind("presidential"), kind("congress")
+        self.travel, self.orders = kind("advisory"), kind("presidential")
+        # A bill that only puts a name on something is listed apart and counted nowhere.
+        self.bills = [ev for ev in kind("congress") if not ev["bill"].get("naming")]
+        self.named = [ev for ev in kind("congress") if ev["bill"].get("naming")]
+        self.guesses, self.usru = data.get("guesses", {}), data.get("usru")
         self.flaws = [dict(flaw, event=ev, row=_product(flaw))
                       for ev in _newest(kind("exploited_flaw")) for flaw in ev["flaws"]]
         self.raised = [ev for ev in self.travel if _moved(ev) == 1]
@@ -377,7 +382,7 @@ class Page:
                      dd(x["started"], True) if date else utc(x["started"]))),
                  self.why(x))
         return self.article(self.ids[x["id"]], self.title(x), w("outage.what", org=org), rows, self.report_links(x),
-                            m(self.details(tech), self.back("outages")))
+                            m(self.guess(x["id"]), self.details(tech), self.back("outages")))
 
     def update(self, x):
         said = x["said"]
@@ -388,7 +393,237 @@ class Page:
         rows += self.same_row(x) + [("Do I need to do anything?", w("outage.do"))]
         tech = m(p(m(strong("Exact time of the post:"), " ", utc(x["started"]))), self.why(x))
         return self.article(self.ids[x["id"]], self.title(x), w("update.what"), rows, self.report_links(x),
-                            m(self.details(tech), self.back("outages")))
+                            m(self.guess(x["id"]), self.details(tech), self.back("outages")))
+
+    # ---- our own guess
+
+    def guess_box(self, body, step):
+        return tag("div", m(tag("h4", w("guess.title")), body), cls="guess", data_step=step)
+
+    def said_box(self, lines):
+        """A statement, or a document's own words, in place of a guess."""
+        return self.guess_box(m(*[m(p(line, "ans"), p(link, "links") if link else "") for line, link in lines]),
+                              "statement")
+
+    def statement_line(self, st, cve=None):
+        fields = {"who": st["who"], "date": dd(st["date"], True), "quote": st["quote"]}
+        line = w("guess.said.hole", cve=cve, **fields) if cve else w("guess.said", **fields)
+        return line, out(w("link.statement"), st["link"])
+
+    def guessed(self, g, basis, to, against, change, extra=""):
+        answer = w("guess.cannot") if g["step"] == "Cannot tell" else w("guess.answer", step=g["step"])
+        rows = [(w("guess.have"), basis), (w("guess.to"), to or w("guess.nothing")),
+                (w("guess.against"), against or w("guess.nothing")), (w("guess.change"), change)]
+        return self.guess_box(m(p(m(strong(answer), " ", w("guess.label")), "ans"), extra, self.rows(rows)), g["step"])
+
+    def guess(self, key):
+        g = self.guesses.get(key)
+        if not g:
+            return ""
+        if g.get("statement"):
+            return self.said_box([self.statement_line(g["statement"])])
+        if g["step"] == "Official statement":
+            return self.said_box([(w("guess.named", words=g.get("title") or g["words"]),
+                                   out(w("link.document"), g.get("link")))])
+        kind, rule, tag_ = g["kind"], g["rule"], g["tag"]
+        if kind == "dip":
+            return self.guessed(g, w("guess.basis.dip"), "", "", w("guess.change.why"))
+        if kind == "paper":
+            return self.guessed(g, w("guess.basis.title"), "",
+                                m(w("guess.title.no"), " ", out(w("link.document"), g.get("link"))),
+                                w("guess.change.title"))
+        if kind == "travel":
+            against = w("guess.travel.ordinary" if tag_ == "ordinary reason" else "guess.travel.no")
+            return self.guessed(g, w("guess.basis.warning"), "",
+                                m(against, " ", out(w("link.document"), g.get("link"))), w("guess.change.title"))
+        # An outage, or a post about one.
+        orgs, cause = g.get("orgs") or [], g.get("cause")
+        org = cause["said_by"] if cause else orgs[0] if orgs else "A named source"
+        quoted = g["words"]
+        post = out(w("link.post", org=org), (cause or {}).get("link") or g.get("link"))
+        line = lambda ident, text=quoted: m(w(ident, org=org, words=text), " ", post)
+        if len(orgs) > 1:
+            basis = w("guess.basis.many", n=len(orgs), orgs=join(orgs))
+        else:
+            basis = w("guess.basis.one", org=org)
+        to, against, change, extra = "", "", w("guess.change.statement"), ""
+        if tag_ == "open fighting":
+            against = line("guess.war")
+        elif tag_.startswith("a named source says it was not"):
+            against, change = line("guess.noattack"), w("guess.change.cause")
+        elif rule == 2:
+            if len(orgs) < 2:
+                basis = w("guess.basis.cause", org=org)
+            said_it = cause and quoted.casefold() in cause["quote"].casefold()
+            against = line("guess.ordinary", cause["quote"].strip(" .") if said_it else quoted)
+            change = w("guess.change.cause")
+        elif rule == 4:
+            against = line("guess.other")
+        elif rule in (5, 6):
+            to = line("guess.state" if rule == 5 else "guess.says")
+            against = m(w("guess.nobody"), "" if g["bloc"] or rule == 5 else m(" ", w("guess.place")))
+            change = m(w("guess.change.statement"), " ", w("guess.change.lower"))
+            if rule == 6 and g["step"] == "Possible":
+                extra = p(w("guess.possible"), "soft")
+        else:
+            basis = w("guess.basis.quiet")
+            against = "" if g["bloc"] else w("guess.place")
+        return self.guessed(g, basis, to, against, change, extra)
+
+    def hole_guess(self, flaws):
+        """One box for the holes told together: statements first, then the highest guess among the others."""
+        found = [(f["cve"], self.guesses.get("cve:" + f["cve"])) for f in flaws]
+        found = [(cve, g) for cve, g in found if g]
+        said_of = [self.statement_line(g["statement"], cve) for cve, g in found if g.get("statement")]
+        boxes = [self.said_box(said_of)] if said_of else []
+        rest = [(cve, g) for cve, g in found if not g.get("statement")]
+        if rest:
+            order = ("Very unlikely", "Unlikely", "Cannot tell", "Possible", "Likely")
+            cve, g = max(rest, key=lambda r: (order.index(r[1]["step"]), bool(r[1].get("warning"))))
+            common = m(w("guess.hole.common"), " ", out(w("link.cisalist"), words.KEV))
+            to, against = "", common
+            warned = g.get("warning")
+            if warned:
+                basis = w("guess.basis.warned")
+                to = m(w("guess.hole.warned", date=dd(warned["date"], True), cve=cve, words=warned["quote"]), " ",
+                       out(w("link.statement"), warned["link"]))
+            elif g["rule"] == 8 and g["step"] == "Very unlikely":
+                basis, against = w("guess.basis.ransom"), m(w("guess.hole.ransom"), " ", common)
+            else:
+                basis = w("guess.basis.hole" if len(rest) == 1 else "guess.basis.holes")
+            boxes.append(self.guessed(g, basis, to, against,
+                                      w("guess.change.hole" if len(rest) == 1 else "guess.change.holes")))
+        return m(*boxes)
+
+    def bill_guess(self):
+        """One box for the bills: those that name Russia show their words, the others share a guess."""
+        found = [(x, self.guesses.get(x["id"])) for x in self.bills]
+        said_of, rest = [], []
+        for x, g in found:
+            if not g:
+                continue
+            link = out(w("link.document"), g.get("link"))
+            if g.get("statement"):
+                said_of.append(self.statement_line(g["statement"]))
+            elif g["step"] == "Official statement":
+                said_of.append((w("guess.named", words=g.get("title") or g["words"]), link))
+            else:
+                rest.append(g)
+        if not said_of and not rest:
+            return ""
+        boxes = [self.said_box(said_of)] if said_of else []
+        if rest:
+            boxes.append(self.guessed(rest[0], w("guess.basis.title"), "", w("guess.title.no"),
+                                      w("guess.change.title")))
+        n = len(self.bills)
+        heading = "Security bills" if n > 1 else "A security bill"
+        lines = [self.policy_line(x) for x in _newest(self.bills)]
+        items = tag("ul", m(*[tag("li", m(strong(name), tag("span", line), links)) for name, line, links in lines]),
+                    cls="lst")
+        return tag("article", m(tag("h3", heading), p(self.bills_sentence(), "lead"),
+                                self.details(items, "Which bills"), *boxes), cls="item", id="bills", tabindex="-1")
+
+    # ---- US and Russia
+
+    def spoken(self):
+        """How many of today's alerts have a statement."""
+        return sum(1 for g in self.guesses.values() if g.get("statement"))
+
+    def unread(self):
+        return [u for u in self.usru.get("unread", []) if u["side"] == "government"]
+
+    def unread_words(self, missing):
+        one = missing[0]
+        if not one.get("since"):
+            return w("usru.lead.never", org=join(u["label"] for u in missing))
+        return w("usru.lead.unread", org=join(u["label"] for u in missing),
+                 date=dd(min(u["since"] for u in missing if u.get("since"))))
+
+    def usru_row(self):
+        n, missing = self.spoken(), self.unread()
+        if n:
+            return w("usru.row.some", n=n), "", w("usru.row.line")
+        if missing:
+            return w("usru.row.unsure"), "even", self.unread_words(missing)
+        return w("usru.row.none"), "even", w("usru.row.line")
+
+    def statement_item(self, r):
+        note = ""
+        group = r.get("group")
+        if group in said.MITRE and not r["quote"]:
+            code, words_ = said.MITRE[group]
+            note = tag("span", m(w("usru.mitre", group=group.title(), words=words_), " ",
+                                 out(w("link.read", org="MITRE"), "https://attack.mitre.org/groups/" + code)))
+        quote = tag("q", r["quote"]) if r["quote"] else ""
+        return tag("li", m(tag("span", m(stamp(r["time"], False), " · ", r["who"])),
+                           out(r["headline"], r["link"]), quote, note))
+
+    def statement_list(self, rows):
+        if not rows:
+            return p(w("usru.none"), "soft")
+        items, more = [], ""
+        for i, r in enumerate(rows):
+            item = self.statement_item(r)
+            items.append(item if i < LIST_SHOWN else Markup(item.replace("<li>", '<li class="x" tabindex="-1">', 1)))
+        if len(rows) > LIST_SHOWN:
+            label = w("all.more", n=len(rows))
+            more = tag("button", label, type="button", cls="more", aria_expanded="false", data_more=label)
+        return m(tag("ul", m(*items), cls="lst"), more)
+
+    def score(self):
+        made_rows, cases = self.usru.get("made", []), self.usru.get("cases", [])
+        if made_rows:
+            lines = [(x["name"], m(w("score.said"), ": ", x["first"][1], " (", dd(x["first"][0], True), "). ",
+                                   w("score.later"), ": ", x["outcome"]["who"], ", “", x["outcome"]["quote"], "”. ",
+                                   w("score.result"), ": ", strong(x["result"]), ".",
+                                   " " + w("score.changed", step=x["latest"][1]) if x.get("latest") else ""),
+                      self.links_line([out(w("score.source"), x["outcome"]["link"])])) for x in made_rows]
+            made = self.topic_list(lines)
+        else:
+            made = p(w("score.made.none"))
+        body = [tag("h3", w("score.title")), p(w("score.lead"), "lead"), tag("h4", w("score.made")), made]
+        if cases:
+            russia = [c for c in cases if c["russia"]]
+            others = [c for c in cases if not c["russia"]]
+            up = lambda rows: sum(1 for c in rows if c["said"] in ("Possible", "Likely"))
+            lines = [(m(c["name"], " (", c["year"], ")"),
+                      m(w("score.said"), ": ", c["said"], ". ", w("score.later"), ": ", c["later"], ". ",
+                        w("score.result"), ": ", strong(c["result"]), "."),
+                      self.links_line([out(w("score.report"), c["first"]), out(w("score.source"), c["link"])]))
+                     for c in cases]
+            body += [tag("h4", w("score.tried", n=len(cases))),
+                     p(w("score.summary", russia=len(russia), hit=up(russia), false=up(others), others=len(others))),
+                     p(w("score.first"), "soft"), self.topic_list(lines)]
+        return tag("article", m(*body), cls="item", id="score", tabindex="-1")
+
+    def usru_panel(self):
+        n, missing = self.spoken(), self.unread()
+        lead = w("usru.lead.some", n=n) if n else self.unread_words(missing) if missing else w("usru.lead.none")
+        holes = len(self.flaws)
+        things = [count(k, one) for k, one in ((len(self.outages), "internet outage"), (holes, "security hole"),
+                                               (len(self.dips), "unexplained dip")) if k]
+        records = self.usru.get("statements", [])
+        company_lost = [p(w("all.down", org=u["label"], date=dd(u["since"])) if u.get("since")
+                          else w("row.unsure.never", org=u["label"]), "soft") for u in self.usru.get("unread", [])]
+        said_so = tag("article", m(
+            tag("h3", w("usru.said.title")), p(w("usru.words")), p(w("usru.said.span"), "soft"),
+            tag("h4", w("usru.gov")), self.statement_list([r for r in records if r["side"] == "government"]),
+            tag("h4", w("usru.companies")), p(w("usru.companies.lead"), "soft"),
+            self.statement_list([r for r in records if r["side"] == "company"]), *company_lost), cls="item")
+
+        def sourced(sentence, label, url, head=""):
+            return tag("li", m(tag("strong", head) if head else "", tag("span", sentence, cls="ink"),
+                               tag("span", out(label, url))))
+
+        zone = tag("article", m(tag("h3", w("usru.zone.title")), tag("ul", m(*[sourced(*row) for row in words.ZONE]),
+                                                                     cls="lst")), cls="item")
+        timeline = tag("article", m(tag("h3", w("usru.time.title")), tag("ul", m(*[
+            sourced(text, label, url, date) for date, text, label, url in words.TIMELINE]), cls="lst")), cls="item")
+        limits = tag("article", m(tag("h3", w("usru.limits.title")), p(w("usru.limits.1")), p(w("usru.limits.2"))),
+                     cls="item")
+        return self.panel("usru", "US and Russia", m(
+            p(strong(lead), "lead"), p(w("usru.checked", things=join(things)), "soft") if things else "",
+            p(w("usru.side")), said_so, self.score(), zone, timeline, limits))
 
     # ---- "Everything on ..."
 
@@ -526,7 +761,7 @@ class Page:
         if len(group) > 1:
             state = m(state, " · ", w("dip.count", n=len(group)))
         lead = w("dip.what", regions=m(regions, " in ", country) if regions else country)
-        body = m(p(lead, "lead"), self.rows(rows), p(self.charts(x), "links"),
+        body = m(p(lead, "lead"), self.rows(rows), p(self.charts(x), "links"), self.guess(x["id"]),
                  self.details(m(p(w("dip.measured")), tag("ul", m(*spans)), self.why(x))), self.back("dips"))
         head = m(tag("span", w("dip.title", country=country), cls="t"), tag("span", state, cls="st"))
         return tag("details", m(tag("summary", head), tag("div", body)), cls="item dip",
@@ -577,11 +812,13 @@ class Page:
         tech = m(p(strong(w("cyber.words"))), self.flaw_words(flaws),
                  p(w("cyber.fixby", date=dd(min(due), True) if due else "not given", known=known)),
                  self.why(flaws[0]["event"]))
-        return self.article(None, w("cyber.title", product=row[1]), w("cyber.what"), rows, links, self.details(tech))
+        return self.article(None, w("cyber.title", product=row[1]), w("cyber.what"), rows, links,
+                            m(self.hole_guess(flaws), self.details(tech)))
 
     def rest_article(self, heading, lead, flaws):
         return self.article(None, heading, lead, [], (),
-                            self.details(self.flaw_words(flaws), w("cyber.words.these", n=len(flaws))))
+                            m(self.hole_guess(flaws),
+                              self.details(self.flaw_words(flaws), w("cyber.words.these", n=len(flaws)))))
 
     def home_rows(self):
         found = []
@@ -645,7 +882,8 @@ class Page:
                 ("Reason given", w("travel.cause", quote=cause["quote"]) if cause else w("travel.cause.none")),
                 ("Do I need to do anything?", w("travel.do"))]
         return self.article(self.ids[x["id"]], w(heading, country=x["country"]), lead, rows,
-                            [out(w("link.read", org="the State Department"), x.get("link"))], self.back("travel"))
+                            [out(w("link.read", org="the State Department"), x.get("link"))],
+                            m(self.guess(x["id"]), self.back("travel")))
 
     def travel_panel(self):
         if self.travel:
@@ -681,14 +919,18 @@ class Page:
         rows = [("When was it published?", w("order.when", date=dd(doc.get("published"), True))),
                 ("What does it say?", w("order.says"))]
         return self.article(None, heading, lead, rows,
-                            [out(w("link.read", org="the " + x.get("publisher", "Federal Register")), x.get("link"))])
+                            [out(w("link.read", org="the " + x.get("publisher", "Federal Register")), x.get("link"))],
+                            self.guess(x["id"]))
 
     def policy_line(self, x):
         if x["kind"] == "congress":
             bill = x["bill"]
             step = words.STEPS.get(bill["status"], "latest action")
-            return (bill.get("title") or bill["code"],
-                    w("all.bill", Step=step[0].upper() + step[1:], date=stamp(bill["action_date"], True)),
+            line = w("all.bill", Step=step[0].upper() + step[1:], date=stamp(bill["action_date"], True))
+            official = bill.get("official")
+            if official and official != bill.get("title"):
+                line = m(line, tag("span", w("bill.official", title=official), cls="ot"))
+            return (bill.get("title") or bill["code"], line,
                     self.links_line([out(w("link.read", org="Congress.gov"), x.get("link"))]))
         doc = x["document"]
         kind = doc.get("type") or "Document"
@@ -720,13 +962,23 @@ class Page:
         elif self.down("fedreg"):
             top = [p(self.silent("fedreg"), "lead")]
         else:
-            top = [p(m(strong(w("order.none")), " ", w("row.wash.none"), " ",
-                       w("row.wash.congress") if self.unchecked("congress") else ""), "lead")]
+            top = [p(m(strong(w("order.none")), " ", w("row.wash.none"), " ", self.congress_words()), "lead")]
         lines = [self.policy_line(x) for x in _newest(self.orders + self.bills)]
+        listed = self.topic_list(lines)
+        if self.named:
+            n = len(self.named)
+            left = [self.policy_line(x) for x in _newest(self.named)]
+            listed = m(listed, self.details(
+                tag("ul", m(*[tag("li", m(strong(name), tag("span", line), links)) for name, line, links in left]),
+                    cls="lst"), w("all.naming", n=n) if n > 1 else w("all.naming.one")))
+        if self.source("congress").get("partial"):
+            listed = m(listed, p(w("row.wash.partial"), "soft"))
+        if self.bills:
+            top.append(self.bill_guess())
         return self.panel("washington", "White House, Congress, military", m(
             *top,
             self.every("washington-all", words.TOPICS["washington"],
-                       m(self.topic_list(lines), p(w("order.delay"), "soft")), ["fedreg", "congress"],
+                       m(listed, p(w("order.delay"), "soft")), ["fedreg", "congress"],
                        [("fedreg", "All presidential documents at the Federal Register"),
                         ("congress", "Congress.gov")]),
             self.military()))
@@ -766,6 +1018,8 @@ class Page:
                      s.get("note") or "")
             listed.append(tag("li", m(out(s["label"], s["home"]) or e(s["label"]), tag("span", line))))
         how = [p(w("about.how.%d" % n)) for n in (1, 2, 3)]
+        how.append(p(w("about.how.guess")))
+        how.append(p(w("about.left")))
         how.append(p(w("about.owners")))
         how.append(p(m("Map outlines: ", out("Natural Earth", NATURAL_EARTH), ", public domain.")))
         if self.source("cloudflare")["enabled"]:
@@ -905,8 +1159,24 @@ class Page:
         """Not connected, or the last try did not work."""
         return self.off(name) or bool(self.source(name)["error"])
 
+    def congress_words(self):
+        """No answer at all, or only part of the list read so far."""
+        if self.unchecked("congress"):
+            return w("row.wash.congress")
+        return w("row.wash.partial") if self.source("congress").get("partial") else ""
+
+    def bills_sentence(self):
+        """How many bills reached the furthest step any of them reached."""
+        for step in ("law", "sent", "vetoed", "override_passed", "override_failed", "passed"):
+            n = sum(1 for x in self.bills if x["bill"]["status"] == step)
+            if n:
+                if n == 1:
+                    return w("row.wash.bills.one", step=words.STEPS[step])
+                return w("row.wash.bills", n=n, step=words.STEPS_MANY[step])
+        return ""
+
     def washington_row(self):
-        congress = w("row.wash.congress") if self.unchecked("congress") else ""
+        congress = self.congress_words()
         bills = count(len(self.bills), "bill")
         if self.security:
             x = self.security[0]
@@ -917,11 +1187,14 @@ class Page:
             signed = x["document"].get("signed")
             line = (w("row.wash.order", title=x["title"], date=dd(signed, True)) if signed
                     else w("row.wash.unsigned", title=x["title"]))
+            if self.bills:
+                line = m(line, " ", self.bills_sentence())
             return value, "", m(line, " " if congress else "", congress)
         if self.bills:
             bill = self.bills[0]["bill"]
-            return bills, "", w("row.wash.bill", step=words.STEPS.get(bill["status"], "had a new action"),
-                                title=bill.get("title") or bill["code"])
+            line = (w("row.wash.bill", step=words.STEPS.get(bill["status"], "had a new action"),
+                      title=bill.get("title") or bill["code"]) if len(self.bills) == 1 else self.bills_sentence())
+            return bills, "", m(line, " " if congress else "", congress)
         if self.down("fedreg"):
             return "Could not check", "even", self.silent("fedreg")
         return "No new orders", "calm", m(w("row.wash.none"), " " if congress else "", congress)
@@ -930,7 +1203,8 @@ class Page:
         """One entry for each topic beside the map. A new topic is one more entry here and its panel."""
         return [("outages", "Internet outages") + self.outage_row(), ("cyber", "Cyber threats") + self.cyber_row(),
                 ("travel", "Travel warnings") + self.travel_row(),
-                ("washington", "White House, Congress, military") + self.washington_row()]
+                ("washington", "White House, Congress, military") + self.washington_row()] + \
+            ([("usru", "US and Russia") + self.usru_row()] if self.usru else [])
 
     def row(self, ident, label, value, cls, line):
         number = tag("span", m(Markup(CHECK_MARK) if cls == "calm" else "", value), cls=("n " + cls).strip())
@@ -1020,7 +1294,7 @@ class Page:
         band = Markup(band.replace("<p ", "<p hidden ", 1))
         drawn, rules = self.map(land)
         panels = [self.outage_panel(), self.cyber_panel(), self.travel_panel(), self.washington_panel(),
-                  self.dip_panel(), self.about_panel()]
+                  self.dip_panel(), self.about_panel()] + ([self.usru_panel()] if self.usru else [])
         digest = base64.b64encode(hashlib.sha256(rules.encode("utf-8")).digest()).decode("ascii")
         return shell.substitute(
             style_hash=digest, pins=rules, band=band,

@@ -1,0 +1,258 @@
+"""The US and Russia topic, our own guess, and the Congress fixes. Every record here is made up,
+except the bill titles, which are Congress.gov's own."""
+import datetime as dt
+import hashlib
+import json
+import os
+import tempfile
+import unittest
+from unittest import mock
+
+from helpers import Internet, at, body, feed, read, run
+
+from world_events import checklist, guess, guesslog
+from world_events.sources import congress, said
+
+ENV = {"CONGRESS_API_KEY": "made-up-key"}
+HOLE = "cve:CVE-2026-145459"  # listed 2026-12-22 in the saved CISA list
+LATER = "2026-12-24T17:00:00Z"
+
+NAMING = (
+    "Las Cruces Bataan Memorial Clinic Act",
+    "To name the Department of Veterans Affairs community-based outpatient clinic in Lubbock, Texas, as the "
+    "\"Lieutenant General Bernie Mittemeyer VA Clinic\".",
+    "To name the Department of Veterans Affairs community-based outpatient clinic in San Jose, California, as the "
+    "\"Corporal Patrick D. Tillman VA Clinic\".",
+    "To designate the community-based outpatient clinic of the Department of Veterans Affairs in Lafayette, "
+    "Louisiana, as the \"Rodney C. Hamilton Sr. VA Clinic\".",
+    "A bill to extend the authority for modifications to the Second Division Memorial in the District of Columbia.",
+    "To name the Department of Veterans Affairs multispecialty clinic in Marietta, Georgia, as the \"Colonel "
+    "Michael H. Boyce Department of Veterans Affairs Multispecialty Clinic\".",
+    "To name the Department of Veterans Affairs community-based outpatient clinic in Newton, New Jersey, as the "
+    "\"Anthony 'Tony' J. Gallopo VA Clinic\".",
+    "Captain Paul W. 'Bud' Bucha VA Medical Center Act of 2025",
+    "North Platte Canteen Congressional Gold Medal Act",
+    "Memorializing Peace Corps Service Act",
+)
+SECURITY = (
+    "VERY Act of 2025", "Eastern Mediterranean Gateway Act", "PARTNER Act",
+    "Major Richard Star Take Care of America’s Veterans Act", "PORCUPINE Act",
+    "Falun Gong and Victims of Forced Organ Harvesting Protection Act",
+    # Real kinds of defense bill that have one of the words and do something else.
+    "Medal of Honor Act", "VA Medical Center Facility Transparency Act",
+    "To designate the Russian Federation as a state sponsor of terrorism, and for other purposes.",
+    "To name the clinic of the Department of Veterans Affairs in Erie, and to improve staffing.",
+)
+
+
+class Folder(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.folder = temp.name
+
+    def go(self, net, now=None, **kw):
+        if now:
+            run(self.folder, net, now, **kw)
+        else:
+            run(self.folder, net, **kw)
+        return json.loads(read(self.folder, "data.json"))
+
+    def page(self):
+        return read(self.folder, "index.html")
+
+    def history(self):
+        return json.loads(read(self.folder, "state.json"))["guesses"]
+
+
+class Checklist(unittest.TestCase):
+    def test_it_is_the_tested_checklist_unchanged(self):
+        with open(checklist.__file__, "rb") as f:
+            digest = hashlib.sha256(f.read()).hexdigest()
+        self.assertEqual(digest, "a3ad2e52595fc9ff6e1e07de3fe2be1693000c3c89ed881dd2aff1cfcb084c3c")
+
+    def test_the_score_list_keeps_the_first_answers(self):
+        rows = guess.cases()
+        marked = [r for r in rows if r["said"] in ("Possible", "Likely")]
+        self.assertEqual(len(rows), 33)
+        self.assertEqual((sum(r["russia"] for r in rows), sum(r["russia"] for r in marked)), (13, 6))
+        self.assertEqual((sum(not r["russia"] for r in rows), sum(not r["russia"] for r in marked)), (20, 6))
+
+
+class Guesses(Folder):
+    def test_every_alert_has_a_box_and_headlines_have_none(self):
+        data = self.go(Internet())
+        page = self.page()
+        self.assertEqual(len(data["guesses"]), len(self.history()))
+        boxes = page.count('class="guess"')
+        self.assertGreater(boxes, 3)
+        self.assertNotIn("Russia did this", page)
+        military = page.split('id="military-all"')[1].split("</section>")[0]
+        self.assertNotIn('class="guess"', military)
+
+    def test_every_guess_says_it_is_a_guess(self):
+        self.go(Internet())
+        for part in self.page().split('class="guess"')[1:]:
+            box = part.split("</dl>")[0]
+            if 'data-step="statement"' not in box[:40]:
+                self.assertIn("Our guess, made by a fixed checklist. Nobody has confirmed it.", box)
+
+    def test_a_statement_that_arrives_after_a_guess_replaces_it_and_both_are_kept(self):
+        net = Internet()
+        self.go(net)
+        first = self.history()[HOLE]["f"]
+        net.said["cisaadv"] = feed(("Russian State Actors Exploit New Hole", "https://www.cisa.gov/news-events/new",
+                                    "Wed, 23 Dec 2026 12:00:00 GMT",
+                                    "Russian state-sponsored actors exploit CVE-2026-145459 on routers."))
+        data = self.go(net, LATER)
+        self.assertEqual(data["guesses"][HOLE]["statement"]["says"], "russia")
+        kept = self.history()[HOLE]
+        self.assertEqual(kept["f"], first)
+        self.assertEqual(kept["o"]["link"], "https://www.cisa.gov/news-events/new")
+        self.assertIn("https://www.cisa.gov/news-events/new", self.page())
+
+    def test_a_statement_entered_by_hand_replaces_the_guess(self):
+        row = {"who": "UK government", "date": "2026-12-23", "link": "https://www.gov.uk/government/news/x",
+               "quote": "A made-up statement.", "says": "russia"}
+        with mock.patch.object(guess, "hand_statements", lambda: {HOLE: row}):
+            data = self.go(Internet())
+        self.assertEqual(data["guesses"][HOLE]["statement"], row)
+        self.assertIn("A made-up statement.", self.page())
+        self.assertNotIn("o", self.history().get(HOLE, {}))  # nothing was guessed first, so it is no score
+
+    def test_changed_facts_keep_the_first_guess_and_the_latest(self):
+        def line(step, rule):
+            return {"step": step, "rule": rule, "words": ""}
+        history, names = {}, {"a": "An alert"}
+        for day, g in ((1, line("Unlikely", 8)), (2, line("Cannot tell", 3)), (3, line("Likely", 2))):
+            guess.record(history, {"a": g}, names, at("2026-12-%02dT12:00:00Z" % day))
+        self.assertEqual(history["a"]["f"][:3], ["2026-12-01", "Unlikely", 8])
+        self.assertEqual(history["a"]["l"][:3], ["2026-12-03", "Likely", 2])
+
+    def test_a_lost_or_damaged_record_starts_again(self):
+        net = Internet()
+        self.go(net)
+        path = os.path.join(self.folder, "state.json")
+        for damage in ("gone", "nonsense"):
+            with self.subTest(damage):
+                if damage == "gone":
+                    os.remove(path)
+                else:
+                    saved = json.loads(read(self.folder, "state.json"))
+                    saved["guesses"] = {"x": {"f": "no"}, "y": 3}
+                    with open(path, "w", encoding="utf-8") as f:
+                        json.dump(saved, f)
+                data = self.go(net, LATER)
+                self.assertEqual(set(self.history()), set(data["guesses"]))
+
+    def test_the_monthly_copy_never_replaces_a_first_guess(self):
+        net = Internet()
+        self.go(net)
+        state_file, copy = os.path.join(self.folder, "state.json"), os.path.join(self.folder, "out", "guesses.json")
+        guesslog.main(state_file, copy)
+        kept = json.loads(read(self.folder, "guesses.json"))
+        self.assertEqual(kept, self.history())
+        later = {HOLE: {"n": "x", "v": "3", "f": ["2027-01-05", "Likely", 2, ""]}}
+        merged = guesslog.merge(kept, later)
+        self.assertEqual(merged[HOLE]["f"], kept[HOLE]["f"])
+        self.assertEqual(merged[HOLE]["l"][:2], ["2027-01-05", "Likely"])
+        os.remove(state_file)
+        guesslog.main(state_file, copy)  # a lost state file leaves the copy alone
+        self.assertEqual(json.loads(read(self.folder, "guesses.json")), kept)
+
+    def test_a_bill_whose_official_title_names_russia_shows_those_words(self):
+        event = {"title": "PARTNER Act", "link": "https://www.congress.gov/x",
+                 "bill": {"official": "A bill to impose sanctions on the Russian Federation."}}
+        g = guess._paper(event)
+        self.assertEqual(g["step"], "Official statement")
+        self.assertEqual(g["title"], event["bill"]["official"])
+
+
+class Statements(Folder):
+    def test_a_source_that_fails_is_named_and_the_rest_still_work(self):
+        net = Internet()
+        net.broken["doj"] = "403"
+        data = self.go(net)
+        self.assertEqual([u["name"] for u in data["usru"]["unread"]], ["doj"])
+        self.assertTrue(data["usru"]["statements"])
+        self.assertIn("US Justice Department", self.page())
+
+    def test_a_source_that_goes_quiet_is_marked_stale_and_keeps_what_it_had(self):
+        net = Internet()
+        self.go(net)
+        net.broken["ukgov"] = "timeout"
+        data = self.go(net, "2026-12-27T17:00:00Z")
+        status = {s["name"]: s for s in data["sources"]}["ukgov"]
+        self.assertTrue(status["stale"])
+        self.assertTrue(status["last_success"].startswith("2026-12-23"))
+        self.assertIn("ukgov", [u["name"] for u in data["usru"]["unread"]])
+        self.assertIn("ukgov", {s["name"] for s in data["sources"]})
+        self.assertTrue([s for s in data["usru"]["statements"] if s["who"] == "UK government"])
+
+    def test_a_company_is_never_listed_as_a_government(self):
+        data = self.go(Internet())
+        sides = {s["who"]: s["side"] for s in data["usru"]["statements"]}
+        for name in ("Microsoft", "Google", "ESET"):
+            self.assertEqual(sides[name], "company")
+
+    def test_a_feed_that_declares_a_document_type_is_refused(self):
+        net = Internet()
+        net.said["eset"] = b'<?xml version="1.0"?><!DOCTYPE r [<!ENTITY a "b">]><rss><channel/></rss>'
+        data = self.go(net)
+        self.assertIn("document type", {s["name"]: s for s in data["sources"]}["eset"]["error"])
+
+    def test_the_fighting_in_ukraine_is_not_this_topic(self):
+        self.assertIsNone(said.government("Aid for Ukraine", "Russian jamming hit Ukrainian drones near Kyiv."))
+
+
+def made_up(bills):
+    """A pretend Congress with these titles as security bills, newest first."""
+    net = Internet()
+    net.congress = {"bills": [], "details": {}}
+    for number, title in enumerate(bills, 1):
+        net.congress["bills"].append({
+            "type": "HR", "number": str(number), "title": title, "congress": 119,
+            "latestAction": {"actionDate": "2026-12-22", "text": "Presented to President."}})
+        net.congress["details"]["hr_%d" % number] = {"policyArea": {"name": "Armed Forces and National Security"}}
+    return net
+
+
+class Congress(Folder):
+    def washington(self):
+        return self.page().split('data-open="washington"')[1].split("</a>")[0]
+
+    def test_names_for_clinics_and_medals_are_told_from_security_bills(self):
+        for title in NAMING:
+            self.assertTrue(congress.naming(title), title)
+        for title in SECURITY:
+            self.assertFalse(congress.naming(title), title)
+
+    def test_naming_bills_are_left_out_counted_and_open_below(self):
+        self.go(made_up(NAMING[:2] + SECURITY[:1]), env=ENV)
+        page = self.page()
+        self.assertIn("2 naming or honoring bills left out of this list", page)
+        self.assertIn("Las Cruces Bataan Memorial Clinic Act", page)
+        self.assertIn("1 bill", self.washington())
+
+    def test_the_row_says_what_happened_to_the_bills(self):
+        for n, words in ((1, "1 security bill went to the President"), (6, "6 security bills went to the President")):
+            with self.subTest(n), tempfile.TemporaryDirectory() as folder:
+                run(folder, made_up(SECURITY[:n]), env=ENV)
+                self.assertIn(words, read(folder, "index.html").split('data-open="washington"')[1].split("</a>")[0])
+
+    def test_the_official_title_is_asked_for_once_and_shown_word_for_word(self):
+        net = made_up(("VERY Act of 2025", "PARTNER Act"))
+        net.titles["hr_1"] = "To require a study of veterans, and for other purposes."
+        self.go(net, env=ENV)
+        self.assertIn("Official title: “To require a study of veterans, and for other purposes.”", self.page())
+        self.assertNotIn("Official title: “PARTNER", self.page())  # none is shown where Congress gave none
+        before = sum("/titles" in url for url, _ in net.asked)
+        self.go(net, LATER, env=ENV)
+        self.assertEqual((before, sum("/titles" in url for url, _ in net.asked)), (2, 2))
+        self.assertIn("Official title: “To require a study", self.page())
+        for url, headers in net.asked:
+            self.assertNotIn("made-up-key", url)
+
+
+if __name__ == "__main__":
+    unittest.main()

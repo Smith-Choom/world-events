@@ -7,6 +7,7 @@ import datetime as dt
 import json
 
 from .filterlog import clean_log
+from .guess import clean_history
 from .net import FetchError
 from .sources import ALL, gdelt
 from .sources.common import parse_json
@@ -17,7 +18,8 @@ MAX_STATE = 8 * 1024 * 1024
 
 
 def empty():
-    return {"version": VERSION, "saved_at": None, "reset_on": None, "sources": {}, "news": {}, "filter_log": {}}
+    return {"version": VERSION, "saved_at": None, "reset_on": None, "sources": {}, "news": {}, "filter_log": {},
+            "guesses": {}}
 
 
 def _time_or_none(value):
@@ -59,6 +61,10 @@ def parse(raw):
         out["filter_log"] = clean_log(data.get("filter_log"))
     except Exception:
         out["filter_log"] = {}
+    try:
+        out["guesses"] = clean_history(data.get("guesses"))
+    except Exception:
+        out["guesses"] = {}
     news = data.get("news")
     if isinstance(news, dict):
         for rid, rows in news.items():

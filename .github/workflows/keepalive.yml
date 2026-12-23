@@ -2,6 +2,7 @@ name: Monthly keepalive
 
 # GitHub turns off schedules in a public repository after 60 days without
 # activity. This makes one tiny commit a month and reads no feeds.
+# The same commit carries a copy of the guesses, taken from the saved state.
 #
 # THE SCHEDULE IS SWITCHED OFF while this repository is private. To switch it on,
 # remove the "# " in front of the two schedule lines below (see README.md).
@@ -21,9 +22,18 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Get the spare copy of the memory
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .state
+          key: state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: state-
       - run: |
           date -u +%Y-%m-%d > .github/keepalive.txt
+          mkdir -p data
+          python3 -m world_events.guesslog .state/state.json data/guesses.json
           git add .github/keepalive.txt
+          if [ -f data/guesses.json ]; then git add data/guesses.json; fi
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

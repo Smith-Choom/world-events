@@ -2,7 +2,8 @@
 
 An adapter has:
   NAME, LABEL, HOME, STALE_HOURS
-  KIND                       "outage", "news" (for matching), "policy" or "military"
+  KIND                       "outage", "news" (for matching), "policy", "military" or "statement"
+  SIDE                       statement sources only: "government" or "company"
   events(data, now)          policy sources only: their alerts
   note(data, now)            optional: a sentence shown beside the source
   enabled(env)               is it switched on
@@ -17,7 +18,8 @@ class SourceError(Exception):
     pass
 
 
-from . import (advisories, airforce, cisa, cloudflare, congress, fedreg, gdelt, ioda, navy,  # noqa: E402
-               netblocks, usni)
+from . import (advisories, airforce, cisa, cisaadv, cloudflare, congress, doj, eset, fedreg, gdelt, google,  # noqa: E402
+               ioda, microsoft, navy, netblocks, ukgov, usni)
 
-ALL = (cloudflare, netblocks, ioda, gdelt, cisa, advisories, fedreg, congress, usni, navy, airforce)
+ALL = (cloudflare, netblocks, ioda, gdelt, cisa, advisories, fedreg, congress, usni, navy, airforce,
+       ukgov, doj, cisaadv, microsoft, google, eset)

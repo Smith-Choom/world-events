@@ -5,9 +5,9 @@ import os
 import threading
 import time
 
-from . import filterlog, match, render, state as memory
+from . import filterlog, guess, match, render, state as memory
 from .net import TIMEOUT, FetchError, fetch as net_fetch
-from .sources import ALL, SourceError, common, netblocks
+from .sources import ALL, SourceError, common, netblocks, said
 from .util import UTC, iso, parse_time
 
 PAGE_STALE_HOURS = 2
@@ -97,6 +97,7 @@ def source_status(ctx, saved):
             row["stale"] = bool(slot["error"] and since and
                                 ctx.now - since > dt.timedelta(hours=module.STALE_HOURS))
         row["date_only"] = getattr(module, "DATE_ONLY", False)
+        row["partial"] = bool(row["enabled"] and slot and slot["data"].get("unread"))
         row["note"] = ""
         if row["enabled"] and slot and slot["last_success"] and hasattr(module, "note"):
             try:
@@ -173,6 +174,33 @@ def _over(events, slot):
                          and bool(slot.get("last_success")))
 
 
+def _usru(ctx, saved, events, sources, log):
+    """What governments, courts and companies have said, and our own guess on each alert."""
+    by_name = {s["name"]: s for s in sources}
+    statements, unread, warned = [], [], []
+    cutoff = iso(ctx.now - dt.timedelta(days=said.KEEP_DAYS))
+    for module in ALL:
+        if module.KIND != "statement" or not module.enabled(ctx.env):
+            continue
+        status = by_name[module.NAME]
+        records = (saved["sources"].get(module.NAME) or {}).get("data", {}).get("records", [])
+        if status["error"] or not status["last_success"]:
+            unread.append({"name": module.NAME, "label": module.LABEL, "since": status["last_success"],
+                           "side": module.SIDE})
+        if module.NAME == "cisaadv":
+            warned = records
+        statements += [dict(r, who=module.LABEL, side=module.SIDE) for r in records if r["time"] >= cutoff]
+    statements.sort(key=lambda r: (r["time"], r["link"]), reverse=True)
+    guesses = {}
+    try:
+        guesses, names = guess.make(events, warned)
+        guess.record(saved["guesses"], guesses, names, ctx.now)
+    except Exception as exc:  # a guess is never worth the page
+        log("guess: not made (%s)" % type(exc).__name__)
+    return {"statements": statements, "unread": unread, "made": guess.made(saved["guesses"]),
+            "cases": guess.cases()}, guesses
+
+
 def assemble(ctx, saved, log=print):
     reports, articles, bursts, documents, news, posts = [], [], [], [], [], []
     for module in ALL:
@@ -186,6 +214,8 @@ def assemble(ctx, saved, log=print):
             if module.NAME == netblocks.NAME:
                 posts = netblocks.clean_mentions(slot["data"])
             noisy = [b for b in slot["data"].get("bursts", []) if parse_time(b["time"]) and b["countries"] > 0]
+            if module.KIND == "statement":
+                continue
             if module.KIND == "policy":
                 if slot["data"]:
                     documents += match.document_events(module.events(slot["data"], ctx.now), ctx.now)
@@ -222,12 +252,14 @@ def assemble(ctx, saved, log=print):
     # Counts and dates a layout needs as their own values.
     dips = signals + [e for e in long_running if e["confidence"] == "signal_only"]
     travel = saved["sources"].get("advisories", {}).get("data", {})
-    return {"updates": {"count": updates}, "dips": {"count": len(dips), "countries": len({e["places"][0]["country"] for e in dips}),
+    military = _attribute(events, match.military(news, ctx.now))
+    usru, guesses = _usru(ctx, saved, events, sources, log)
+    return {"guesses": guesses, "usru": usru, "updates": {"count": updates}, "dips": {"count": len(dips), "countries": len({e["places"][0]["country"] for e in dips}),
                      "open": sum(1 for e in dips if e["open"])},
             "advisories": {"since": travel.get("since"), "checked": travel.get("checked")},
             "built_at": iso(ctx.now), "page_stale_hours": PAGE_STALE_HOURS, "notices": notices,
             "events": explained, "signals": signals, "long_running": long_running,
-            "military": _attribute(events, match.military(news, ctx.now)), "sources": sources}
+            "military": military, "sources": sources}
 
 
 def _pack(saved):

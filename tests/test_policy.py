@@ -129,7 +129,8 @@ class Advisories(Folder):
         gone.advisories = [r for r in gone.advisories if not r["Title"].startswith("Russia")]
         data = run(self.folder, gone, "2026-12-24T17:00:00Z")
         self.assertEqual(of_kind(data, "advisory"), [])
-        self.assertNotIn("Russia", read(self.folder, "index.html"))
+        travel = read(self.folder, "index.html").split('id="travel"')[1].split("</section>")[0]
+        self.assertNotIn("Russia", travel)
         data = run(self.folder, self.internet(Russia=3), "2026-12-25T17:00:00Z")
         self.assertEqual(len(of_kind(data, "advisory")), 1)
 
@@ -204,8 +205,21 @@ class Bills(Folder):
         internet = Internet()
         internet.congress["no_more_details"] = True
         data = run(self.folder, internet, env=ENV)
-        self.assertIn("could not be read yet", status(data)["congress"]["error"])
+        # Some bills were read, so the source answered: it is partly read, not silent.
+        self.assertIsNone(status(data)["congress"]["error"])
+        self.assertTrue(status(data)["congress"]["partial"])
         self.assertTrue(of_kind(data, "congress"))
+        page = read(self.folder, "index.html")
+        self.assertIn("We have not read every bill yet", page)
+        self.assertNotIn("We cannot check Congress yet", page)
+        self.assertNotIn("Congress.gov has not answered yet", page)
+
+    def test_a_congress_that_answers_no_lookup_at_all_is_a_failure(self):
+        internet = Internet()
+        internet.congress["no_more_details"] = True
+        internet.congress["details"] = {}
+        data = run(self.folder, internet, env=ENV)
+        self.assertIn("could not be read yet", status(data)["congress"]["error"])
 
     def test_the_key_is_only_ever_a_header(self):
         logs = []

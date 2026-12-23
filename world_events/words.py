@@ -201,13 +201,173 @@ T = {
     "about.never": "Has not answered yet.",
     "about.working": "Working. Last checked at {time}.",
     "about.missed": "Did not answer on the last try. Last answered at {time}.",
-    "about.how.1": "It shows what others report, with links. It never guesses a cause. If nobody we read has given one, "
+    "about.how.1": "It shows what others report, with links. If nobody we read has given a cause, "
                    "it says “No explanation found yet”.",
     "about.how.2": "The most important alert comes first. Points are given for the kind of alert, how recent it is and how "
                    "widespread. The points are under “Details”.",
     "about.how.3": "Times are Eastern. World time (UTC) is under “Details”.",
     "about.owners": "Headlines, short quotes and links belong to their publishers.",
+    "about.how.guess": "There is one exception: our own guess about the US and Russia. It is made by a fixed checklist, "
+                       "not by AI or a person. It always stands in its own box, and it never changes the headline, the "
+                       "map, the order or the numbers.",
+    "about.left": "Not read, because they refuse automated readers or do not open: the US State Department’s press "
+                  "releases, US Cyber Command, NORAD, the Coast Guard Navigation Center, the US Maritime "
+                  "Administration, the US Director of National Intelligence and the Russian government’s own sites.",
+    # Congress
+    "row.wash.partial": "We have not read every bill yet.",
+    "row.wash.bills": "{n} security bills {step}.",
+    "row.wash.bills.one": "1 security bill {step}.",
+    "all.naming.one": "1 naming or honoring bill left out of this list",
+    "all.naming": "{n} naming or honoring bills left out of this list",
+    "bill.official": "Official title: “{title}”",
+    # Our own guess
+    "guess.title": "Could this be part of the contest between the US and Russia?",
+    "guess.label": "Our guess, made by a fixed checklist. Nobody has confirmed it.",
+    "guess.cannot": "Cannot tell if this is part of the contest between the US and Russia.",
+    "guess.answer": "{step} that this is part of the contest between the US and Russia.",
+    "guess.have": "What we have to go on",
+    "guess.to": "Points to it",
+    "guess.against": "Points against it",
+    "guess.change": "What would change this",
+    "guess.nothing": "Nothing we have read.",
+    "guess.possible": "“Possible” only means somebody seems to have done it on purpose. In our test, half the cases "
+                      "marked “Possible” or “Likely” turned out to be something else, or were never tied to either "
+                      "country.",
+    "guess.basis.one": "Some. One named source, {org}.",
+    "guess.basis.cause": "Some. One named source, {org}, gives a cause.",
+    "guess.basis.many": "Solid. {n} named sources, {orgs}.",
+    "guess.basis.quiet": "Thin. We found no cause from a named source.",
+    "guess.basis.dip": "Thin. Only a computer’s measurement.",
+    "guess.basis.hole": "Thin. CISA does not say who is using this hole.",
+    "guess.basis.holes": "Thin. CISA does not say who is using these holes.",
+    "guess.basis.warned": "Some. A government warning names one of these holes.",
+    "guess.basis.ransom": "Some. CISA says criminals use it for ransom.",
+    "guess.basis.title": "Thin. We only compare the title with a list of words.",
+    "guess.basis.warning": "Thin. We only compare the warning’s words with a list.",
+    "guess.war": "{org} mentions open fighting: “{words}”.",
+    "guess.noattack": "{org} says it was not an attack: “{words}”.",
+    "guess.ordinary": "{org} gives an ordinary cause: “{words}”.",
+    "guess.other": "{org} points to somebody else: “{words}”.",
+    "guess.state": "{org} points to a state: “{words}”.",
+    "guess.says": "{org} says: “{words}”.",
+    "guess.nobody": "No government or court we read has said who did it.",
+    "guess.place": "It happened outside the United States, its allies, Russia, Ukraine, Belarus, Moldova and Georgia.",
+    "guess.hole.common": "This is common. CISA lists hundreds of such holes a year, and we found only 3 from the past "
+                         "year that were later tied to a Russian state group.",
+    "guess.hole.ransom": "Criminals are known to use it for ransom, says CISA.",
+    "guess.hole.warned": "A government warning of {date} names {cve} as used by a Russian state group: “{words}”.",
+    "guess.title.no": "The title does not name Russia.",
+    "guess.travel.no": "The warning does not name Russia.",
+    "guess.travel.ordinary": "The warning gives an ordinary reason.",
+    "guess.change.statement": "A government or court saying who did it. Then its statement replaces this guess.",
+    "guess.change.lower": "An ordinary cause from a named source would lower it.",
+    "guess.change.cause": "A named source saying somebody did this on purpose.",
+    "guess.change.why": "A named source giving a cause. A measurement shows that networks went quiet, not why.",
+    "guess.change.hole": "A government warning that names this hole and says who uses it.",
+    "guess.change.holes": "A government warning that names one of these holes and says who uses it.",
+    "guess.change.title": "The document naming Russia. Then we show its words and make no guess.",
+    "guess.named": "This document names Russia, in its own words: “{words}”. We make no guess.",
+    "guess.said": "No guess. {who} has said who did this, on {date}: “{quote}”.",
+    "guess.said.hole": "{cve}: no guess. {who} has said who uses this hole, on {date}: “{quote}”.",
+    "link.statement": "Read what they wrote",
+    "link.cisalist": "CISA’s list",
+    "link.document": "The document",
+    # US and Russia
+    "usru.row.none": "No statement on today’s alerts",
+    "usru.row.some": "A statement on {n} of today’s alerts",
+    "usru.row.unsure": "Could not check",
+    "usru.row.line": "See what others have said, and how good our own guesses are.",
+    "usru.lead.none": "No government or court we read has blamed today’s alerts on either country.",
+    "usru.lead.some": "A government or court has spoken about {n} of today’s alerts. Its words are shown with the alert.",
+    "usru.lead.unread": "We could not read {org} since {date}, so we cannot say that nobody has blamed today’s alerts "
+                        "on either country.",
+    "usru.lead.never": "We have not been able to read {org} yet, so we cannot say that nobody has blamed today’s "
+                       "alerts on either country.",
+    "usru.checked": "Checked: {things}.",
+    "usru.side": "Russia’s own side is left out: we do not read its government’s sites or channels.",
+    "usru.words": "These are the words of the people named, not ours. Our own guesses stand apart, in their own box.",
+    "usru.said.title": "Who has said what recently",
+    "usru.said.span": "We keep what we have read for four months. Some publishers’ lists reach back only a few weeks.",
+    "usru.gov": "Governments and courts",
+    "usru.companies": "Security companies",
+    "usru.companies.lead": "They sell protection against hackers. They are not courts.",
+    "usru.none": "Nothing to list right now.",
+    "usru.mitre": "MITRE’s public list says {group} “{words}”.",
+    "usru.zone.title": "What is the “gray zone”?",
+    "usru.time.title": "How it got here",
+    "usru.limits.title": "What this cannot show",
+    "usru.limits.1": "Most sources here are American or allied. Russia’s own side is left out.",
+    "usru.limits.2": "The US rarely talks about its own cyberattacks. “No statement” can also mean “nobody has said so "
+                     "yet”.",
+    "score.title": "How good are our guesses?",
+    "score.lead": "Every guess is kept with its date. When a government or court speaks later, both stand here side by "
+                  "side. Wrong ones stay.",
+    "score.made": "Made on this page",
+    "score.made.none": "None has an answer yet. No government or court has spoken about any of these alerts.",
+    "score.tried": "Tried on {n} past cases",
+    "score.summary": "Of {russia} cases later tied to Russia, the checklist marked {hit} “Possible” or “Likely”. It also "
+                     "marked {false} of {others} others that way.",
+    "score.first": "These are the first answers, before the checklist was corrected.",
+    "score.said": "Checklist said",
+    "score.later": "What came out later",
+    "score.result": "Result",
+    "score.report": "First report",
+    "score.source": "Source",
+    "score.changed": "Later changed to {step}.",
 }
+
+# The background on the US and Russia, each sentence with its source. Approved by the owner; changes only on request.
+NIC = "https://www.dni.gov/files/ODNI/documents/assessments/NIC-Unclassified-Updated-IC-Gray-Zone-Lexicon-July2024.pdf"
+_GOV_UK = "https://www.gov.uk/government/news/"
+_DOJ = "https://www.justice.gov/"
+ZONE = (
+    ("US intelligence agencies use “gray zone” for what happens between peaceful diplomacy and armed conflict: "
+     "“coercive or subversive actions to achieve objectives at the expense of others”.",
+     "US intelligence word list, 2024", NIC),
+    ("NATO uses a related word, “hybrid”, and gives examples: “propaganda, deception, sabotage and other non-military "
+     "tactics”.", "NATO", "https://www.nato.int/en/what-we-do/deterrence-and-defence/countering-hybrid-threats"),
+    ("It is often hard to say who did it, and an answer can take months. The attack on Poland’s power grid in December "
+     "2025 was officially blamed on Russia in July 2026.", "UK government",
+     _GOV_UK + "uk-sanctions-russian-spies-behind-cyber-attack-on-britain"),
+    ("The first suspicion can be wrong. In 2016 malware on a laptop at a US power company was reported as a Russian "
+     "attack on the grid. The laptop was not connected to the grid, and it is unclear where the malware came from.",
+     "VTDigger, a Vermont news site",
+     "https://vtdigger.org/2017/01/05/russian-link-malware-burlington-electric-department-computer-now-question/"),
+    ("Russia denies these accusations. In December 2026 it called Britain’s “groundless”.",
+     "Russian Foreign Ministry channel", "https://t.me/MFARussia/34018"),
+    ("The same US paper says Russia’s leaders see some of these actions as “routine and legitimate tools of "
+     "statecraft”, and say the US does the same.", "US intelligence word list, 2024", NIC),
+)
+TIMELINE = (
+    ("2016", "The US later charged 12 officers of Russia’s military intelligence with hacking during the US election.",
+     "US Justice Department, 2018",
+     _DOJ + "archives/opa/pr/grand-jury-indicts-12-russian-intelligence-officers-hacking-offenses-related-2016-election"),
+    ("June 2017", "A cyberattack called NotPetya spread around the world. The US blamed the Russian military.",
+     "White House, 2018", "https://trumpwhitehouse.archives.gov/briefings-statements/statement-press-secretary-25/"),
+    ("April 2021", "The US named Russia’s foreign intelligence service as the one behind the SolarWinds break-in, and "
+     "announced sanctions.", "White House, 2021",
+     "https://bidenwhitehouse.archives.gov/briefing-room/statements-releases/2021/04/15/fact-sheet-imposing-costs-for-"
+     "harmful-foreign-activities-by-the-russian-government/"),
+    ("February 2022", "The satellite internet company Viasat was attacked as Russia invaded Ukraine. Britain said it "
+     "was “almost certain Russia was responsible”.", "UK government, 2022",
+     _GOV_UK + "russia-behind-cyber-attack-with-europe-wide-impact-an-hour-before-ukraine-invasion"),
+    ("March 2023", "The US military said it had sent “hunt forward” cyber experts to Ukraine before the war, to help "
+     "protect its networks.", "US Cyber Command’s statement to the Senate",
+     "https://nsarchive.gwu.edu/sites/default/files/documents/s9zfme-rssdn/2023-03-07-USCYBERCOM-POSTURE-STATEMENT-OF-"
+     "GENERAL-PAUL-NAKASONE.pdf"),
+    ("May 2023", "The US shut down a spying network called Snake. It said a unit of Russia’s FSB ran it.",
+     "US Justice Department, 2023",
+     _DOJ + "archives/opa/pr/justice-department-announces-court-authorized-disruption-snake-malware-network-controlled"),
+    ("June 2023", "Russia’s FSB said the US had hacked thousands of iPhones in a spying operation. This is Russia’s "
+     "claim. Apple denied helping.", "The Register, a news site, 2023",
+     "https://www.theregister.com/2023/06/01/fsb_apple_nsa_spyware_kaspersky/"),
+    ("December 2025", "Poland’s power grid was attacked, and the attack failed. Seven months later Britain and the EU "
+     "blamed a unit of the FSB.", "UK government, July 2026",
+     _GOV_UK + "uk-and-eu-strike-russian-cyber-networks-with-new-sanctions"),
+    ("April 2026", "The US shut down its part of a network of hacked home and office routers. It said Russian military "
+     "intelligence ran it.", "US Justice Department, 2026",
+     _DOJ + "opa/pr/justice-department-conducts-court-authorized-disruption-dns-hijacking-network-controlled"),
+)
 
 # Kept by hand. A product is matched on the first words of CISA's own description; one that is not here
 # is named as CISA names it and nothing is said about who uses it.
@@ -230,9 +390,11 @@ PRODUCTS = (
 ORGS = {"NetBlocks": "NetBlocks, a group that watches the internet worldwide",
         "CISA": "CISA, the US cybersecurity agency", "State Department": "the State Department"}
 LEVELS = {1: "Exercise Normal Precautions", 2: "Exercise Increased Caution", 3: "Reconsider Travel", 4: "Do Not Travel"}
+KEV = "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
 STEPS = {"law": "became law", "sent": "went to the President", "passed": "passed one chamber",
          "vetoed": "was vetoed by the President", "override_passed": "passed one chamber over the veto",
          "override_failed": "failed to pass over the veto"}
+STEPS_MANY = dict(STEPS, vetoed="were vetoed by the President")
 # Regions whose bare name would be read as something else.
 REGIONS = {("US", "Washington"): "Washington state, US", ("HK", "Eastern"): "Eastern district, Hong Kong"}
 COMPASS = {"central", "eastern", "northern", "southern", "western", "north", "south", "east", "west",
@@ -246,7 +408,9 @@ TOPICS = {"outages": "internet outages", "cyber": "cyber threats", "travel": "tr
 SOURCE_TOPICS = {"cloudflare": "Internet outages", "netblocks": "Internet outages", "ioda": "Internet dips",
                  "gdelt": "Matching news headlines", "cisa": "Security holes", "advisories": "Travel warnings",
                  "fedreg": "Presidential orders", "congress": "Bills in Congress", "usni": "Military news",
-                 "navy": "Military news", "airforce": "Military news"}
+                 "navy": "Military news", "airforce": "Military news", "ukgov": "US and Russia", "doj": "US and Russia",
+                 "cisaadv": "US and Russia", "microsoft": "US and Russia", "google": "US and Russia",
+                 "eset": "US and Russia"}
 # What may be missing from the page when a source has not answered. The military feeds and the news
 # matching are told under their own lists and in "About this page", not in the top lines.
 MISSING = {"netblocks": "internet outages", "cloudflare": "internet outages", "cisa": "new security holes",

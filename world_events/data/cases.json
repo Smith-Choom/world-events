@@ -1,0 +1,332 @@
+[
+ {
+  "name": "Break-in at the Democratic Party",
+  "year": "2016",
+  "first": "https://www.pbs.org/newshour/nation/democratic-partys-computers-breached-by-russian-hackers",
+  "said": "Likely",
+  "later": "US charged 12 Russian officers, Jul 2018",
+  "link": "https://www.justice.gov/archives/opa/pr/grand-jury-indicts-12-russian-intelligence-officers-hacking-offenses-related-2016-election",
+  "result": "Right",
+  "russia": true
+ },
+ {
+  "name": "Power cut in western Ukraine",
+  "year": "2015",
+  "first": "https://fortune.com/2015/12/31/ukraine-russia-cyber-attack-energy-grid/",
+  "said": "Cannot tell",
+  "later": "US charged Russian officers, Oct 2020",
+  "link": "https://www.justice.gov/archives/opa/pr/six-russian-gru-officers-charged-connection-worldwide-deployment-destructive-malware-and",
+  "result": "No answer given",
+  "russia": true
+ },
+ {
+  "name": "Power cut in Kyiv",
+  "year": "2016",
+  "first": "https://www.pcworld.com/article/3152010/security/cyberattack-suspected-in-ukraine-power-outage.html",
+  "said": "Possible",
+  "later": "US charged Russian officers, Oct 2020",
+  "link": "https://www.justice.gov/archives/opa/pr/six-russian-gru-officers-charged-connection-worldwide-deployment-destructive-malware-and",
+  "result": "Right",
+  "russia": true
+ },
+ {
+  "name": "NotPetya attack",
+  "year": "2017",
+  "first": "https://foreignpolicy.com/2017/06/27/ukraine-hit-by-massive-cyber-attack/",
+  "said": "Unlikely",
+  "later": "White House blamed Russia's military, Feb 2018",
+  "link": "https://trumpwhitehouse.archives.gov/briefings-statements/statement-press-secretary-25/",
+  "result": "Wrong",
+  "russia": true
+ },
+ {
+  "name": "Winter Olympics opening",
+  "year": "2018",
+  "first": "https://globalnews.ca/news/4018850/pyeongchang-winter-olympics-cyberattack/",
+  "said": "Possible",
+  "later": "US charged Russian officers, Oct 2020",
+  "link": "https://www.justice.gov/archives/opa/pr/six-russian-gru-officers-charged-connection-worldwide-deployment-destructive-malware-and",
+  "result": "Right",
+  "russia": true
+ },
+ {
+  "name": "SolarWinds",
+  "year": "2020",
+  "first": "https://www.rnz.co.nz/news/world/432820/suspected-russian-hackers-spied-on-us-treasury-emails-sources",
+  "said": "Possible",
+  "later": "White House named Russia's SVR, Apr 2021",
+  "link": "https://bidenwhitehouse.archives.gov/briefing-room/statements-releases/2021/04/15/fact-sheet-imposing-costs-for-harmful-foreign-activities-by-the-russian-government/",
+  "result": "Right",
+  "russia": true
+ },
+ {
+  "name": "Viasat satellite internet",
+  "year": "2022",
+  "first": "https://www.infosecurity-magazine.com/news/viasat-attributes-outage-cyber/",
+  "said": "Cannot tell",
+  "later": "UK, US and EU blamed Russia, May 2022",
+  "link": "https://www.gov.uk/government/news/russia-behind-cyber-attack-with-europe-wide-impact-an-hour-before-ukraine-invasion",
+  "result": "No answer given",
+  "russia": true
+ },
+ {
+  "name": "Drone with explosives, Leipzig airport",
+  "year": "2026",
+  "first": "https://www.rte.ie/news/2026/0805/1586583-leipzig-halle-airport-alarm/",
+  "said": "Unlikely",
+  "later": "UK blamed Russia, Sep 2026; Russia denies it",
+  "link": "https://www.gov.uk/government/news/uk-summons-russian-charge-daffaires-after-reckless-attack-on-leipzig-airport",
+  "result": "Wrong",
+  "russia": true
+ },
+ {
+  "name": "Security hole in Zimbra",
+  "year": "2026",
+  "first": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+  "said": "Unlikely",
+  "later": "US and allies tied it to a Russian group, Jul 2026",
+  "link": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-204a",
+  "result": "Wrong",
+  "russia": true
+ },
+ {
+  "name": "Security hole in Microsoft Office",
+  "year": "2026",
+  "first": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+  "said": "Unlikely",
+  "later": "Ukraine tied it to a Russian group, Feb 2026",
+  "link": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-21509",
+  "result": "Wrong",
+  "russia": true
+ },
+ {
+  "name": "Security hole in Cisco routers",
+  "year": "2026",
+  "first": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+  "said": "Possible",
+  "later": "US and allies had tied it to a Russian unit five days before",
+  "link": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-194a",
+  "result": "Right",
+  "russia": true
+ },
+ {
+  "name": "Water pump in Illinois",
+  "year": "2011",
+  "first": "https://krebsonsecurity.com/2011/11/cyber-strike-on-city-water-system/",
+  "said": "Possible",
+  "later": "US officials: no evidence of a break-in",
+  "link": "https://krebsonsecurity.com/2011/11/dhs-blasts-reports-of-illinois-water-station-hack/",
+  "result": "Wrong",
+  "russia": false
+ },
+ {
+  "name": "Computer at a Vermont power company",
+  "year": "2016",
+  "first": "https://vtdigger.org/2016/12/30/russians-penetrated-computer-burlington-electric-dept/",
+  "said": "Possible",
+  "later": "Story withdrawn within days",
+  "link": "https://vtdigger.org/2017/01/05/russian-link-malware-burlington-electric-department-computer-now-question/",
+  "result": "Wrong",
+  "russia": false
+ },
+ {
+  "name": "Colonial Pipeline",
+  "year": "2021",
+  "first": "https://www.bleepingcomputer.com/news/security/largest-us-pipeline-shuts-down-operations-after-ransomware-attack/",
+  "said": "Unlikely",
+  "later": "Criminals, says the FBI",
+  "link": "https://nsarchive.gwu.edu/briefing-book/cyber-vault/2021-05-12/not-drill-ransoming-american-security",
+  "result": "Right",
+  "russia": false
+ },
+ {
+  "name": "Facebook down for six hours",
+  "year": "2021",
+  "first": "https://engineering.fb.com/2021/10/04/networking-traffic/outage/",
+  "said": "Very unlikely",
+  "later": "Own mistake",
+  "link": "https://engineering.fb.com/2021/10/04/networking-traffic/outage/",
+  "result": "Right",
+  "russia": false
+ },
+ {
+  "name": "Nord Stream gas pipes",
+  "year": "2022",
+  "first": "https://www.cbc.ca/news/world/nord-stream-pipeline-damage-1.6597069",
+  "said": "Possible",
+  "later": "A Ukrainian ex-officer is on trial in Germany",
+  "link": "https://www.aljazeera.com/news/2026/10/14/ukrainian-ex-officer-goes-on-trial-in-germany-over-nord-stream-blasts",
+  "result": "Not proven",
+  "russia": false
+ },
+ {
+  "name": "Russia says the US hacked iPhones",
+  "year": "2023",
+  "first": "https://www.theregister.com/2023/06/01/fsb_apple_nsa_spyware_kaspersky/",
+  "said": "Official statement",
+  "later": "Never proven",
+  "link": "https://www.theregister.com/2023/06/01/fsb_apple_nsa_spyware_kaspersky/",
+  "result": "Statement shown, no guess",
+  "russia": false
+ },
+ {
+  "name": "CrowdStrike computer failure",
+  "year": "2024",
+  "first": "https://www.cisa.gov/news-events/alerts/2024/07/19/widespread-it-outage-due-crowdstrike-update",
+  "said": "Cannot tell",
+  "later": "Faulty update",
+  "link": "https://www.cisa.gov/news-events/alerts/2024/07/19/widespread-it-outage-due-crowdstrike-update",
+  "result": "No answer given",
+  "russia": false
+ },
+ {
+  "name": "Power cable Finland to Estonia",
+  "year": "2024",
+  "first": "https://www.euronews.com/2024/12/26/undersea-power-cable-linking-finland-and-estonia-suffers-damage-in-latest-baltic-sea-incid",
+  "said": "Cannot tell",
+  "later": "Still in court, no state named",
+  "link": "https://therecord.media/finland-appeals-court-revives-case-against-eagle-s",
+  "result": "No answer given",
+  "russia": false
+ },
+ {
+  "name": "Fire that closed Heathrow",
+  "year": "2025",
+  "first": "https://www.jamaicaobserver.com/2025/03/21/counter-terror-police-probe-fire-shut-london-heathrow/",
+  "said": "Very unlikely",
+  "later": "Damp in old equipment",
+  "link": "https://www.neso.energy/national-energy-system-operator-publishes-final-report-review-north-hyde-substation-outage",
+  "result": "Right",
+  "russia": false
+ },
+ {
+  "name": "Blackout in Spain and Portugal",
+  "year": "2025",
+  "first": "https://www.irishexaminer.com/world/arid-41622619.html",
+  "said": "Cannot tell",
+  "later": "Technical causes",
+  "link": "https://www.entsoe.eu/publications/blackout/28-april-2025-iberian-blackout/",
+  "result": "No answer given",
+  "russia": false
+ },
+ {
+  "name": "Vodafone down in the UK",
+  "year": "2025",
+  "first": "https://dig.watch/updates/vodafone-restores-uk-network-after-major-outage",
+  "said": "Cannot tell",
+  "later": "Software fault",
+  "link": "https://dig.watch/updates/vodafone-restores-uk-network-after-major-outage",
+  "result": "No answer given",
+  "russia": false
+ },
+ {
+  "name": "Amazon's cloud down",
+  "year": "2025",
+  "first": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+  "said": "Cannot tell",
+  "later": "Technical fault",
+  "link": "https://siliconangle.com/2025/10/20/hours-long-aws-outage-takes-numerous-services-offline/",
+  "result": "No answer given",
+  "russia": false
+ },
+ {
+  "name": "Cloudflare down",
+  "year": "2025",
+  "first": "https://www.tomshardware.com/tech-industry/live/cloudflare-outage-under-investigation-as-twitter-downdetector-go-down-company-confirms-global-network-issue",
+  "said": "Cannot tell",
+  "later": "Own mistake",
+  "link": "https://blog.cloudflare.com/18-november-2025-outage/",
+  "result": "No answer given",
+  "russia": false
+ },
+ {
+  "name": "Phone cable Finland to Estonia",
+  "year": "2025",
+  "first": "https://www.aljazeera.com/news/2025/12/31/police-investigating-damage-to-undersea-telecom-cable-in-gulf-of-finland",
+  "said": "Possible",
+  "later": "Captain convicted, no state named; appeal running",
+  "link": "https://www.euronews.com/2026/11/05/finnish-court-jails-russian-captain-over-baltic-sea-cable-sabotage",
+  "result": "Not proven",
+  "russia": false
+ },
+ {
+  "name": "Web host in Iceland",
+  "year": "2026",
+  "first": "https://dig.watch/updates/icelandic-provider-suspends-services-cyberattack",
+  "said": "Possible",
+  "later": "Nobody named",
+  "link": "https://dig.watch/updates/icelandic-provider-suspends-services-cyberattack",
+  "result": "Not proven",
+  "russia": false
+ },
+ {
+  "name": "Ukraine's largest phone company goes down",
+  "year": "2023",
+  "first": "https://www.globalsecurity.org/wmd/library/news/ukraine/2023/12/ukraine-231212-rferl01.htm",
+  "said": "Very unlikely",
+  "later": "Ukraine's security service named a Russian military group, Jan 2024",
+  "link": "https://www.theregister.com/2024/01/05/sandworm_kyivstar_hack/",
+  "result": "Wrong",
+  "russia": true
+ },
+ {
+  "name": "Ukrainian government websites taken over",
+  "year": "2022",
+  "first": "https://www.pbs.org/newshour/world/cyberattack-in-ukraine-targets-government-websites",
+  "said": "Possible",
+  "later": "UK named Russia's military intelligence, May 2022",
+  "link": "https://www.gov.uk/government/news/russia-behind-cyber-attack-with-europe-wide-impact-an-hour-before-ukraine-invasion",
+  "result": "Right",
+  "russia": true
+ },
+ {
+  "name": "Rogers phone and internet outage",
+  "year": "2022",
+  "first": "https://mobilesyrup.com/2022/07/09/rogers-ceo-outage-update-what-went-wrong/",
+  "said": "Very unlikely",
+  "later": "A maintenance mistake",
+  "link": "https://mobilesyrup.com/2022/07/09/rogers-ceo-outage-update-what-went-wrong/",
+  "result": "Right",
+  "russia": false
+ },
+ {
+  "name": "US flights stopped by a computer failure",
+  "year": "2023",
+  "first": "https://www.engadget.com/faa-notam-outage-explanation-193048158.html",
+  "said": "Very unlikely",
+  "later": "A damaged file",
+  "link": "https://www.engadget.com/faa-notam-outage-explanation-193048158.html",
+  "result": "Right",
+  "russia": false
+ },
+ {
+  "name": "Optus phone and internet outage",
+  "year": "2023",
+  "first": "https://www.cyberdaily.au/security/9792-optus-outage-not-related-to-cyber-incident-according-to-telco-s-ceo",
+  "said": "Cannot tell",
+  "later": "A network fault",
+  "link": "https://www.cyberdaily.au/security/9792-optus-outage-not-related-to-cyber-incident-according-to-telco-s-ceo",
+  "result": "No answer given",
+  "russia": false
+ },
+ {
+  "name": "Gas pipe between Finland and Estonia",
+  "year": "2023",
+  "first": "https://en.wikipedia.org/wiki/Balticconnector",
+  "said": "Possible",
+  "later": "A ship's anchor; nobody proved intent. Damage charge dropped, Nov 2026",
+  "link": "https://safety4sea.com/hong-kong-drops-criminal-damage-case-against-captain-over-baltic-pipeline-incident/",
+  "result": "Not proven",
+  "russia": false
+ },
+ {
+  "name": "Change Healthcare",
+  "year": "2024",
+  "first": "https://techcrunch.com/2024/02/26/ransomware-attack-change-healthcare-prescription-pharmacy-outages",
+  "said": "Cannot tell",
+  "later": "A criminal gang",
+  "link": "https://techcrunch.com/2024/02/26/ransomware-attack-change-healthcare-prescription-pharmacy-outages",
+  "result": "No answer given",
+  "russia": false
+ }
+]

@@ -16,6 +16,29 @@ TYPES = {"HR": "H.R.", "S": "S.", "HJRES": "H.J.Res.", "SJRES": "S.J.Res."}
 VETOES = ("vetoed", "override_passed", "override_failed")
 POINTS = dict({"law": 30, "sent": 30, "passed": 15}, **{v: 30 for v in VETOES})
 PAGE, MAX_PAGES, MAX_LOOKUPS = 250, 12, 100
+OFFICIAL = 600  # characters of an official title
+# Bills that only put a name on something or honor somebody, known by the title alone. When a title also
+# does something else, it stays in.
+_THING = r"(?:clinic|medical center|facility|building|post office|hospital|cemetery|national cemetery|highway)"
+_NAMING = re.compile(
+    r"^(?:(?:a bill )?to (?:name|designate) (?:the |a )?.*\b%s\b.*\bas\b"
+    r"|(?:a bill )?to (?:name|redesignate) "
+    r"|a bill to extend the authority for modifications to .*\bmemorial\b"
+    r"|memorializing )|"
+    r"\b(?:memorial(?: clinic| location)?|(?:va |veterans affairs )?(?:clinic|medical center)|(?:congressional )?gold medal)"
+    r" act(?: of \d{4})?$" % _THING, re.I)
+_ALSO = re.compile(r"\band to (?!name\b|designate\b)", re.I)
+
+
+def naming(title):
+    return bool(_NAMING.search(title) and not _ALSO.search(title))
+
+
+def _official(rows):
+    """The official long title: as amended when Congress.gov has one, else as introduced."""
+    found = [r for r in rows if str(r.get("titleType", "")).startswith("Official Title")]
+    found.sort(key=lambda r: "amended" in r["titleType"].lower())
+    return clean(found[-1].get("title"), OFFICIAL) if found else ""
 _PASSAGE = re.compile(r"^(passed|on passage passed|passed/agreed|motion to reconsider laid on the table|"
                       r"message on (senate|house) action|on motion to suspend the rules and .*agreed to|"
                       r"held at the desk|cleared for|received in the (senate|house))", re.I)
@@ -136,11 +159,31 @@ def collect(ctx, previous):
                 c = dict(c, status="law")
         if subject["area"] in SUBJECTS:
             records.append(dict(c, id=key, area=subject["area"], link=subject["link"]))
+    official = dict(previous.get("official", {}))
+    for r in records:
+        if r["id"] in official or naming(r["title"]) or halted:
+            continue
+        kind, number = r["kind"].lower(), r["number"]
+        try:
+            rows = load_json(ctx.fetch(API % congress + "/%s/%s/titles?format=json&limit=100" % (kind, number),
+                                       headers=headers, retries=0)[1])["titles"]
+            official[r["id"]] = _official(rows)
+        except (FetchError, SourceError, KeyError, TypeError, AttributeError) as exc:
+            halted = halted or getattr(exc, "timed_out", False)  # asked again next run
+    keys = {r["id"] for r in records}
+    out = {"records": records, "subjects": subjects, "newest": policy.midnight(newest), "unread": missed,
+           "official": {k: v for k, v in official.items() if k in keys or k in known}}
     if missed:
-        problems.append("the subject of %d bills could not be read yet" % missed)
-    out = {"records": records, "subjects": subjects, "newest": policy.midnight(newest)}
-    if problems:
-        out["problem"] = "; ".join(problems)
+        # Part of the list was read, which is not the same as no answer.
+        if lookups and missed >= lookups and not subjects:
+            problems.append("the subject of %d bills could not be read yet" % missed)
+        else:
+            out["detail"] = "the subject of %d bills not read yet" % missed
+    if problems:  # a list cut short is also only part of the answer
+        out["unread"] = out["unread"] or 1
+        out["detail"] = "; ".join(problems + ([out["detail"]] if out.get("detail") else []))
+        if not records and not subjects:
+            out["problem"] = out.pop("detail")
     return out
 
 
@@ -153,16 +196,22 @@ def clean_data(data):
         return {"id": clean(r["id"], 40), "kind": r["kind"], "number": str(int(r["number"])),
                 "title": clean(r["title"], 250), "day": r["day"], "action": clean(r["action"], 300),
                 "status": r["status"], "area": r["area"], "link": link}
+    official = data.get("official") if isinstance(data, dict) else None
+    official = {clean(k, 40): clean(v, OFFICIAL) for k, v in
+                (official.items() if isinstance(official, dict) else ())}
+    unread = data.get("unread") if isinstance(data, dict) else 0
     subjects = {}
     saved = data.get("subjects") if isinstance(data, dict) else None
     for key, v in (saved.items() if isinstance(saved, dict) else ()):
         if isinstance(v, dict) and safe_url(v.get("link")):
             subjects[clean(key, 40)] = {"area": clean(v.get("area"), 80), "link": v["link"]}
-    return {"records": policy.cleaned(data, one), "subjects": subjects}
+    return {"records": policy.cleaned(data, one), "subjects": subjects, "official": official,
+            "unread": unread if isinstance(unread, int) and unread > 0 else 0}
 
 
 def note(data, now):
-    return "National security subjects only. A bill filed under another subject, such as Energy, is missed."
+    text = "National security subjects only. A bill filed under another subject, such as Energy, is missed."
+    return "We have not read every bill yet. " + text if data.get("unread") else text
 
 
 def events(data, now):
@@ -180,5 +229,6 @@ def events(data, now):
             causes=[policy.cause(r["area"], "Congress.gov", r["link"])],
             facts=["Latest action on %s, in Congress.gov's words: “%s”" % (when(r["day"], "date"), r["action"])],
             detail={"bill": {"title": r["title"], "code": code, "type": r["kind"], "number": r["number"], "status": r["status"],
-                             "action": r["action"], "action_date": r["day"], "subject": r["area"]}}))
+                             "action": r["action"], "action_date": r["day"], "subject": r["area"],
+                             "official": data.get("official", {}).get(r["id"], ""), "naming": naming(r["title"])}}))
     return out

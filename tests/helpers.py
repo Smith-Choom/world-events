@@ -90,9 +90,37 @@ NOW = "2026-12-23T17:00:00Z"
 
 FEEDS = ("usni", "navy", "airforce")
 NEW = ("cisa", "advisories", "fedreg", "congress") + FEEDS
+STATEMENTS = ("ukgov", "doj", "cisaadv", "microsoft", "google", "eset")
 HOSTS = (("mastodon", "netblocks"), ("ioda", "ioda"), ("gdelt", "gdelt"), ("cloudflare", "cloudflare"),
+         ("gov.uk/api/search", "ukgov"), ("justice.gov/api", "doj"), ("cisa.gov/cybersecurity-advisories", "cisaadv"),
+         ("microsoft.com", "microsoft"), ("cloudblog.withgoogle", "google"), ("welivesecurity", "eset"),
          ("cisa", "cisa"), ("cadataapi.state.gov", "advisories"), ("federalregister", "fedreg"),
          ("api.congress.gov", "congress"), ("usni.org", "usni"), ("navy.mil", "navy"), ("af.mil", "airforce"))
+
+
+def feed(*items):
+    """A made-up RSS feed of (title, link, date, description)."""
+    rows = "".join("<item><title>%s</title><link>%s</link><pubDate>%s</pubDate><description>%s</description></item>"
+                   % row for row in items)
+    return ('<?xml version="1.0"?><rss version="2.0"><channel>%s</channel></rss>' % rows).encode("utf-8")
+
+
+# Made-up statements, one for each source.
+def statements():
+    day = "Mon, 14 Dec 2026 12:00:00 GMT"
+    return {
+        "ukgov": body({"results": [{"title": "UK sanctions Russian state hackers", "link": "/government/news/example",
+                                    "public_timestamp": "2026-12-14T10:00:00Z",
+                                    "description": "The Russian government hacked routers, the UK said."}]}),
+        "doj": body({"results": [{"title": "Russian National Sentenced", "date": "1797508800",
+                                  "url": "https://www.justice.gov/opa/pr/example",
+                                  "teaser": "A hacker working for the Russian government was sentenced."}]}),
+        "cisaadv": feed(("Russian State Actors Target Routers", "https://www.cisa.gov/news-events/example", day,
+                         "Russian state-sponsored actors exploit routers.")),
+        "microsoft": feed(("Secret Blizzard tooling", "https://www.microsoft.com/security/example", day, "A study.")),
+        "google": feed(("COLD RELIC phishing", "https://cloud.google.com/blog/example", day, "A study.")),
+        "eset": feed(("Sandworm returns", "https://www.welivesecurity.com/en/example", day, "A study.")),
+    }
 
 
 def raw(name):
@@ -117,6 +145,8 @@ class Internet:
         self.fedreg = fixture("fedreg.json")
         self.congress = fixture("congress.json")
         self.feeds = {n: raw(n + ".xml") for n in FEEDS}
+        self.said = statements()
+        self.titles = {}  # "hr_2625" to the official title
 
     def latest(self):
         t = self.now - dt.timedelta(minutes=30)
@@ -153,7 +183,14 @@ class Internet:
             return 200, body({"success": True, "result": {"annotations": self.cloudflare}})
         if name in ("cisa", "advisories", "fedreg"):
             return 200, body(getattr(self, name))
+        if name in self.said:
+            return 200, self.said[name]
         if name == "congress":
+            if url.split("?")[0].endswith("/titles"):
+                kind, number = url.split("?")[0].split("/")[-3:-1]
+                title = self.titles.get("%s_%s" % (kind, number))
+                return 200, body({"titles": [{"titleType": "Official Title as Introduced", "title": title}]
+                                  if title else []})
             if "offset=" in url:
                 return 200, body({"bills": self.congress["bills"]})
             kind, number = url.split("?")[0].split("/")[-2:]

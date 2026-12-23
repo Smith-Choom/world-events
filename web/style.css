@@ -41,3 +41,6 @@ dialog{width:min(46rem,94vw);max-height:90vh;border:0;border-radius:1rem;padding
 /* a fifth topic: a little less air, so the column still ends on a 900 px screen */
 @container (min-width:58rem){.rows:has(.row:nth-of-type(5)) .row{padding-block:.55rem;margin-bottom:.6rem}}
 .nb{white-space:nowrap}
+/* our own guess stands apart, in its own box */
+.guess{margin:1.2rem 0;padding:1rem 1.2rem;border:.1rem dashed var(--ctl);border-radius:.7rem;max-width:42rem}.guess h4,.panel h4{margin:0 0 .4rem;font-size:1.05rem}.panel .item>h4{margin:1.4rem 0 .4rem}.guess dl{margin:.9rem 0 0}.guess dl>div{margin-bottom:.6rem}.guess dl>div:last-child,.guess p:last-child{margin-bottom:0}.guess .ans{font-size:1.05rem}
+.lst q{display:block;quotes:"“" "”" "‘" "’"}.lst .ot{display:block}.lst .ink{color:var(--ink)}
