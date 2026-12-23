@@ -24,9 +24,9 @@ def _attack(maker):
 
 def _plain(page):
     """The page's words, one block to a line."""
-    text = re.sub(r"(?is)<(script|style|noscript)\b.*?</\1\s*>", " ", page)
-    text = re.sub(r"(?s)<!--.*?-->", " ", text)
-    text = re.sub(r"(?i)</?(?:p|div|li|br|h\d|tr|td|ul|ol|table)\b[^>]*>", "\n", text)
+    text = re.sub(r"(?is)<(script|style|noscript)\b(?:(?!<\1\b).)*?</\1\s*>", " ", page)
+    text = re.sub(r"(?s)<!--(?:(?!<!--).)*?-->", " ", text)
+    text = re.sub(r"(?i)</?(?:p|div|li|br|h\d|tr|td|ul|ol|table)\b[^<>]*>", "\n", text)
     text = html.unescape(re.sub(r"<[^<>]*>", "", text))
     return "\n".join(line for line in (" ".join(x.split()) for x in text.split("\n")) if line)
 

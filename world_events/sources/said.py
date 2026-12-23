@@ -106,9 +106,9 @@ def plain(text, cap=4000):
     if not isinstance(text, str):
         return ""
     text = html.unescape(text[:cap * 5])
-    text = re.sub(r"<(script|style)\b.*?</\1>", " ", text, flags=re.S | re.I)
+    text = re.sub(r"<(script|style)\b(?:(?!<\1\b).)*?</\1>", " ", text, flags=re.S | re.I)
     text = re.sub(r"</(?:p|li|h\d|div)>|<br\s*/?>", ". ", text)
-    return clean(html.unescape(re.sub(r"<[^>]*>", " ", text)).replace(" .", "."), cap)
+    return clean(html.unescape(re.sub(r"<[^<>]*>", " ", text)).replace(" .", "."), cap)
 
 
 def sentences(text):

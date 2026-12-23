@@ -111,5 +111,31 @@ class NewCongress(Folder):
         self.assertEqual(congress._address(120, link % "120th"), link % "120th")
         self.assertEqual(congress._address(120, link % "119th"), congress.HOME)
 
+
+class OddMarkup(unittest.TestCase):
+    """Text full of "<" once took four times as long when twice as long, outside every time limit."""
+
+    def test_reading_time(self):
+        from world_events.facts import bills, holes
+        from world_events.sources import netblocks, said
+        post = lambda t: netblocks.normalize("1", "https://mastodon.social/@netblocks/1", NOW, t)
+        for name, read_, piece in (("statement", lambda t: said.plain(t, 200000), "<script "), ("post", post, "<script "),
+                                   ("maker's page", holes._plain, "<script "), ("maker's page", holes._plain, "<!--"),
+                                   ("maker's page", holes._plain, "<p "), ("bill file", bills._sentence, "<p>"),
+                                   ("bill file", bills._sentence, "<p ")):
+            with self.subTest(name, piece=piece):
+                started = time.process_time()
+                read_((piece * 60000)[:120000])
+                self.assertLess(time.process_time() - started, 1)
+
+    def test_ordinary_markup_reads_as_before(self):
+        from world_events.facts import bills, holes
+        from world_events.sources import said
+        page = "<style>a{}</style><!-- no --><p class='x'>One <b>word</b>.</p><script>bad()</script><p>Two.</p>"
+        self.assertEqual(said.plain("<script>bad()</script><p>One <b>word</b></p>"), "One word.")
+        self.assertEqual([line.strip() for line in holes._plain(page).split("\n") if line.strip()], ["One word.", "Two."])
+        self.assertEqual(bills._sentence("<p><b>An Act</b></p><p>This bill asks for a yearly report. More.</p>"),
+                         "This bill asks for a yearly report.")
+
 if __name__ == "__main__":
     unittest.main()

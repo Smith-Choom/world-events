@@ -262,7 +262,7 @@ def _cause_start(sentence):
 
 
 def _read(post_id, link, created, markup):
-    text, link, start = plain(markup), safe_url(link), parse_time(created)
+    text, link, start = plain(markup[:5000] if isinstance(markup, str) else markup), safe_url(link), parse_time(created)
     if not text or not link or start is None or not str(post_id).isdigit():
         return None
     return text, link, start

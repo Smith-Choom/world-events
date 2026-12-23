@@ -38,7 +38,7 @@ def wanted(data):
 
 def _sentence(text):
     """The first sentence of the summary's first paragraph that is not just the bill's name."""
-    paragraphs = re.findall(r"(?is)<p\b[^>]*>(.*?)</p>", text) or [text]
+    paragraphs = re.findall(r"(?is)<p\b[^<>]*>((?:(?!<p\b).)*?)</p>", text) or [text]
     for part in paragraphs:
         if re.fullmatch(r"(?is)\s*<(strong|b)>.*</\1>\s*", part):
             continue
