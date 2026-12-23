@@ -93,7 +93,7 @@ Seen on real data and **not** changed (for the two-week review):
 
 **Not chosen: Node with a static site generator such as Astro.** Nicer for a complex page, but brings hundreds of packages and regular breaking updates.
 
-- Schedule: `17,47 * * * *`. GitHub [warns](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) that runs at the top of the hour can be late or dropped, so any single run may still be missed.
+- Schedule: `22,52 * * * *`. GitHub [warns](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) that runs at the top of the hour can be late or dropped, so any single run may still be missed.
 - Cost: standard runners are [free for public repositories](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
 - Publishing: a [custom Pages workflow](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages), which makes no commits and is exempt from the [10 builds an hour limit](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
 - Map (second): an inline drawing from public domain Natural Earth shapes. No map service, so no outside requests from the reader's browser.
