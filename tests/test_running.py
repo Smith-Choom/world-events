@@ -161,7 +161,7 @@ class StalePage(Folder):
         run(self.folder, Internet())
         page = read(self.folder, "index.html")
         self.assertIn('<p hidden class="band" data-old="2026-12-23T17:00:00Z" data-hours="2">', page)
-        self.assertIn('<script src="app.js" defer></script>', page)
+        self.assertRegex(page, r'<script src="app\.js\?v=\w+" defer></script>')
         # And for a reader without script.
         self.assertIn("If that is more than 2 hours ago, this page is out of date.", page)
 

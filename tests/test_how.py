@@ -59,7 +59,7 @@ class How(unittest.TestCase):
             with open(os.path.join(folder, "index.html"), encoding="utf-8") as f:
                 self.assertIn('<a href="how.html">How to read this page</a>', f.read())
         tags = Tags(HOW)
-        self.assertEqual({h for h in tags.hrefs if not h.startswith("https://")}, {"style.css", "./"})
+        self.assertEqual({h.split("?")[0] for h in tags.hrefs if not h.startswith("https://")}, {"style.css", "./"})
         self.assertFalse({a for a in tags.attributes if a.startswith("on") or a == "style"})
 
 

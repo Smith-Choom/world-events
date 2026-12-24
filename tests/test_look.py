@@ -57,7 +57,7 @@ class LookTest(unittest.TestCase):
             page = read(name)
             self.assertIn("default-src 'none'", page)
             self.assertEqual(re.findall(r"font-src ([^;\"]*)", page), ["'self'"])
-            self.assertEqual(set(re.findall(r'<(?:link|script)[^>]*(?:href|src)="([^"]*)"', page)), {"style.css", "app.js"})
+            self.assertEqual(set(re.findall(r'<(?:link|script)[^>]*(?:href|src)="([^"]*)"', page)), {"style.css?v=$style_v", "app.js?v=$app_v"})
 
     def test_no_line_of_the_title_block_reaches_into_its_frame(self):
         css = read("style.css")

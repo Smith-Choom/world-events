@@ -1754,9 +1754,15 @@ def _digest(text):
     return base64.b64encode(hashlib.sha256(text.encode("utf-8")).digest()).decode("ascii")
 
 
+def _version(name):
+    """A short mark that changes with the file. It stands in the file's address, so a browser that still keeps the
+    file of the page before asks for the new one: page, script and style always belong together."""
+    return hashlib.sha256(_read(name).encode("utf-8")).hexdigest()[:10]
+
+
 def first():
     script = _read("first.js")
-    return {"first": script, "first_hash": _digest(script)}
+    return {"first": script, "first_hash": _digest(script), "app_v": _version("app.js"), "style_v": _version("style.css")}
 
 
 def how():

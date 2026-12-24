@@ -9,7 +9,9 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import unittest
+from unittest import mock
 
 from helpers import NEW, Internet, fixture, read, run
 from test_policy import ENV, Folder
@@ -183,7 +185,7 @@ class Escaping(unittest.TestCase):
         page = render.page(data)
         allowed = set(re.findall(r'"(https?://[^"]+)"', json.dumps(data, ensure_ascii=False)))
         allowed |= {render.NATURAL_EARTH, render.CLOUDFLARE_LICENCE}
-        outside = [h for h in Tags(page).hrefs if not h.startswith("#") and h not in ("style.css", "data.json", "how.html")]
+        outside = [h for h in Tags(page).hrefs if not h.startswith("#") and h.split("?")[0] not in ("style.css", "data.json", "how.html")]
         self.assertTrue(outside)
         self.assertEqual(set(outside) - allowed, set())
         for link in outside:
@@ -209,8 +211,32 @@ class Escaping(unittest.TestCase):
 
     def test_the_overview_does_not_wait_for_the_script_file(self):
         for page in (render.page(state("busy")), render.how()):
-            self.assertIn('<script src="app.js" defer></script>', page)  # without "defer" nothing shows until it has come
+            self.assertRegex(page, r'<script src="app\.js\?v=\w+" defer></script>')  # without "defer" nothing shows until it has come
             self.assertLess(page.index("<script>"), page.index("<link"))  # nor does the inline one wait for the style file
+
+    def test_the_address_of_script_and_style_changes_with_the_file(self):
+        """A browser may keep a file for ten minutes: under its old address it would run beside the new page."""
+        with tempfile.TemporaryDirectory() as web, tempfile.TemporaryDirectory() as out:
+            shutil.copytree(render.WEB, web, dirs_exist_ok=True)
+            seen = []
+            with mock.patch.object(render, "WEB", web):
+                for change in (None, "app.js", "style.css"):
+                    if change:
+                        with open(os.path.join(web, change), "a", encoding="utf-8") as f:
+                            f.write("/* changed */")
+                    render.write(out, state("busy"))
+                    marks = []
+                    for page in ("index.html", "how.html"):
+                        with open(os.path.join(out, page), encoding="utf-8") as f:
+                            text = f.read()
+                        marks.append(dict(re.findall(r'(?:src|href)="(app\.js|style\.css)\?v=(\w+)"', text)))
+                    self.assertEqual(marks[0], marks[1])
+                    for name, mark in marks[0].items():
+                        with open(os.path.join(out, name), "rb") as f:
+                            self.assertEqual(hashlib.sha256(f.read()).hexdigest()[:10], mark, name)
+                    seen.append(marks[0])
+        self.assertEqual([set(b.items()) - set(a.items()) == {(n, b[n])} for a, b, n in zip(seen, seen[1:], ("app.js", "style.css"))],
+                         [True, True])
 
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
     def test_the_script_waits_for_the_style_file(self):
@@ -263,7 +289,7 @@ console.log(JSON.stringify(seen));
         self.assertRegex(rules, r"^(#pin\d+\{left:[\d.]+%;top:[\d.]+%\})+$")
         self.assertIn("default-src 'none'", page)
         self.assertNotIn("unsafe-inline", page)
-        self.assertIn('<script src="app.js" defer></script>', page)
+        self.assertRegex(page, r'<script src="app\.js\?v=\w+" defer></script>')
         self.assertNotRegex(page, r'\$[a-z]')
 
 
