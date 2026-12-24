@@ -390,7 +390,7 @@
    "id": "omaha-2026-12",
    "found": "hand",
    "area": "cyber",
-   "date": "2026-12-15",
+   "date": "2026-12-13",
    "place": "Omaha, Nebraska",
    "names": [
     "Omaha",
@@ -414,10 +414,24 @@
      "headline": "City of Omaha and surrounding county government offices closed after cyberattack",
      "link": "https://therecord.media/omaha-and-county-offices-closed-cyberattack",
      "date": "2026-12-16"
+    },
+    {
+     "outlet": "KMTV 3 News Now",
+     "headline": "Officials: data stolen in ransomware cyberattack on Omaha and Douglas County",
+     "link": "https://www.3newsnow.com/central-omaha/data-stolen-in-ransomware-cyberattack-on-omaha-and-douglas-county",
+     "date": "2026-12-22"
     }
    ],
-   "quotes": [],
+   "quotes": [
+    {
+     "text": "We can confirm that data was stolen. A forensic analysis is being conducted.",
+     "who": "the mayor of Omaha and the Douglas County board chair, in a joint statement",
+     "side": "victim",
+     "link": "https://www.3newsnow.com/central-omaha/data-stolen-in-ransomware-cyberattack-on-omaha-and-douglas-county"
+    }
+   ],
    "not_known": [
+    "who",
     "taken",
     "claim",
     "back"
