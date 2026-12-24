@@ -35,6 +35,7 @@ T = {
     # Rows beside the map
     "row.unsure": "{org} has not answered since {date}.",
     "row.unsure.never": "{org} has not answered yet.",
+    "row.unsure.once": "{org} did not answer on our last try. We last read it on {date}.",
     "row.outage.one": "{place}. The report says what may be behind it.",
     "row.outage.nocause": "{place}. We have found no reported cause yet.",
     "row.outage.noplace": "Place not given",
@@ -363,7 +364,8 @@ T = {
     "usru.row.maybe.line": "A government statement may be about an outage or drop. Read it.",
     "usru.row.none": "No official blame that we know of",
     "usru.row.some": "A statement on {n} of today’s alerts",
-    "usru.row.unsure": "Could not check",
+    "usru.row.unsure": "1 source missing",
+    "usru.row.unsure.many": "{n} sources missing",
     "usru.row.line": "See what others have said, and how good our own guesses are.",
     "usru.lead.maybe": "A government statement may be about one of today’s outages or drops. We have not tied it to any; read it:",
     "usru.maybe.item": "Country named: {country}. {who}, {date}",
@@ -371,7 +373,7 @@ T = {
     "usru.also": "The same news on a second page",
     "usru.lead.none": "We know of no government or court that has blamed today’s alerts on either country.",
     "usru.lead.some": "A government or court has spoken about {n} of today’s alerts. Its words are shown with the alert.",
-    "usru.lead.unread": "We could not read {org} since {date}, so we may have missed a statement about today’s alerts.",
+    "usru.lead.unread": "We could not read {org} on our last try; we last read it on {date}. A newer statement about today’s alerts may be missing.",
     "usru.lead.never": "We have not been able to read {org} yet, so we may have missed a statement about today’s alerts.",
     "usru.checked": "Today’s alerts: {things}.",
     "usru.side": "Russia’s own side is left out: we do not read its government’s sites or channels.",
@@ -430,6 +432,9 @@ T = {
     "case.russia.unit": "Russia, {unit}",
     "case.us": "United States, {unit}",
 }
+
+# Sources whose name needs "the" in a sentence.
+THE = ("State Department", "Federal Register", "UK government", "US Justice Department", "US Navy", "US Air Force")
 
 # The background on the US and Russia, each sentence with its source. Fixed text; it is not changed without a review.
 NIC = "https://www.dni.gov/files/ODNI/documents/assessments/NIC-Unclassified-Updated-IC-Gray-Zone-Lexicon-July2024.pdf"

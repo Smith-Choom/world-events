@@ -126,6 +126,26 @@ class Headline(unittest.TestCase):
         self.assertRegex(first("post", only(*[ev for ev in state("update")["events"] if ev["kind"] == "update"]))[0], "^u-")
 
 
+class Late(unittest.TestCase):
+    def test_one_missed_try_is_not_told_as_a_long_silence(self):
+        data = state("nothing")
+        for s in data["sources"]:
+            if s["name"] == "advisories":
+                s.update(error="timeout", stale=False, last_success="2026-12-23T15:00:00Z")
+        line = row(render.page(data), "travel")
+        self.assertIn("The State Department did not answer on our last try. We last read it on Dec 23 at 10:00 AM Eastern.", line)
+        next(s for s in data["sources"] if s["name"] == "advisories")["stale"] = True
+        self.assertIn("The State Department has not answered since Dec 23 at 10:00 AM Eastern.", row(render.page(data), "travel"))
+
+    def test_the_us_russia_row_counts_what_is_missing(self):
+        gone = [{"name": n, "label": label, "side": "government", "since": "2026-12-23T15:00:00Z"}
+                for n, label in (("doj", "US Justice Department"), ("ukgov", "UK government"))]
+        for n, value in ((1, "1 source missing"), (2, "2 sources missing")):
+            made = row(render.page(only(usru={"unread": gone[:n], "statements": []})), "usru")
+            self.assertIn(value, made)
+            self.assertIn("We could not read the US Justice Department", made)
+
+
 class Escaping(unittest.TestCase):
     def test_hostile_values_everywhere_stay_text(self):
         bad = spoil(everything())

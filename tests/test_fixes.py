@@ -338,7 +338,7 @@ class CheckMark(Folder):
         self.assertNotIn("has not answered", strip(read(self.folder, "index.html")))
         internet.broken = {name: "timeout" for name in (*self.ROWS.values(), "ioda")}
         run(self.folder, internet, "2026-12-23T19:00:00Z")
-        since = "has not answered since Dec 23 at 12:00 PM Eastern."
+        since = "did not answer on our last try. We last read it on Dec 23 at 12:00 PM Eastern."
         for ident in self.ROWS:
             with self.subTest(ident):
                 calm, line = self.calm(ident)

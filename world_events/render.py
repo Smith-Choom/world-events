@@ -81,6 +81,11 @@ def join(items):
     return Markup(", ".join(items[:-1]) + " and " + items[-1])
 
 
+def the(name, start=True):
+    """"The Federal Register", but "CISA"."""
+    return ("The " if start else "the ") + name if name in words.THE else name
+
+
 def count(n, one, many=None):
     return "%d %s" % (n, one if n == 1 else many or one + "s")
 
@@ -262,14 +267,20 @@ class Page:
     def silent(self, name):
         s = self.source(name)
         if s["last_success"]:
-            return w("row.unsure", org=s["label"], date=dd(s["last_success"]))
-        return w("row.unsure.never", org=s["label"])
+            return w("row.unsure", org=the(s["label"]), date=dd(s["last_success"]))
+        return w("row.unsure.never", org=the(s["label"]))
 
     # ---- shared pieces
 
     def missed(self, *names):
         """The places whose last try failed, though not yet for long: when each was last read."""
-        return m(*[m(" ", self.silent(n)) for n in names if self.source(n)["enabled"] and self.source(n)["error"]])
+        out_ = []
+        for s in (self.source(n) for n in names):
+            if s["enabled"] and s["error"]:
+                once = s["last_success"] and not s["stale"]
+                out_.append(m(" ", w("row.unsure.once", org=the(s["label"]), date=dd(s["last_success"])) if once
+                              else self.silent(s["name"])))
+        return m(*out_)
 
     def quiet(self, value, line, *names):
         """A row with nothing new. It has a check mark only when the last try to read each of these places worked."""
@@ -647,8 +658,8 @@ class Page:
     def unread_words(self, missing):
         one = missing[0]
         if not one.get("since"):
-            return w("usru.lead.never", org=join(u["label"] for u in missing))
-        return w("usru.lead.unread", org=join(u["label"] for u in missing),
+            return w("usru.lead.never", org=join(the(u["label"], False) for u in missing))
+        return w("usru.lead.unread", org=join(the(u["label"], False) for u in missing),
                  date=dd(min(u["since"] for u in missing if u.get("since"))))
 
     def pointed(self):
@@ -664,7 +675,8 @@ class Page:
         if n:
             return w("usru.row.some", n=n), "", w("usru.row.line")
         if missing:
-            return w("usru.row.unsure"), "even", self.unread_words(missing)
+            value = w("usru.row.unsure") if len(missing) == 1 else w("usru.row.unsure.many", n=len(missing))
+            return value, "even", self.unread_words(missing)
         if self.pointed():
             return w("usru.row.maybe"), "even", w("usru.row.maybe.line")
         return w("usru.row.none"), "even", w("usru.row.line")
@@ -791,8 +803,8 @@ class Page:
         things = [count(k, one) for k, one in ((len(self.outages), "internet outage"), (holes, "security hole"),
                                                (len(self.dips), "internet drop")) if k]
         records = self.usru.get("statements", [])
-        company_lost = [p(w("all.down", org=u["label"], date=dd(u["since"])) if u.get("since")
-                          else w("row.unsure.never", org=u["label"]), "soft") for u in self.usru.get("unread", [])]
+        company_lost = [p(w("all.down", org=the(u["label"]), date=dd(u["since"])) if u.get("since")
+                          else w("row.unsure.never", org=the(u["label"])), "soft") for u in self.usru.get("unread", [])]
         said_so = tag("article", m(
             tag("h3", w("usru.said.title")), p(w("usru.words")), p(w("usru.said.span"), "soft"),
             tag("h4", w("usru.gov")), self.statement_list([r for r in records if r["side"] == "government"]),
@@ -838,7 +850,7 @@ class Page:
         for name in names:
             s = self.source(name)
             if self.down(name):
-                notes.append(p(w("all.down", org=s["label"], date=dd(s["last_success"])) if s["last_success"]
+                notes.append(p(w("all.down", org=the(s["label"]), date=dd(s["last_success"])) if s["last_success"]
                                else self.silent(name), "soft"))
             elif self.off(name):
                 notes.append(p(w("all.off", org=s["label"]), "soft"))
@@ -1307,8 +1319,8 @@ class Page:
             return w("about.ioda", date=dd(n["time"]), n=n["countries"])
         if n["kind"] == "stale":
             if not n.get("time"):
-                return w("row.unsure.never", org=n["source"])
-            return w("row.unsure", org=n["source"], date=dd(n["time"]))
+                return w("row.unsure.never", org=the(n["source"]))
+            return w("row.unsure", org=the(n["source"]), date=dd(n["time"]))
         return Markup("")
 
     def about_panel(self):
@@ -1346,7 +1358,7 @@ class Page:
                 continue
             s = self.source(name)
             if s["last_success"]:
-                downs.append(w("status.down.sub", org=s["label"], date=dd(s["last_success"]),
+                downs.append(w("status.down.sub", org=the(s["label"]), date=dd(s["last_success"]),
                                what=what.replace("new ", "")))
             else:
                 downs.append(self.silent(name))
