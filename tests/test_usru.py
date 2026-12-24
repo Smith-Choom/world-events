@@ -69,7 +69,7 @@ class Checklist(unittest.TestCase):
     def test_it_is_the_tested_checklist_unchanged(self):
         with open(checklist.__file__, "rb") as f:
             digest = hashlib.sha256(f.read()).hexdigest()
-        self.assertEqual(digest, "3edc94c98512c585d902a7f172fe95da23bb702b0a4137150a57519abe7eee8a")
+        self.assertEqual(digest, "fb2466002dae2ef7d8f0fd04128b01bdbd1db809e6e6fe5425bbca2ebb65c1c5")
 
     def test_who_acted_and_who_was_hit_are_not_mixed_up(self):
         for text, country, step, rule in (
@@ -84,6 +84,34 @@ class Checklist(unittest.TestCase):
                 ("Russia hacked the ministry, Berlin says", "DE", "Likely", 5),
                 ("FBI takes down botnet run by Russia's GRU", "US", "Likely", 11),
                 ("Russian botnet disrupted by the FBI", "US", "Likely", 11)):
+            d = checklist.decide({"kind": "outage", "text": text, "countries": [country], "sources": 1})
+            self.assertEqual((d["step"], d["rule"]), (step, rule), text)
+
+    def test_false_likely_traps_and_real_attributions(self):
+        for text, country, step, rule in (
+                ("Russian government websites knocked offline by DDoS attack", "RU", "Cannot tell", 12),
+                ("Russian cybersecurity firm Kaspersky warns of wiper malware targeting European banks", "RU", "Cannot tell", 12),
+                ("Chinese state hackers breach Russian government ministries in cyberattack", "RU", "Unlikely", 4),
+                ("Power grid disrupted in the US amid fears of Russian cyber threats", "US", "Very unlikely", 2),
+                ("DDoS wave hits US targets ahead of Russia summit", "US", "Cannot tell", 12),
+                ("Cyberattack on German airport was not linked to Russia, police say", "DE", "Cannot tell", 9),
+                ("Officials deny Russian hackers caused hospital cyberattack", "US", "Cannot tell", 9),
+                ("FBI did not take down Russian darknet forum, agency says", "US", "Cannot tell", 9),
+                ("No evidence U.S. Cyber Command disrupted Russian power grid", "RU", "Cannot tell", 9),
+                ("Moscow accuses US of cyber campaign against Russian banks", "RU", "Cannot tell", 9),
+                ("Kremlin claims CIA hacked into Russian telecom operator", "RU", "Cannot tell", 12),
+                ("US may seize domains used by Russian hackers ahead of vote, officials say", "US", "Possible", 5),
+                ("Pentagon weighs whether US Cyber Command could take down Russian troll farm", "US", "Cannot tell", 9),
+                ("Financial Stability Board (FSB) warns of cyberattack risks to global banks", "US", "Cannot tell", 12),
+                ("Cyberattack disrupts check-in systems at Sao Paulo GRU airport", "BR", "Unlikely", 6),
+                ("FBI disrupts fraud network in Moscow, Idaho", "US", "Cannot tell", 9),
+                ("Hospital network shut down in US city, Russian hackers blamed", "US", "Likely", 5),
+                ("FBI takes down Russian botnet", "US", "Likely", 11),
+                ("Germany blames Russia for cyberattack on air traffic control", "DE", "Likely", 5),
+                ("Russian military intelligence hackers hit Polish rail operator", "PL", "Likely", 5),
+                ("Russian state hackers breached Microsoft email accounts", "US", "Likely", 5),
+                ("US seizes domains used by Russian hackers", "US", "Likely", 11),
+                ("Kremlin-linked group behind wiper attack on Danish water plant", "DK", "Likely", 5)):
             d = checklist.decide({"kind": "outage", "text": text, "countries": [country], "sources": 1})
             self.assertEqual((d["step"], d["rule"]), (step, rule), text)
 

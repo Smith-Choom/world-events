@@ -2,7 +2,9 @@
 import re
 BLOC=set("US CA GB IE FR DE IT ES PT NL BE LU DK NO SE FI IS EE LV LT PL CZ SK HU RO BG GR HR SI AL ME MK TR CY MT AT JP KR AU NZ RU UA BY MD GE".split())
 I=re.I
-NEG=r"(?:\bno (?:evidence|sign|signs|indication|indications)\b|\bnot (?:a |an |the result of |caused by |related to )|\bruled? out\b|\bdenie[sd]\b)"
+NEG=(r"(?:\b(?:nothing|nobody|no one|none)\b|\bno (?:Russian )?(?:evidence|signs?|indications?|links?|connections?|ties?|proof|involvement)\b"
+ r"|\b(?:not|\w+n['’]t|never) (?:a |an |the (?:result|work) of |(?:(?:believed|thought|suspected) to be |been |be |have )?(?:caus\w+|relat\w+|link\w+|tied?|attribut\w+|blam\w+|originat\w+|behind|responsible|involved|from|backed|sponsored|conduct\w+|carr\w+ out|hack\w*|attack\w*|breach\w*|target\w*|disrupt\w*|seiz\w*|t(?:ake[n]?|ook) down|dismantl\w*|shut(?:ting)? down|knock\w*|launch\w*|come from)\b)"
+ r"|\brul(?:e[sd]?|ing) out\b|\bden(?:y|ies|ied|ying)\b|\b(?:dismiss(?:es|ed|ing)?|reject(?:s|ed|ing)?|refut(?:e[sd]?|ing)|unrelated|unlinked)\b)")
 NOATT=re.compile(r"\b(?:not|no|rules? out|ruled out|non-malicious)\b[^.;]{0,60}\b(?:cyber[- ]?attack|malicious|targeted attack|foul play|cybersecurity incident|software issue|to do with cyber)\b",re.I)
 ORD=[("weather or a natural disaster",r"\b(?:storms?|hurricane|typhoon|cyclone|flood\w*|earthquake|quake|snow\w*|rain\w*|winds?|landslide|volcan\w+|eruption|tornado|wildfires?)\b"),
 ("a government order or exams",r"\b(?:exams?|examinations?|baccalaureate|government[- ]imposed|imposed by|regulator|authorities (?:have )?(?:ordered|restrict\w*|cut|block\w*)|crackdown|curfew|internet shutdown|censorship|order(?:ed)? (?:by|to))\b"),
@@ -13,39 +15,62 @@ WAR=re.compile(r"\b(?:airstrikes?|air strikes?|strikes?|shelling|missiles?|drone
 HACK=re.compile(r"\b(?:cyber[- ]?attacks?|cyber (?:incident|operation|event)|hack(?:ed|ers?|ing)|malware|botnet|cyber[- ]?espionage|DDoS|denial[- ]of[- ]service|wiper)\b",I)
 DELIB=re.compile(r"\b(?:sabotage\w*|deliberate\w*|arson\w*|bomb attack|jamm(?:ed|ing)|spoofing|intentionally|explosives?[- ]laden)\b",I)
 # Russia named as the one who did it: its state, its spies and soldiers, its hackers, or the known names of its hacking groups.
-STATE=re.compile(r"\b(?:(?i:Russian[- ](?:state|government|military|intelligence|spies|spy|agents?|operatives|hackers|cyber|backed|linked|sponsored|aligned)[\w-]*"
- r"|(?:working for|came from|blam(?:es?|ed|ing)(?: \w+){0,4} on|blames?|accus(?:es?|ed|ing)|suspects?|points? to|on behalf of|hired by|linked to|tied to) (?:Russia|Moscow|the Kremlin)"
- r"|Russia(?:n)? (?:was |is |likely |probably )*(?:behind|responsible)"
- r"|Russia (?:likely |probably )*(?:conducted|carried out|attacked|targets|targeted|hacked)(?! (?:by|in)\b)"
- r"|(?:Russia|Kremlin)[- ](?:linked|backed|aligned|nexus|sponsored))|GRU|FSB|SVR|Fancy Bear|Cozy Bear|Sandworm|APT ?2[89])\b")
+_USST=(r"(?:AL|AK|AR|AZ|CA|CO|CT|DE|FL|GA|HI|IA|ID|IL|IN|KS|KY|LA|MA|MD|ME|MI|MN|MO|MS|MT|NC|ND|NE|NH|NJ|NM|NV|NY|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VA|VT|WA|WI|WV|WY"
+ r"|Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia|West Virginia|Wisconsin|Wyoming"
+ r"|Ala\.|Ariz\.|Ark\.|Calif\.|Colo\.|Conn\.|Del\.|Fla\.|Ill\.|Ind\.|Kan\.|Ky\.|La\.|Md\.|Mass\.|Mich\.|Minn\.|Miss\.|Mo\.|Mont\.|Neb\.|Nev\.|N\.H\.|N\.J\.|N\.M\.|N\.Y\.|N\.C\.|N\.D\.|Okla\.|Ore\.|Pa\.|R\.I\.|S\.C\.|S\.D\.|Tenn\.|Tex\.|Vt\.|Va\.|Wash\.|W\.Va\.|Wis\.|Wyo\.|Ontario|Scotland)")
+_M=r"Moscow(?!,\s*(?-i:"+_USST+r")\b)"
+_INTEL=r"(?:GRU|FSB|SVR)"
+STATE=re.compile(r"\b(?:(?i:Russian[- ](?:(?:state|government|military|intelligence)[- ])*(?:backed|linked|sponsored|aligned|nexus|supported|hackers?|spies|spy|agents?|operatives?)"
+ r"|Russian[- ](?:(?:state|government|military|intelligence)[- ])+(?:actors?|groups?|units?|officers?)"
+ r"|Russian[- ]cyber[- ]?(?:attacks?|operations?|espionage|warfare|campaigns?|actors?|groups?|units?|operatives?)"
+ r"|(?:working for|came from|blam(?:es?|ed|ing)(?: \w+){0,4} on|attribut(?:es?|ed|ing)(?: \w+){0,4} to|blames?|accus(?:es?|ed|ing)|suspects?|points? to|on behalf of|hired by|linked to|tied to) (?:Russia(?:['’]s (?-i:"+_INTEL+r"))?|"+_M+r"|the Kremlin|(?:the )?Russian (?:government|state|military)|(?:the )?Russia(?:n|['’]s)(?: military)? intelligence|(?:the )?(?-i:"+_INTEL+r"))"
+ r"|(?:Russia(?:n)?|Russia(?:n|['’]s)(?: military)? intelligence|(?:the )?Kremlin) (?:was |is |likely |probably )*(?:behind|responsible|(?:blamed|accused)(?=\s*(?:$|[,.;:!?]|(?:for|of|in|over|after|by)\b)))"
+ r"|(?:Russia|Russia(?:n|['’]s)(?: military)? intelligence|(?:the )?Kremlin) (?:likely |probably )*(?:conducted|carried out|attacked|targets|targeted|hacked)(?! (?:by|in|with)\b)"
+ r"|(?:Russia|Kremlin|"+_M+r")[- ](?:linked|backed|aligned|nexus|sponsored))"
+ r"|(?<!\()"+_INTEL+r"[- ](?i:linked|backed|aligned|sponsored|hackers?|officers?|operatives?|agents?|units?|actors?|groups?|cyber[- ]?(?:attacks?|operations?|espionage|units?|groups?|actors?)|malware|spyware|wiper|botnet|(?:was |is |likely |probably )*(?:behind|responsible|(?:blamed|accused)(?=\s*(?:$|[,.;:!?]|(?:for|of|in|over|after|by)\b))|linked to|tied to|(?:conducted|carried out|attacked|targeted|hacked|breached|hit|disrupted)(?! (?:by|in|with)\b)))"
+ r"|(?i:exploited|used|conducted|carried out|launched|hacked|attacked|breached|targeted|disrupted|caused|run|operated) by (?:the |Russia(?:['’]s|n) )?"+_INTEL+r"(?!\))"
+ r"|Fancy Bear|Cozy Bear|Sandworm|APT ?2[89])\b")
 # The US acting on something Russian: a US body and a word for the act in one sentence, and Russia in the words or as the place.
 USBODY=re.compile(r"\b(?:U\.?S\.?|United States|Justice Department|Department of Justice|DOJ|FBI|Cyber Command|Secret Service|NSA|CIA)(?![\w])")
-USACT=re.compile(r"\b(?:seiz(?:e[sd]?|ing|ure)|t(?:ook|ake[ns]?|aking) down|takedown|dismantl\w+|disrupt(?:s|ed|ing)|shut(?:s|ting)? down|knock(?:s|ed) \w+ offline|cyber campaign|hacked into|(?<=US )targets|(?<=U\.S\. )targets)\b",I)
-HIT=re.compile(r"\s*(?:$|[,.:;!?]|(?:by|after|as|amid|in|for|when|because|due|following|during|over)\b)",I)   # what follows when the US side was hit
-RUS=re.compile(r"\b(?:Russia\w*|Kremlin|Moscow|GRU|FSB|SVR)\b")
-SOFT=re.compile(r"\b(?:could|may|might|possibl[ey]|suspect\w*|whether|fears?|worr\w+|concerns?)\b",I)
+USACT=re.compile(r"\b(?:seiz(?:e[sd]?|ing|ure)|t(?:ook|ake[ns]?|aking) down|takedown|dismantl\w+|disrupt(?:s|ed|ing)?|shut(?:s|ting)? down|knock(?:s|ed) \w+ offline|cyber campaign|hacked into|(?<=US )targets|(?<=U\.S\. )targets)\b",I)
+HIT=re.compile(r"\s*(?:$|[,.:;!?]|(?:by|after|as|amid|in|for|when|because|due|following|during|over|ahead|before|while|across|with|without|under|near|despite|until|since|from)\b)",I)   # what follows when the US side was hit
+RUS=re.compile(r"\b(?:Russia\w*|Kremlin|"+_M+r"|(?<!\()(?:(?<!\bat )GRU(?!\s*(?:airport|terminal|flights?|international)\b)|FSB|SVR))\b")
+SOFT=re.compile(r"\b(?:could|may|might|possibl[ey]|suspect\w*|whether|fears?|worr\w+|concerns?|weigh(?:s|ed|ing)?|consider(?:s|ed|ing)?|mull(?:s|ed|ing)?|debat(?:es?|ed|ing)|explor(?:es?|ed|ing)|plan(?:s|ned|ning)? to|prepar(?:es?|ed|ing) to|threaten(?:s|ed|ing)? to|poised to)\b",I)
+MODAL=re.compile(r"\b(?:may|might|could|would|should|whether|weigh(?:s|ed|ing)?|consider(?:s|ed|ing)?|mull(?:s|ed|ing)?|debat(?:es?|ed|ing)|explor(?:es?|ed|ing)|plan(?:s|ned|ning)? to|prepar(?:es?|ed|ing) to|threaten(?:s|ed|ing)? to|poised to|looks? to|seeks? to|(?:asked|urged|told|wants?|hopes?|vow(?:s|ed)|fail(?:s|ed)|refuse[sd]?) to|if)\b",I)
+RUCLAIM=re.compile(r"\b(?:(?:Russia(?:['’]s)?|Moscow|(?:the )?Kremlin|Putin|Lavrov|FSB|SVR|Russian (?:officials?|authorities|government|ministry|foreign ministry|diplomats?|state media|media|agency|intelligence|lawmakers?))(?: (?:foreign ministry|ministry|officials?|authorities|FSB|SVR|intelligence|media|agency))? (?:claims?|claimed|alleges?|alleged(?! to\b)|says?|said|asserts?|asserted|accuses?|blames?|charges?|(?:accused|blamed|charged|warns? (?:of|that)|warned (?:of|that)) (?:the )?(?:U\.?S\.?|United States|CIA|NSA|FBI|Washington|America|Cyber Command|Pentagon))|according to (?:Russia\w*|Moscow|(?:the )?Kremlin|the FSB))\b",I)
+SPEECH=re.compile(r"[;:]|\b(?:hackers?|hacktivists?|attackers?|outages?)\b|\b(?:says?|said|warns?|warned|reports?|reported|confirms?|confirmed|blames?|accuses?|claims?|alleges?)\b(?! (?:it|they|its)\b)",I)
+VICT=re.compile(r"\b(?:Ukrain\w+|North Korean|Chinese|Iranian|Anonymous) (?:hackers?|hacktivists?)\b(?! (?:hit|targeted|attacked|breached) by\b)([^,;:]*)$",I)   # somebody else's hackers, and Russia only in what they hit
+BG=re.compile(r"\b(?:ahead of|before|amid (?:fears|concerns|worries|tensions|warnings|talks)|during (?:a |the )?(?:Russia\w*|Moscow|Kremlin) (?:summit|talks|visit|meeting))\b[^,.;]*",I)
 OTHER=re.compile(r"\b(?:ransomware|criminals?|gang|anarchists?|(?:far|extreme|left|right)[- ](?:left|right|wing)[\w-]* (?:extremists?|groups?|activists?|militants?)|Houthis?|Iran\w*[- ](?:state|linked|backed|hackers)|Chin\w+[- ](?:state|linked|backed|hackers)|North Korea\w*|Lazarus)\b",I)
+def sents(t): return re.split(r"(?<!\b[A-Z]\.)(?<=[.!?;])\s+",t)
 def said(rx,t):
     """The words found, unless the same sentence says it was not that."""
     rx=re.compile(rx,I) if isinstance(rx,str) else rx
-    for s in re.split(r"(?<=[.!?;])\s+",t):
+    for s in sents(t):
         m=rx.search(s)
-        if m and not re.search(NEG,s,I): return m.group(0)
+        v=VICT.search(s[:m.start()]) if m and rx is STATE else None
+        if m and not re.search(NEG,s,I) and not (v and not re.search(r"\b(?:says?|said|warns?|blames?|by|from|after)\b",v.group(1),I)): return m.group(0)
 def us_acts(t,countries):
-    if not (RUS.search(t) or "RU" in countries): return None
-    for s in re.split(r"(?<=[.!?;])\s+(?=[A-Z‘“\"'])",t):
-        if re.search(NEG,s,I): continue
+    ru="RU" in countries; S=sents(t)
+    if not (RUS.search(t) or ru): return None
+    for i,s in enumerate(S):
+        if re.search(NEG,s,I) or RUCLAIM.search(s): continue
+        near=ru or any(RUS.search(BG.sub("",o)) for o in S[:i]+S[i+1:])   # Russia as the place, or named in another sentence
         for a in USBODY.finditer(s):
             for b in USACT.finditer(s):
-                if us_did(s,a,b): return f"{a.group(0)} … {b.group(0)}"
-def us_did(s,a,b):
+                if us_did(s,a,b,near): return f"{a.group(0)} … {b.group(0)}"
+def us_did(s,a,b,ru=False):
     """True when the US is the one who acts: "FBI seizes ...", "... seized by the FBI". Not "Russian hackers shut down a US utility"."""
+    if MODAL.search(s[:b.start()]): return False
     if b.start()>=a.end():
-        return not RUS.search(s[a.end():b.start()]) and not STATE.search(s[:a.start()]) and not HIT.match(s,b.end())
-    return bool(re.fullmatch(r"\s+(?:\w+ ){0,3}(?:by|in) (?:the |an? )?",s[b.end():a.start()]))
+        mid=s[a.end():b.start()]
+        if b.group(0).lower()=="targets" and not re.search(r"(?:^|[,:;]|\b(?:the|says?|said|that|and|but|while|as))\s*$",s[:a.start()],I): return False
+        if RUS.search(mid) or SPEECH.search(mid) or OTHER.search(mid) or STATE.search(s[:a.start()]) or HIT.match(s,b.end()): return False
+        return ru or bool(RUS.search(BG.sub("",s[b.end():])))
+    return bool(re.fullmatch(r"\s+(?:\w+ ){0,3}by (?:the |an? )?",s[b.end():a.start()])) and (ru or bool(RUS.search(s[:b.start()])))
 def soft(t):
     """True when every sentence that names Russia as the doer only suspects it."""
-    S=[s for s in re.split(r"(?<=[.!?;])\s+",t) if STATE.search(s)]
+    S=[s for s in sents(t) if STATE.search(s)]
     return bool(S) and all(SOFT.search(s) for s in S)
 def decide(x):
     """x: kind (outage|dip|hole|paper|travel), text, countries, sources (count), official, gov_hole, ransomware, by_state"""
