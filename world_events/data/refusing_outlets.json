@@ -1,0 +1,16 @@
+[
+ {"outlet": "Al Jazeera", "domains": ["aljazeera.com"], "terms": "https://www.aljazeera.com/terms-and-conditions/", "read": "2026-12-23", "reason": "Personal use only; no bots."},
+ {"outlet": "CNN", "domains": ["cnn.com"], "terms": "https://www.cnn.com/terms", "read": "2026-12-23", "reason": "Personal use only; no collecting by a program."},
+ {"outlet": "CBS News", "domains": ["cbsnews.com"], "terms": "https://legal.paramount.com/us/en/cbsi/terms-of-use", "read": "2026-12-23", "reason": "No storing in a database and no display elsewhere."},
+ {"outlet": "The Guardian", "domains": ["theguardian.com"], "terms": "https://www.theguardian.com/help/terms-of-service", "read": "2026-12-23", "reason": "Feeds for personal use; no collecting by a program."},
+ {"outlet": "France 24", "domains": ["france24.com"], "terms": "https://www.francemm.com/en/legal-notice", "read": "2026-12-23", "reason": "No collecting, storing or reproducing without permission."},
+ {"outlet": "BleepingComputer", "domains": ["bleepingcomputer.com"], "terms": "https://www.bleepingcomputer.com/terms-of-use/", "read": "2026-12-23", "reason": "No redistribution and no unauthorized linking."},
+ {"outlet": "ABC News", "domains": ["abcnews.go.com", "abcnews.com"], "terms": "https://disneytermsofuse.com/english/", "read": "2026-12-23", "reason": "Personal use only; no automated access."},
+ {"outlet": "CNBC, NBC", "domains": ["cnbc.com", "nbcnews.com", "nbclosangeles.com"], "terms": "https://www.nbcuniversal.com/terms", "read": "2026-12-23", "reason": "Content only as part of its own services."},
+ {"outlet": "Euronews", "domains": ["euronews.com"], "terms": "https://www.euronews.com/terms-and-conditions", "read": "2026-12-23", "reason": "No use on any other website."},
+ {"outlet": "ABC Australia", "domains": ["abc.net.au"], "terms": "https://www.abc.net.au/conditions.htm", "read": "2026-12-23", "reason": "No republishing without written permission."},
+ {"outlet": "Fox News", "domains": ["foxnews.com"], "terms": "https://www.foxnews.com/terms-of-use", "read": "2026-12-23", "reason": "May not be published or redistributed."},
+ {"outlet": "Cybersecurity Dive", "domains": ["cybersecuritydive.com"], "terms": "https://www.industrydive.com/terms-of-use/", "read": "2026-12-23", "reason": "No deep links, no programs, no publishing."},
+ {"outlet": "Industrial Cyber", "domains": ["industrialcyber.co"], "terms": "https://www.expertmi.com/terms-of-use/", "read": "2026-12-23", "reason": "No copying or republishing without written consent."},
+ {"outlet": "Infosecurity Magazine", "domains": ["infosecurity-magazine.com"], "terms": "https://www.infosecurity-magazine.com/terms-and-conditions/", "read": "2026-12-23", "reason": "No systematic collecting."}
+]

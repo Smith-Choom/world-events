@@ -13,6 +13,7 @@ import zipfile
 from . import SourceError
 from ..net import FetchError
 from ..places import FIPS
+from ..refusing import refuses
 from ..util import UTC, clean, iso, parse_time, safe_url
 
 NAME, LABEL, KIND, STALE_HOURS = "gdelt", "GDELT", "news", 3
@@ -56,7 +57,7 @@ def article(row):
         return None
     title = clean(html.unescape(_page_title(row[26])), 200)
     url = safe_url(row[4], allow_http=True)
-    if not url or not _HEADLINE.search(title):
+    if not url or refuses(url) or not _HEADLINE.search(title):
         return None
     counts, where = collections.Counter(), collections.defaultdict(collections.Counter)
     for item in (row[10] or row[9]).split(";"):
@@ -168,7 +169,7 @@ def collect(ctx, previous):
     missed = {t for t in map(parse_time, previous.get("missed", [])) if t and t > keep}
     missed |= {t for t in map(parse_time, previous.get("unread", [])) if t and t < oldest}
 
-    by_link = {a["link"]: a for a in previous.get("records", [])}
+    by_link = {a["link"]: a for a in previous.get("records", []) if not refuses(a["link"])}
     for a in fresh:
         by_link.setdefault(a["link"], a)
     cutoff = iso(ctx.now - dt.timedelta(hours=KEEP_HOURS))

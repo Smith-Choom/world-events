@@ -4,6 +4,7 @@ import re
 import statistics
 
 from .places import US_STATES, fold
+from .refusing import refuses
 from .util import iso, parse_time
 
 SAME_EVENT_HOURS = 12
@@ -349,6 +350,8 @@ def related(event, articles, earlier=()):
     fits.sort(key=lambda a: abs(parse_time(a["seen"]) - start))
     chosen, keys = [], set()
     for a in list(earlier) + fits:
+        if refuses(a["link"]):  # another outlet's headline takes its place, or none
+            continue
         key = _headline_key(a["headline"])
         if key not in keys and len(chosen) < NEWS_MAX:
             keys.add(key)

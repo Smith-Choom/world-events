@@ -47,6 +47,10 @@ The program finds CISA advisories about Russian hackers that name a hole on the 
 
 The record then replaces our guess on that hole. It counts in "How good are our guesses?" only when the advisory is not older than our guess.
 
+## Take an outlet off when it asks
+Add a row to `world_events/data/refusing_outlets.json`: its name, its domains (each covers its subdomains), the page or message where it refuses, today's date, one short reason.
+Commit and push. From the next run nothing of theirs shows, in "Possibly related" or in large events; another outlet's headline takes the place, or none.
+
 ## Going public
 Done here on 2026-12-23. For a copy of this repository, do these in order. Actions run logs become public with the repository.
 
@@ -65,7 +69,8 @@ To switch off again, put the `# ` back, then **Settings > Pages > Unpublish site
 | Path | What |
 |---|---|
 | `world_events/sources/` | one adapter per source; add a file and list it in `__init__.py` |
-| `world_events/big/` | large events, **off** until `ON` in its `__init__.py` is set; entries and their rules: `docs/BIG-EVENTS-ENTRIES.md`, outlets: `docs/BIG-OUTLETS.md`, study of GDELT's titles: `docs/BIG-GDELT.md` |
+| `world_events/refusing.py` | outlets that refuse, `data/refusing_outlets.json`; nothing of theirs is shown |
+| `world_events/big/` | large events. The page shows the entries in `data/big_entries.json` (`LISTED`); the rule that searches headlines is **off** (`ON`). Entries and their rules: `docs/BIG-EVENTS-ENTRIES.md`, outlets: `docs/BIG-OUTLETS.md`, study of GDELT's titles: `docs/BIG-GDELT.md` |
 | `world_events/match.py` | same event, possibly related, score |
 | `world_events/state.py` | memory between runs, lost and damaged |
 | `world_events/render.py` | builds the page from the events: which sentence, list and marker shows |
