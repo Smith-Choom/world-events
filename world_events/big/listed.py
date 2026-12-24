@@ -14,6 +14,7 @@ import urllib.parse
 
 from . import entries
 from ..places import find_places
+from ..refusing import refuses
 from ..sources.common import parse_json
 from ..sources.policy import midnight
 from ..util import UTC, clean, iso, parse_time, safe_url
@@ -24,7 +25,7 @@ OUTLETS = os.path.join(DATA, "big_outlets.json")
 VERSION = 1
 MAX_BYTES = 256 * 1024
 MOST = {"entries": 100, "sources": 10, "quotes": 6, "names": 8}
-LABELS = {"rule": "Found by our fixed rule", "search": "Found by our search", "hand": "Added by hand"}
+LABELS = {"rule": "Found by our fixed rule", "search": "Found by our search, approved by us", "hand": "Added by hand"}
 NOT_KNOWN = {"who": "It is not known who did it.", "when": "It is not known when it happened.",
              "taken": "It is not known what was taken.", "claim": "It is not known whether the attackers' claim is true.",
              "back": "It is not known when service returns."}
@@ -33,6 +34,7 @@ FIELDS = {"id", "found", "area", "date", "place", "names", "sources", "quotes", 
 SOURCE = {"outlet", "headline", "link", "date"}
 QUOTE = {"text", "who", "side", "link"}
 BEFORE, AFTER = 3, 14     # days between the date in the list and the first headline of the rule's entry
+TWICE = 7                 # two listed entries with a name in common and at most this many days apart are one event
 
 
 class Bad(ValueError):
@@ -103,22 +105,23 @@ def check(entry, now):
     _need(all(isinstance(k, str) and k in NOT_KNOWN for k in entry["not_known"]), "not_known has a word that is not on the list")
 
 
-def allowed_hosts(path=OUTLETS):
-    """Whom one entry may cite: a headline and its link. Feeds are held to more: feeds.py reads only "allowed" ones."""
+def citer(path=OUTLETS):
+    """Whom one entry may cite: everyone but the refusing. An outlet nobody has checked may show and comes off if it asks.
+
+    Feeds are held to more: feeds.py reads only outlets whose terms allow it.
+    """
     with open(path, encoding="utf-8") as f:
-        data = json.load(f)
-    return {h for o in data["outlets"] if o["terms"] in ("allowed", "unclear") for h in o["hosts"]} | {
-        h for o in data["own_sites"] for h in o["hosts"]}
+        closed = {h for o in json.load(f)["outlets"] if o["terms"] == "refused" for h in o["hosts"]}
+
+    def may_cite(link):
+        host = urllib.parse.urlsplit(link).hostname
+        return not refuses(link) and not any(host == h or host.endswith("." + h) for h in closed)
+    return may_cite
 
 
-def _may_use(link, hosts):
-    host = urllib.parse.urlsplit(link).hostname
-    return any(host == h or host.endswith("." + h) for h in hosts)
-
-
-def _permitted(entry, hosts):
+def _permitted(entry, may_cite):
     """The entry with only the sources that may be cited, or None. The first dated source leads."""
-    sources = [s for s in entry["sources"] if _may_use(s["link"], hosts)]
+    sources = [s for s in entry["sources"] if may_cite(s["link"])]
     if not any(s["date"] for s in sources):
         return None
     sources.sort(key=lambda s: s["date"] is None)
@@ -126,11 +129,11 @@ def _permitted(entry, hosts):
     return dict(entry, sources=sources, quotes=[q for q in entry["quotes"] if q["link"] in links])
 
 
-def load(path, now, log=print, hosts=None):
+def load(path, now, log=print, may_cite=None):
     """(entries that may be shown, a count of what was left out). Never raises: the page is built without them."""
     out = {"error": None, "searched_at": None, "given": 0, "bad": 0, "not_allowed": 0, "sources_dropped": 0}
     try:
-        hosts = allowed_hosts() if hosts is None else hosts
+        may_cite = may_cite or citer()
         with open(path, "rb") as f:
             raw = f.read(MAX_BYTES + 1)
         _need(len(raw) <= MAX_BYTES, "the file is too large")
@@ -157,7 +160,7 @@ def load(path, now, log=print, hosts=None):
             log("big: entry %d left out: %s" % (n, exc if isinstance(exc, Bad) else type(exc).__name__))
             continue
         seen.add(entry["id"])
-        usable = _permitted(entry, hosts)
+        usable = _permitted(entry, may_cite)
         out["sources_dropped"] += len(entry["sources"]) - len(usable["sources"] if usable else [])
         if usable is None:
             out["not_allowed"] += 1
@@ -178,6 +181,22 @@ def same_event(entry, event):
     named = [r for r in event["reports"] if name.search(r["title"])]
     return len(named) * 2 >= len(event["reports"]) and any(
         entry["area"] != "cyber" or entries.HARM.search(r["title"]) for r in named)
+
+
+def once(listed):
+    """An event that is in the list twice, say from the search and by hand, only once. The one added by hand stays, else
+    the first; it gains the other's sources."""
+    out = []
+    for entry in sorted(listed, key=lambda e: e["found"] != "hand"):
+        names, day = {n.casefold() for n in entry["names"]}, dt.date.fromisoformat(entry["date"])
+        same = next((e for e in out if e["area"] == entry["area"] and names & {n.casefold() for n in e["names"]}
+                     and abs((dt.date.fromisoformat(e["date"]) - day).days) <= TWICE), None)
+        if same is None:
+            out.append(dict(entry))
+        else:
+            have = {s["link"] for s in same["sources"]}
+            same["sources"] = (same["sources"] + [s for s in entry["sources"] if s["link"] not in have])[:MOST["sources"]]
+    return out
 
 
 def _reports(entry):
@@ -238,7 +257,7 @@ def _event(entry):
 
 def join(events, listed, now, areas):
     """The rule's entries and the listed ones, an event that is in both only once. Newest first."""
-    listed = [e for e in listed if e["area"] in areas]
+    listed = once([e for e in listed if e["area"] in areas])
     out, joined = [], set()
     for event in events:
         day = dt.date.fromisoformat(event["started"][:10])

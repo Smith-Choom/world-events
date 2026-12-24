@@ -6,7 +6,9 @@ import threading
 import time
 
 from . import MILITARY, RULE, entries, feeds, listed, store as memory
+from .. import guess, render
 from ..net import FetchError, fetch as net_fetch
+from ..refusing import refuses
 from ..sources import SourceError
 
 FEED_SECONDS = 8       # for all feeds together, they are read side by side
@@ -145,3 +147,38 @@ def update(folder, now, fetch=net_fetch, log=print, entry_file=listed.FILE):
         len(events), len(store.rows), s["days_known"], s["days_needed"], size, fetched - began,
         time.monotonic() - fetched))
     return out
+
+
+def only_listed(now, log=print, entry_file=None):
+    """The entries from our search or added by hand, without the rule, its feeds or its store. Asks nobody anything."""
+    given, count = listed.load(entry_file or listed.FILE, now, log)
+    return {"events": listed.join([], given, now, areas()), "status": {"rule": None, "listed": count}}
+
+
+def _shown(event, log):
+    """The event without a refusing outlet's headlines, or None when no other is left or it cannot be written out."""
+    reports = [r for r in event["reports"] if not refuses(r["link"])]
+    if not reports:
+        return None
+    event = dict(event, reports=reports, quotes=[q for q in event["quotes"] if not refuses(q["link"])])
+    if refuses(event["link"]):
+        r = reports[0]
+        event.update(title=r["title"], link=r["link"], publisher=r["publisher"])
+    outlets = list(dict.fromkeys(r["publisher"] for r in reports))
+    event.update(reported_by=outlets, outlets=len(outlets), headlines=len(reports))
+    try:
+        render.check(event)
+    except Exception as exc:
+        log("big: one entry left out (%s)" % type(exc).__name__)
+        return None
+    return event
+
+
+def add(data, history, found, now, log=print):
+    """Puts the events on the page's data, and our guess on each attack. With none the data stays as it was."""
+    events = [e for e in (_shown(e, log) for e in found["events"]) if e]
+    if events or found["status"]["listed"]["error"]:
+        data["big"] = dict(found, events=events)
+    guesses, names = guess.make(events, [])
+    guess.record(history, guesses, names, now)
+    data["guesses"].update(guesses)

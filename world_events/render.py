@@ -11,6 +11,7 @@ import string
 
 from . import threads, words, worldmap
 from .facts import bills
+from .big import listed
 from .match import LABELS
 from .sources import said
 from .util import EASTERN, MONTHS, parse_time, safe_url, when as full_date
@@ -18,6 +19,7 @@ from .util import EASTERN, MONTHS, parse_time, safe_url, when as full_date
 WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
 LIST_SHOWN = 8   # items of an "Everything on ..." list before "Show all"
 LATER_SHOWN = 3
+LEAD_DAYS = 2    # the newest large attack is the top line on the day it was made known and the day after
 NATURAL_EARTH = "https://www.naturalearthdata.com/about/terms-of-use/"
 CLOUDFLARE_LICENCE = "https://creativecommons.org/licenses/by-nc/4.0/"
 CHECK_MARK = '<svg class="chk" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 11l5 5 9-12"/></svg>'
@@ -226,8 +228,13 @@ class Page:
                       for ev in _newest(kind("exploited_flaw")) for flaw in ev["flaws"]]
         self.raised = [ev for ev in self.travel if _moved(ev) == 1]
         self.security = [ev for ev in self.orders if ev["document"].get("national_security")]
+        # Large attacks and large military events, newest first; of one day, first the one more sources report.
+        large = sorted((data.get("big") or {}).get("events", []),
+                       key=lambda ev: (ev["started"][:10], ev["outlets"], ev["id"]), reverse=True)
+        self.attacks = [ev for ev in large if ev["area"] == "cyber"]
+        self.forces = [ev for ev in large if ev["area"] == "military"]
         self.ids, self.by_id = {}, {}
-        for prefix, group in (("o", self.outages + self.long), ("u", self.updates), ("t", self.travel)):
+        for prefix, group in (("o", self.outages + self.long), ("u", self.updates), ("t", self.travel), ("b", large)):
             for ev in group:
                 self.ids[ev["id"]] = _ident(prefix, ev)
         for ev in self.dips:
@@ -418,6 +425,56 @@ class Page:
         return self.article(self.ids[x["id"]], self.title(x), w("update.what"), rows, self.report_links(x),
                             m(self.guess(x["id"]), self.details(tech), self.back("outages")))
 
+    # ---- large attacks and large military events
+
+    def found(self, x, which="found"):
+        """How it got on the page: by our search, by hand or by the rule."""
+        return Markup(" ".join(w("big.%s.%s" % (which, how)) for how in x["found_by"]))
+
+    def big_line(self, x):
+        return w("big.row", org=x["publisher"], headline=x["title"], found=self.found(x))
+
+    def big_links(self, x):
+        return [out(w("link.read", org=r["publisher"]), r["link"]) for r in x["reports"]]
+
+    def big_article(self, x, topic):
+        """The headline and its links at once; quotes when somebody added them, confirmed apart from claimed."""
+        rows = [("Where", x.get("place_text") or join(places(x)) or w("big.where.none")),
+                ("Since when", w("big.when", ago=ago(x["started"], True), date=dd(x["started"], True)))]
+        for side in ("victim", "attacker", "other"):
+            quotes = [tag("span", m("“", q["text"], "” ", tag("span", w("big.who", who=q["who"]), cls="soft"), " ",
+                                    out(w("link.read", org=self.outlet(x, q["link"])), q["link"])), cls="ot")
+                      for q in x["quotes"] if q["side"] == side]
+            if quotes:
+                rows.append((w("big.says." + side), m(*quotes)))
+        rows.append(("Likely cause", w("outage.cause.none")))
+        unknown = [t for t in x["unknown"] if t in listed.NOT_KNOWN.values()]
+        if unknown:
+            rows.append(("What is not known", " ".join(unknown)))
+        orgs = x["reported_by"]
+        sure = w("big.sure.one", orgs=orgs[0]) if len(orgs) == 1 else w("big.sure", n=len(orgs), orgs=join(orgs))
+        if x["standing"] and not x["standing"]["confirmed"]:
+            sure = m(sure, " ", w("big.unconfirmed"))
+        rows.append(("How sure is this?", sure))
+        return self.article(self.ids[x["id"]], w("big.title", headline=x["title"]), self.found(x, "lead"), rows,
+                            self.big_links(x), m(self.guess(x["id"]), self.back(topic)))
+
+    def outlet(self, x, link):
+        return next((r["publisher"] for r in x["reports"] if r["link"] == link), "the source")
+
+    def big_listed(self, x):
+        return (w("big.title", headline=x["title"]),
+                w("big.all", date=stamp(x["started"], True), orgs=join(x["reported_by"]), found=self.found(x)),
+                self.links_line(self.big_links(x)))
+
+    def lead(self):
+        """The newest large attack while it is new enough to be the top line, or None."""
+        if not self.attacks:
+            return None
+        today = parse_time(self.data["built_at"]).astimezone(EASTERN).date()
+        day = parse_time(self.attacks[0]["started"]).date()
+        return self.attacks[0] if (today - day).days < LEAD_DAYS else None
+
     # ---- our own guess
 
     def guess_box(self, body, step):
@@ -471,7 +528,7 @@ class Page:
         orgs, cause = g.get("orgs") or [], g.get("cause")
         org = cause["said_by"] if cause else orgs[0] if orgs else "A named source"
         quoted = g["words"]
-        post = out(w("link.post", org=org), (cause or {}).get("link") or g.get("link"))
+        post = out(w("link.read" if g.get("article") else "link.post", org=org), (cause or {}).get("link") or g.get("link"))
         line = lambda ident, text=quoted: m(w(ident, org=org, words=text), " ", post)
         if len(orgs) > 1:
             basis = w("guess.basis.many", n=len(orgs), orgs=join(orgs))
@@ -1025,7 +1082,7 @@ class Page:
         if not articles:
             articles = [p(self.silent("cisa") if self.down("cisa")
                           else m(strong(w("cyber.none")), " ", w("row.cyber.none"), self.missed("cisa")))]
-        lines = []
+        lines = [self.big_listed(x) for x in self.attacks]
         for f in self.flaws:
             cve = tag("span", f["cve"], cls="nb")
             link = (out(w("link.read", org=f["maker"]), f["maker_link"]) if f.get("maker_link")
@@ -1035,8 +1092,12 @@ class Page:
             else:
                 line = w("all.flaw.unknown", date=stamp(f["added"], True), cve=cve)
             lines.append((f["row"][1] if f["row"] else _named(f), line, self.links_line([link])))
-        return self.panel("cyber", "Cyber threats", m(
-            p(w("cyber.intro"), "lead"), *articles,
+        head = p(w("cyber.intro"), "lead")
+        if self.attacks:  # the security holes stand below them, under a heading of their own
+            head = m(*[self.big_article(x, "cyber") for x in self.attacks],
+                     tag("div", m(tag("h3", w("big.holes")), p(w("cyber.intro"))), cls="lead holes"))
+        return self.panel("cyber", w("big.attacks") if self.attacks else "Cyber threats", m(
+            head, *articles,
             self.every("cyber-all", words.TOPICS["cyber"], self.topic_list(lines), ["cisa"],
                        [("cisa", "CISA’s full list")])))
 
@@ -1185,7 +1246,7 @@ class Page:
             outlet = item["outlet"] if item["outlet"].startswith("USNI") else "the " + item["outlet"]
             lines.append((item["headline"], w("all.news", date=stamp(item["time"]), outlet=outlet),
                           self.links_line([out(w("link.read", org=outlet), item["link"])])))
-        body = self.topic_list(lines)
+        body = self.topic_list([self.big_listed(x) for x in self.forces] + lines)
         left = [i for i in items if i["community"]]
         if left:
             label = w("all.community", n=len(left)) if len(left) > 1 else w("all.community.one")
@@ -1213,7 +1274,7 @@ class Page:
         if self.bills:
             top.append(self.bill_guess())
         return self.panel("washington", "White House, Congress, military", m(
-            *top,
+            *[self.big_article(x, "washington") for x in self.forces], *top,
             self.every("washington-all", words.TOPICS["washington"],
                        m(listed, p(w("order.delay"), "soft")), ["fedreg", "congress"],
                        [("fedreg", "All presidential documents at the Federal Register"),
@@ -1284,6 +1345,13 @@ class Page:
                                what=what.replace("new ", "")))
             else:
                 downs.append(self.silent(name))
+        attack = self.lead()
+        if attack:
+            orgs = attack["reported_by"]
+            orgs = join(orgs) if len(orgs) < 4 else w("big.many", org=orgs[0], n=len(orgs) - 1)
+            sub = w("big.top", when=when(attack["started"], True), orgs=orgs, found=self.found(attack))
+            return tag("div", m(tag("h1", w("big.title", headline=attack["title"])), p(sub, "sub"),
+                                *[p(line, "sub") for line in downs]), cls="status")
         used_update = False
         org = updates[0]["said"]["said_by"] if updates else ""
         if len(outages) == 1:
@@ -1368,6 +1436,27 @@ class Page:
             return w("row.outage.none")
         return w("row.outage.none.one", org=self.source(read[0] if read else "netblocks")["label"])
 
+    def attack_row(self):
+        """The newest large attack, then in a few words what else the topic holds. The holes may be unread: that is said."""
+        value, cls, line = self.cyber_row()
+        if not self.attacks:
+            return "Cyber threats", value, cls, line
+        more = [count(k, one) for k, one in ((len(self.attacks) - 1, "more large attack"),
+                                             (len(self.flaws), "security hole")) if k]
+        rest = w("big.also", things=join(more)) if more else ""
+        unread = self.silent("cisa") if self.down("cisa") else self.missed("cisa")
+        return (w("big.attacks"), w("big.new", date=dd(self.attacks[0]["started"], True)), "",
+                m(self.big_line(self.attacks[0]), " " if rest else "", rest, " " if unread else "", unread))
+
+    def forces_row(self):
+        """The newest large military event, then what the White House and Congress have."""
+        value, cls, line = self.washington_row()
+        if not self.forces:
+            return value, cls, line
+        rest = m(w("big.also", things=value), " " if self.congress_words() else "", self.congress_words()) if cls == "" else line
+        return (w("big.new", date=dd(self.forces[0]["started"], True)), "",
+                m(self.big_line(self.forces[0]), " ", rest))
+
     def cyber_row(self):
         if not self.flaws:
             if self.down("cisa"):
@@ -1447,9 +1536,9 @@ class Page:
 
     def topic_rows(self):
         """One entry for each topic beside the map. A new topic is one more entry here and its panel."""
-        return [("outages", "Internet outages") + self.outage_row(), ("cyber", "Cyber threats") + self.cyber_row(),
+        return [("outages", "Internet outages") + self.outage_row(), ("cyber",) + self.attack_row(),
                 ("travel", "Travel warnings") + self.travel_row(),
-                ("washington", "White House, Congress, military") + self.washington_row()] + \
+                ("washington", "White House, Congress, military") + self.forces_row()] + \
             ([("usru", "US and Russia") + self.usru_row()] if self.usru else [])
 
     def row(self, ident, label, value, cls, line):
@@ -1499,6 +1588,19 @@ class Page:
             if at:
                 found.append((at, self.ids[x["id"]], "!", "al", x["country"] + ": travel",
                               w("travel.title", country=x["country"])))
+        spots = {}  # one marker for a country and kind: the newest large event, and how many there are
+        for x in self.attacks + self.forces:
+            for place in x["places"]:
+                spots.setdefault((x["area"], place["country"]), []).append((x, place))
+        for (area, country), group in spots.items():
+            x, place = group[0]
+            if any(other != place for _, other in group):
+                place = {"country": country, "name": country_of(place)}
+            at, name, n = worldmap.point(place), place_name(place), len(group)
+            if at:
+                found.append((at, self.ids[x["id"]], "!", "al", name if n == 1 else w("big.pin", place=name, n=n),
+                              w("big.pin.one", place=name, title=x["title"]) if n == 1
+                              else w("big.pin." + area, place=name, n=n, title=x["title"])))
         for group in self.groups:
             place = group[0]["places"][0]
             at = worldmap.point({"country": place["country"]})
@@ -1563,7 +1665,9 @@ def check(event):
     """Raises when this event could not be written out. Nothing is kept."""
     data = {"built_at": event["updated"], "page_stale_hours": 2, "sources": [], "events": [], "signals": [],
             "long_running": [], "military": [], "notices": [], "advisories": {}}
-    if event.get("confidence") == "signal_only":
+    if event["kind"] == "big_event":
+        data["big"] = {"events": [event]}
+    elif event.get("confidence") == "signal_only":
         event["places"][0]["country"]  # dips are listed by country
         data["long_running" if event.get("long_running") else "signals"].append(event)
     else:

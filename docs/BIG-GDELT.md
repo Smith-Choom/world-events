@@ -6,7 +6,7 @@ December 23, 2026. World Events already downloads GDELT's article files every ru
 
 ## Result
 
-The rule was made on October 15 to November 7, frozen (commit `c2be40d`), then run once on November 8 to December 23 (46 days).
+The rule was made on October 15 to November 7, frozen (commit `6465c57`), then run once on November 8 to December 23 (46 days).
 
 | | GDELT rule | Version 2 on ten outlets | Version 2 on GDELT's titles |
 |---|---|---|---|

@@ -14,7 +14,7 @@ import unittest
 from unittest import mock
 
 from helpers import NOW, Internet, at, read, run
-from world_events import big
+from world_events import big, refusing
 from world_events.big import entries, feeds, listed, rule_v1, rule_v2, run as rounds, store as memory
 from world_events.net import FetchError
 from world_events.sources import SourceError
@@ -23,6 +23,15 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 STUDY = os.environ.get("BIG_EVENTS_STUDY")  # the study's work folder; its headlines are not ours to publish
 EXAMPLE = os.path.join(ROOT, "docs", "big-entries-example.json")
 EXAMPLE_HOSTS = {"example.com"}
+
+
+def only(hosts):
+    def may_cite(link):
+        host = listed.urllib.parse.urlsplit(link).hostname
+        return any(host == h or host.endswith("." + h) for h in hosts)
+    return may_cite
+
+
 T = at(NOW)
 QUIET = lambda *a: None
 FOLDER = tempfile.TemporaryDirectory()
@@ -365,7 +374,7 @@ class Listed(unittest.TestCase):
         path, self.log = os.path.join(FOLDER.name, "try.json"), []
         with open(path, "wb") as f:
             f.write(json.dumps(data).encode() if raw is None else raw)
-        return listed.load(path, T + dt.timedelta(hours=2), self.log.append, hosts)
+        return listed.load(path, T + dt.timedelta(hours=2), self.log.append, only(hosts))
 
     def test_example_is_good_and_marked_as_made_up(self):
         good, count = self.load(example())
@@ -377,9 +386,12 @@ class Listed(unittest.TestCase):
     def test_the_real_file_has_no_broken_line(self):
         with open(listed.FILE, encoding="utf-8") as f:
             data = json.load(f)
-        hosts = {listed.urllib.parse.urlsplit(s["link"]).hostname for e in data["entries"] for s in e["sources"]}
-        good, count = listed.load(listed.FILE, max(T, dt.datetime.now(dt.timezone.utc)), QUIET, hosts)
-        self.assertEqual((len(good), count["bad"], count["error"]), (len(data["entries"]), 0, None))
+        good, count = listed.load(listed.FILE, max(T, dt.datetime.now(dt.timezone.utc)), QUIET)
+        self.assertEqual((len(good), count["bad"], count["sources_dropped"], count["error"]), (len(data["entries"]), 0, 0, None))
+
+    def test_the_drafts_would_pass(self):
+        good, count = listed.load(os.path.join(ROOT, "docs", "big-entries-drafts.json"), max(T, dt.datetime.now(dt.timezone.utc)), QUIET)
+        self.assertEqual((len(good) > 0, count["bad"], count["sources_dropped"], count["error"]), (True, 0, 0, None))
 
     def test_every_rule(self):
         def change(*path, to=None, remove=False):
@@ -453,7 +465,7 @@ class Listed(unittest.TestCase):
     def test_an_entry_of_its_own(self):
         out = {e["area"]: e for e in self.joined()}
         e = out["cyber"]
-        self.assertEqual((e["found_by"], e["found_labels"]), (["search"], ["Found by our search"]))
+        self.assertEqual((e["found_by"], e["found_labels"]), (["search"], ["Found by our search, approved by us"]))
         self.assertEqual(e["title"], example()["entries"][0]["sources"][0]["headline"])
         self.assertEqual((e["cause"], e["kind"], e["place_text"]), (None, "big_event", "Springfield, Illinois"))
         self.assertEqual((len(e["standing"]["claimed"]), len(e["standing"]["confirmed"])), (1, 1))
@@ -476,7 +488,7 @@ class Listed(unittest.TestCase):
         out = self.joined(*self.HEADS)
         self.assertEqual(len(out), 2)
         e = next(e for e in out if e["area"] == "cyber")
-        self.assertEqual(e["found_labels"], ["Found by our fixed rule", "Found by our search"])
+        self.assertEqual(e["found_labels"], ["Found by our fixed rule", "Found by our search, approved by us"])
         self.assertTrue(e["id"].startswith("big:cyber:"))
         self.assertEqual((len(e["quotes"]), len(e["reports"]), e["outlets"]), (2, 4, 2))
         self.assertNotIn(entries.NOT_CONFIRMED, e["unknown"])
@@ -502,7 +514,12 @@ class Listed(unittest.TestCase):
     def test_command(self):
         def code(path):
             return subprocess.run([sys.executable, "-m", "world_events.big.listed", path], cwd=ROOT, capture_output=True).returncode
-        self.assertEqual((code(EMPTY), code(EXAMPLE), code(os.path.join(ROOT, "README.md"))), (0, 1, 2))
+        half = example()
+        half["entries"][0]["sources"][0]["link"] = "http://news.example.com/"
+        bad = os.path.join(FOLDER.name, "half.json")
+        with open(bad, "w") as f:
+            json.dump(half, f)
+        self.assertEqual((code(EMPTY), code(EXAMPLE), code(bad), code(os.path.join(ROOT, "README.md"))), (0, 0, 1, 2))
 
 
 class Terms(unittest.TestCase):
@@ -520,18 +537,21 @@ class Terms(unittest.TestCase):
     def test_whom_an_entry_may_cite(self):
         with open(listed.OUTLETS, encoding="utf-8") as f:
             data = json.load(f)
-        hosts = listed.allowed_hosts()
+        may_cite = listed.citer()
         for o in data["outlets"]:
             for h in o["hosts"]:
                 for link in ("https://%s/a" % h, "https://www.%s/a" % h):
-                    self.assertEqual(listed._may_use(link, hosts), o["terms"] != "refused", link)
-        for o in data["own_sites"]:
-            self.assertTrue(listed._may_use("https://www.%s/a" % o["hosts"][0], hosts))
-        self.assertFalse(listed._may_use("https://unlisted.example/a", hosts))
-        given, _ = listed.load(listed.FILE, T + dt.timedelta(days=1), QUIET)
-        for e in listed.join([], given, T, ("cyber", "military")):
-            self.assertEqual(e["found_labels"], ["Added by hand"])
-            self.assertTrue(all(listed._may_use(r["link"], hosts) for r in e["reports"]))
+                    self.assertEqual(may_cite(link), o["terms"] != "refused", link)
+        self.assertTrue(may_cite("https://unlisted.example/a"))  # nobody has checked it: it may show
+
+    def test_the_refusing_are_the_same_in_both_lists(self):
+        with open(listed.OUTLETS, encoding="utf-8") as f:
+            closed = {h for o in json.load(f)["outlets"] if o["terms"] == "refused" for h in o["hosts"]}
+        self.assertEqual(closed - refusing.DOMAINS, {"darkreading.com"})  # its site turned us away; its terms were not read
+        with open(refusing.FILE, encoding="utf-8") as f:
+            for row in json.load(f):
+                self.assertEqual(set(row), {"outlet", "domains", "terms", "read", "reason"})
+                self.assertTrue(row["terms"].startswith("https://") and row["reason"] and dt.date.fromisoformat(row["read"]))
 
     def test_our_wording(self):
         paths = glob.glob(os.path.join(ROOT, "world_events", "big", "*.py")) + glob.glob(os.path.join(ROOT, "docs", "[bB][iI][gG]*"))
@@ -549,7 +569,8 @@ class Switch(unittest.TestCase):
                     s.big = getattr(s, "big", 0) + 1
                     return Net()(url, **kw)
                 return super().__call__(url, headers, **kw)
-        with tempfile.TemporaryDirectory() as folder, mock.patch.object(big, "ON", on):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(big, "ON", on), \
+                mock.patch.object(listed, "FILE", EMPTY):
             net = Both()
             data = run(folder, net)
             return data, {n: read(folder, n) for n in sorted(os.listdir(os.path.join(folder, "out")))
@@ -567,8 +588,9 @@ class Switch(unittest.TestCase):
         on, files_on, asked, files = self.page(True)
         self.assertGreater(asked, 0)
         self.assertIn(rounds.FILE, files)
-        self.assertEqual(set(on) - set(off), {"big"})
-        self.assertEqual(files_on["index.html"], files_off["index.html"])
+        self.assertLessEqual(set(on) - set(off), {"big"})
+        if not on.get("big", {}).get("events"):
+            self.assertEqual(files_on["index.html"], files_off["index.html"])
 
     def test_a_crash_leaves_the_page(self):
         with mock.patch.object(rounds, "update", side_effect=RuntimeError("x")):

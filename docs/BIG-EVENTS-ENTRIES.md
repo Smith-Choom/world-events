@@ -1,6 +1,6 @@
 # Entries for large events: the file and its rules
 
-Large events reach the page in two ways: a fixed rule finds them in news headlines, or they stand in one file, `world_events/data/big_entries.json`. This page describes that file, for whoever or whatever writes it. `docs/big-entries-example.json` shows it with **made-up data**.
+Large events reach the page through one file, `world_events/data/big_entries.json`. (A fixed rule that finds them in news headlines is built too, and switched off.) This page describes that file, for whoever or whatever writes it. `docs/big-entries-example.json` shows it with **made-up data**.
 
 Everything here is checked by `world_events/big/listed.py`. To check a file before handing it over (exit code 0: every entry is good; 1: some are left out, with the reasons; 2: the file cannot be used):
 
@@ -50,23 +50,22 @@ There is no field for a summary, a cause or a note, on purpose. The page shows o
 
 ## Which outlets
 
-An outlet is used only after its terms were read. The reading is in [BIG-OUTLETS.md](BIG-OUTLETS.md), the list the program uses in `world_events/data/big_outlets.json`. An entry may cite:
+An entry may cite any outlet except those we know refuse: the ones in `world_events/data/refusing_outlets.json`, and those listed as `refused` in [BIG-OUTLETS.md](BIG-OUTLETS.md) (`world_events/data/big_outlets.json`). An outlet nobody has checked may show, and comes off when it asks.
 
-- outlets listed as `allowed` or `unclear`;
-- websites of organizations that were attacked or cut off by an attack, once one of us has put them in `own_sites` in that list. A search cannot add one: it can only report the address to us.
-
-A source from any other address, or from an outlet listed as `refused`, is dropped, together with quotes that link to it. An entry with no dated source left is dropped too.
+A source from a refusing outlet is dropped, together with quotes that link to it; the next source's headline takes its place. An entry with no dated source left is dropped too.
 
 ## What happens to a bad entry
 
-It is left out and counted, with the reason in the run's log, and the page is built without it. Of two entries with one `id`, the first counts. If the whole file cannot be read, the page has only what the rule found, and says in its data that the list could not be read.
+It is left out and counted, with the reason in the run's log, and the page is built without it. Of two entries with one `id`, the first counts. Two entries that share a name and are at most 7 days apart are one event: the one added by hand stays and gains the other's sources. If the whole file cannot be read, the page has only what the rule found, and says in its data that the list could not be read.
 
 ## What the page says about how an entry was found
 
 | `found_by` in the page's data | Label |
 |---|---|
 | `rule` | Found by our fixed rule |
-| `search` | Found by our search |
+| `search` | Found by our search, approved by us |
 | `hand` | Added by hand |
 
 When the rule found the same event, there is one entry with both labels.
+
+On the map, a country has one marker for its large cyber attacks (and one for military events). With several it says how many, and it opens the newest.

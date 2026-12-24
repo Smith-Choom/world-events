@@ -310,10 +310,12 @@ def run(out_dir, state_path, state_url=None, env=None, now=None, fetch=net_fetch
     gather(ctx, saved, log)
     data = assemble(ctx, saved, log)
     facts.run(ctx.fetch, now, saved["facts"], data, _within, log)
-    if big.ON:  # large events; off until its look is chosen
+    if big.ON or big.LISTED:  # large events: the rule and its feeds, or only the listed entries
         try:
             from .big import run as big_run
-            data["big"] = big_run.update((os.path.dirname(state_path) or ".") if state_path else None, now, fetch, log)
+            big_run.add(data, saved["guesses"], big_run.update((os.path.dirname(state_path) or ".") if state_path else None,
+                                                               now, fetch, log) if big.ON
+                        else big_run.only_listed(now, log), now, log)
         except Exception as exc:
             log("big: left out (%s)" % type(exc).__name__)
     ioda_slot = saved["sources"].get("ioda")

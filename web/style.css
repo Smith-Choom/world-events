@@ -57,3 +57,5 @@ dialog{width:min(46rem,94vw);max-height:90vh;border:0;border-radius:1rem;padding
 html.shut{overflow:visible}dialog[open]{position:absolute;inset:0 0 auto;width:auto;max-width:none;height:auto;max-height:none;overflow:visible}dialog::backdrop{display:none}}
 dialog:not([open]){display:none}
 @media(max-width:14em){.nb{white-space:normal}}
+/* large attacks stand first; the security holes follow under their own line */
+.panel>.holes{margin-top:2rem;padding-top:1.7rem;border-top:.06rem solid var(--rule)}.panel>.holes+.item{border-top:0;padding-top:0;margin-top:1rem!important}dd .ot+.ot{margin-top:.6rem}dd .ot{display:block}

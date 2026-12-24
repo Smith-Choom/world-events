@@ -213,6 +213,14 @@ def make(events, gov_records, company_records=(), used=None):
             elif kind == "exploited_flaw":
                 for flaw in event.get("flaws", []):
                     put("cve:" + flaw["cve"], _name(event, flaw), _hole(flaw, gov, firms, used or {}))
+            elif kind == "big_event" and event["area"] == "cyber" and _countries(event):
+                # The checklist reads the headline shown, as it reads the words of a report. No country, no guess.
+                countries = _countries(event)
+                g = _answer({"kind": "outage", "text": event["title"], "countries": countries,
+                             "sources": len(_orgs(event)) or 1}, countries)
+                g.update(orgs=[event["publisher"]] + [o for o in _orgs(event) if o != event["publisher"]],
+                         link=event["link"], article=True)
+                put(event["id"], clean(event["title"], 60), g)
             elif kind == "advisory":
                 put(event["id"], _name(event), _travel(event))
             elif kind == "presidential" or (kind == "congress" and not event["bill"].get("naming")):
