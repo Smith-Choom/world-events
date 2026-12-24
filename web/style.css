@@ -9,7 +9,7 @@ a{color:var(--link);text-underline-offset:.18em}button{font:inherit;color:inheri
 .wrap{max-width:74rem;margin:0 auto;padding:.8rem 2rem 3rem;container-type:inline-size}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem 1.2rem;padding-bottom:.8rem;border-bottom:.06rem solid var(--rule)}.name{font-weight:700;font-size:1.1rem}.disp{margin-left:auto}.disp,.ctrl button{min-height:2.3rem;padding:.2rem .9rem;border:.08rem solid var(--ctl);border-radius:1.2rem;background:none}
 .ctrl{flex-basis:100%;display:flex;flex-wrap:wrap;gap:.8rem 2rem;padding:.8rem 0}.js .ctrl:not(.show),html:not(.js) :is(.disp,.ctrl){display:none}.ctrl>div{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}.ctrl span{margin-right:.3rem}.ctrl [aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}.ctrl [aria-pressed=true]::before{content:"✓ "}
-h1{font-size:1.85rem;line-height:1.2;letter-spacing:-.01em;text-wrap:balance}.sub{font-size:1.1rem;margin-top:.4rem;color:var(--soft);text-wrap:pretty}
+h1{font-size:1.85rem;line-height:1.2;letter-spacing:-.01em;text-wrap:balance}h1 a{color:inherit;text-decoration-thickness:.06em;text-decoration-color:var(--ctl);text-underline-offset:.14em}h1 a:hover{text-decoration-thickness:.11em}.sub{font-size:1.1rem;margin-top:.4rem;color:var(--soft);text-wrap:pretty}
 .band{background:var(--warnbg);color:var(--warnink);padding:.6rem 2rem;text-align:center}.band{font-weight:700;font-size:1.15rem;border-block:.15rem solid var(--warnink)}
 .band button{min-height:2.3rem;margin:.3rem .4rem;padding:.2rem 1.2rem;border:.1rem solid var(--warnink);border-radius:1.2rem;background:none;font-weight:700}@media print{.band button{display:none}}
 /* the board: the top line over the map, the topics beside both */
@@ -44,7 +44,7 @@ dialog{width:min(46rem,94vw);max-height:90vh;border:0;border-radius:1rem;padding
 @media(max-width:50em){header{column-gap:.5rem;justify-content:space-between}.disp{margin:0;padding-inline:.7rem;font-size:.9rem;min-height:2.3rem}.upd{order:1;flex-basis:100%}.ctrl{order:2}}
 /* phones and big text: only the way back stays on top, the link to the topic scrolls away */
 @media screen and (max-width:46em){dialog .bar{display:contents}dialog .close{position:sticky;top:.5rem;z-index:3;margin:.7rem 1.1rem .3rem;background:var(--panel);box-shadow:0 0 0 100vmax var(--panel);clip-path:inset(-.5rem -100vmax -.4rem)}dialog .topic{display:flex;margin:0 1.1rem .4rem}}
-@media print{.disp,footer{display:none}}
+@media print{.disp,footer{display:none}h1 a{text-decoration:none}}
 .nb{white-space:nowrap}
 /* our own guess stands apart, in its own box */
 .guess{margin:1.2rem 0;padding:1rem 1.1rem;border:.1rem dashed var(--ctl);border-radius:.7rem;background:var(--note);max-width:42rem}.guess h4,.panel h4{margin:0 0 .4rem;font-size:1.05rem}.panel .item>h4{margin:1.4rem 0 .4rem}.guess dl{margin:.9rem 0 0}.guess dl>div:last-child{padding-bottom:0}.guess p:last-child{margin-bottom:0}.guess .ans{font-size:1.05rem}

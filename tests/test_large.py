@@ -67,6 +67,7 @@ class FirstScreen(unittest.TestCase):
     def test_the_newest_leads_and_says_how_it_got_here(self):
         made = page(entry(1, "2026-12-21"), entry(2, "2026-12-22", found="hand"))
         self.assertIn("“Madeup 2 hit by a cyberattack” Reported", status(made))
+        self.assertRegex(made, '<h1><a href="#(b-[0-9a-f]+)" data-open="\\1">“Madeup 2')
         self.assertIn("by Example Times. Added by hand.", status(made))
         self.assertIn("Cyber attacks and threats New Dec 22", row(made, "cyber"))
         self.assertIn("Also here: 1 more large attack.", row(made, "cyber"))

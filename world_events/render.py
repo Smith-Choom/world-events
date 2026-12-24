@@ -1350,39 +1350,42 @@ class Page:
             orgs = attack["reported_by"]
             orgs = join(orgs) if len(orgs) < 4 else w("big.many", org=orgs[0], n=len(orgs) - 1)
             sub = w("big.top", when=when(attack["started"], True), orgs=orgs, found=self.found(attack))
-            return tag("div", m(tag("h1", w("big.title", headline=attack["title"])), p(sub, "sub"),
+            return tag("div", m(tag("h1", go(w("big.title", headline=attack["title"]), self.ids[attack["id"]])), p(sub, "sub"),
                                 *[p(line, "sub") for line in downs]), cls="status")
-        used_update = False
+        used_update, to = False, ""  # to: what a click on the headline opens
         org = updates[0]["said"]["said_by"] if updates else ""
         if len(outages) == 1:
             x = outages[0]
+            to = self.ids[x["id"]]
             head = (w("status.outage.one", place=join(places(x)[:3])) if x.get("places")
                     else w("status.outage.noplace"))
             key = "status.outage.sub" if x.get("start_kind") == "reported" else "status.outage.began"
             lines.append(w(key, when=when(x["started"], precise(x)), over=self.over(x, True)))
         elif outages:
-            head = w("status.outage.many", n=len(outages))
+            head, to = w("status.outage.many", n=len(outages)), "outages"
             if self.same_count():
                 lines.append(self.same_words())
         elif self.raised:
             x = self.raised[0]
-            head = w("status.travel", country=x["country"])
+            head, to = w("status.travel", country=x["country"]), self.ids[x["id"]]
             lines.append(w("status.travel.sub", old=x["previous_level"], new=x["level"], official=_official(x)))
         elif bad:
             head = (w("status.unsure", what=words.MISSING[bad[0]]) if len(bad) == 1
                     else w("status.unsure.many", n=len(bad)))
+            to = "about"
         elif len(self.flaws) == 1:
-            head = w("status.cyber.one")
+            head, to = w("status.cyber.one"), "cyber"
             lines.append(w("status.cyber.sub.one"))
         elif self.flaws:
-            head = w("status.cyber", n=len(self.flaws))
+            head, to = w("status.cyber", n=len(self.flaws)), "cyber"
             lines.append(w("status.cyber.sub"))
         elif self.security:
             x = self.security[0]
             head = w("status.order" if x["document"].get("signed") else "status.order.unsigned", title=x["title"])
+            to = "washington"
         elif updates:
             used_update = True
-            head = w("status.update")
+            head, to = w("status.update"), self.ids[updates[0]["id"]]
             lines.append(w("status.update.sub", org=org, n_updates=self.n_updates(), when=when(updates[0]["started"])))
         else:
             head = w("status.none")
@@ -1396,7 +1399,7 @@ class Page:
         if updates and not outages and not used_update:
             lines.append(w("status.update.also", org=org, n_updates=self.n_updates()))
         subs = ([p(Markup(" ".join(lines)), "sub")] if lines else []) + [p(line, "sub") for line in downs]
-        return tag("div", m(tag("h1", head), *subs), cls="status")
+        return tag("div", m(tag("h1", go(head, to) if to else head), *subs), cls="status")
 
     def outage_row(self):
         outages, updates = self.outages, self.updates

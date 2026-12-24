@@ -110,6 +110,22 @@ def everything():
     return data
 
 
+class Headline(unittest.TestCase):
+    def test_a_click_on_it_opens_what_it_is_about(self):
+        def first(name, data=None):
+            page = render.page(data or state(name))
+            head = page[page.index("<h1>"):page.index("</h1>")]
+            tags = Tags(page)
+            self.assertLessEqual(set(re.findall('href="#([^"]+)"', head)), set(tags.ids), name)
+            return re.findall('data-open="([^"]+)"', head)
+
+        self.assertEqual(first("nothing"), [])
+        self.assertRegex(first("index")[0], "^o-|^outages$|^t-|^cyber$")
+        self.assertEqual(first("source-down"), ["about"])
+        self.assertEqual(first("update"), ["cyber"])
+        self.assertRegex(first("post", only(*[ev for ev in state("update")["events"] if ev["kind"] == "update"]))[0], "^u-")
+
+
 class Escaping(unittest.TestCase):
     def test_hostile_values_everywhere_stay_text(self):
         bad = spoil(everything())
