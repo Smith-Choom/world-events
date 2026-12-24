@@ -131,7 +131,13 @@ class Paper(unittest.TestCase):
         self.assertLess(made.index('<p class="onpaper">'), made.index("CISA’s full list"))
 
     def test_how_to_read_keeps_its_text_off_the_frame(self):
-        self.assertRegex(render._read("style.css"), r"\.how main\{zoom:\.8;padding:\.4rem 1\.2rem")
+        css = render._read("style.css")
+        self.assertRegex(css, r"\.how main\{zoom:\.8;padding:\.4rem 1\.2rem")
+        # Large and Largest are set smaller on paper than on the screen, but never smaller than Normal is there
+        root = [float(re.search(r"html%s\{font-size:([\d.]+)%%" % size, css).group(1)) for size in ("", r'\[data-size="2"\]', r'\[data-size="3"\]')]
+        zoom = [.8] + [float(re.search(r'html\[data-size="%d"\] \.how main\{zoom:([\d.]+)' % n, css).group(1)) for n in (2, 3)]
+        paper = [r * z for r, z in zip(root, zoom)]
+        self.assertEqual(paper, sorted(paper))
 
 
 if __name__ == "__main__":
