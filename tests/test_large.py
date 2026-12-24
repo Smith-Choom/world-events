@@ -68,7 +68,7 @@ class FirstScreen(unittest.TestCase):
         made = page(entry(1, "2026-12-21"), entry(2, "2026-12-22", found="hand"))
         self.assertIn("“Madeup 2 hit by a cyberattack” Reported", status(made))
         self.assertRegex(made, '<h1><a href="#(b-[0-9a-f]+)" data-open="\\1">“Madeup 2')
-        self.assertIn("by Example Times. Added by hand.", status(made))
+        self.assertIn("by Example Times. Chosen by us.", status(made))
         self.assertIn("Cyber attacks and threats New Dec 22", row(made, "cyber"))
         self.assertIn("Also here: 1 more large attack.", row(made, "cyber"))
         self.assertIn("Found by our search, approved by us.", status(page(entry())))
@@ -93,8 +93,8 @@ class FirstScreen(unittest.TestCase):
 class Opened(unittest.TestCase):
     def test_headline_and_link_without_quotes(self):
         made = part(page(entry()), "cyber")
-        self.assertIn("Our search found this, and we approved it before it went on the page.", made)
-        self.assertIn("One of us added this by hand.", part(page(entry(found="hand")), "cyber"))
+        self.assertIn("Our search found this story, and we approved it.", made)
+        self.assertIn("We chose this story ourselves.", part(page(entry(found="hand")), "cyber"))
         self.assertIn("When It became known on Dec 22.", made)
         self.assertIn("Who did it? Not known yet.", made)
         self.assertIn("How do we know? One source reports it: Example Times. This entry has no confirmation from the victim.", made)
