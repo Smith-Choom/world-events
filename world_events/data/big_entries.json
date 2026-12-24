@@ -501,6 +501,41 @@
    ],
    "quotes": [],
    "not_known": []
+  },
+  {
+   "id": "undof-golan-2026-12",
+   "found": "hand",
+   "area": "military",
+   "date": "2026-12-16",
+   "place": "Golan, Syria",
+   "names": [
+    "UNDOF",
+    "Nepali peacekeepers",
+    "Nepalese peacekeepers",
+    "UN position in the Golan"
+   ],
+   "sources": [
+    {
+     "outlet": "UN News",
+     "headline": "Four Nepalese peacekeepers killed after Israeli military strikes UN position in the Golan",
+     "link": "https://news.un.org/en/story/2026/12/1169017",
+     "date": "2026-12-16"
+    },
+    {
+     "outlet": "Arab News",
+     "headline": "Israeli military strike kills 4 peacekeepers at UN facility in Syria",
+     "link": "https://www.arabnews.com/middle-east/israeli-military-strike-kills-four-un-peacekeepers-at-a-un-facility-in-syria-3016715",
+     "date": "2026-12-16"
+    },
+    {
+     "outlet": "Arab News Pakistan",
+     "headline": "Nepal brings home 4 peacekeepers killed by Israeli attack on UN facility",
+     "link": "https://www.arabnews.pk/world/nepal-brings-home-4-peacekeepers-killed-by-israeli-attack-on-un-facility-3010877",
+     "date": "2026-12-23"
+    }
+   ],
+   "quotes": [],
+   "not_known": []
   }
  ]
 }
