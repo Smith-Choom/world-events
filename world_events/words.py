@@ -266,8 +266,9 @@ T = {
     "about.how.1": "It shows what others report, with links. A cause stands here only in the words of a report, with its source. "
                    "If we have found none, the page says so. For attacks and military events it names no cause and no "
                    "reason: the reports it links to may.",
-    "about.how.2": "The most important alert comes first. Points are given for the kind of alert, how recent it is and how "
-                   "widespread.",
+    "about.how.2": "The big line at the top follows a fixed order: a large cyber attack made known today or yesterday, then an "
+                   "internet outage, a raised travel warning, security holes, a presidential order. Every list has the "
+                   "newest first.",
     "about.how.3": "Times are Eastern. World time (UTC) is under “Details”.",
     "about.owners": "Headlines, short quotes and links belong to their publishers.",
     "about.how.guess": "There is one exception: our own guess about the US and Russia. It is made by a fixed checklist, "

@@ -126,6 +126,21 @@ class Headline(unittest.TestCase):
         self.assertRegex(first("post", only(*[ev for ev in state("update")["events"] if ev["kind"] == "update"]))[0], "^u-")
 
 
+class TopLine(unittest.TestCase):
+    def test_the_order_the_about_text_gives(self):
+        """Take away what leads, one kind after the other."""
+        self.assertIn("then an internet outage, a raised travel warning, security holes, a presidential order",
+                      part(render.page(state("nothing")), "about"))
+        data, seen = everything(), []
+        for s in data["sources"]:
+            s.update(stale=False, error=None)
+        for kind in ("outage", "advisory", "exploited_flaw", "presidential"):
+            head = render.page(data).split("<h1>")[1].split("</h1>")[0]
+            seen.append(re.search('data-open="([a-z]+)', head).group(1))
+            data["events"] = [ev for ev in data["events"] if ev["kind"] != kind]
+        self.assertEqual([{"outages": "o"}.get(s, s) for s in seen], ["o", "t", "cyber", "washington"])
+
+
 class Late(unittest.TestCase):
     def test_one_missed_try_is_not_told_as_a_long_silence(self):
         data = state("nothing")
