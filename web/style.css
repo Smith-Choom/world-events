@@ -82,6 +82,8 @@ h1{font-size:2.5rem;line-height:1.12;letter-spacing:0}h1 a{text-decoration-thick
 .board.on .slot{display:block;overflow:visible}.board.on :is(.rows,.mapcol),main:has(.board.on) .status,html.shut:has(dialog[open]) .wrap{display:none}.board.on .rail{grid-column:1}
 html.shut{overflow:visible}dialog[open]{position:absolute;inset:0 0 auto;width:auto;max-width:none;height:auto;max-height:none;overflow:visible}dialog::backdrop{display:none}}
 dialog:not([open]){display:none}
+/* a very small screen, or one enlarged to 200%: the button shows "Back" and is still read out in full */
+@media(max-width:14em){.close span{display:none}}
 @media(max-width:14em){.nb{white-space:normal}}
 @media(max-width:14em){.legend{padding-inline:.4rem}.legend span{gap:.3rem}}
 /* large attacks stand first; the security holes follow under their own line */

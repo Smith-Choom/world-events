@@ -66,6 +66,13 @@ class LookTest(unittest.TestCase):
         beside = rem(r"\.upd\{order:0;flex:1 1 ([\d.]+)rem") + rem(r"\(max-width:22rem\)\{\.disp\{max-width:([\d.]+)rem") + 2 * .21 + 2 * .12
         self.assertGreaterEqual(narrow, beside)
 
+    def test_the_way_back_is_short_on_a_very_small_screen_and_named_in_full(self):
+        buttons = re.findall(r'<button type="button" class="close" aria-label="Back to the overview">(.*?)</button>',
+                             read("template.html"))
+        self.assertEqual(buttons, ["Back<span> to the overview</span>"] * 2)
+        rule = re.search(r"@media\(max-width:14em\)\{\.close span\{([^}]*)\}", read("style.css")).group(1)
+        self.assertEqual(rule, "display:none")  # the button's label still says it in full
+
     def test_the_font_is_small_and_travels_with_its_licence(self):
         with open(os.path.join(WEB, "lettering.woff2"), "rb") as f:
             font = f.read()
