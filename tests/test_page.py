@@ -430,7 +430,7 @@ class Sentences(unittest.TestCase):
         data["advisories"] = {"since": "2026-12-23T12:00:00Z"}
         self.assertIn("since we started comparing on Dec 23.", row(render.page(data), "travel"))
         data["advisories"] = {"since": "2026-12-01T12:00:00Z"}
-        self.assertIn("No country has moved up or down in the last 7 days.", row(render.page(data), "travel"))
+        self.assertIn("No country’s warning level has changed in the last 7 days.", row(render.page(data), "travel"))
 
     def test_orders_and_bills(self):
         page = render.page(only(order()))

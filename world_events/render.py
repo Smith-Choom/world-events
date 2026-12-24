@@ -1424,7 +1424,7 @@ class Page:
                 line = m(line, " ", self.same_words())
             if updates:
                 line = m(line, " ", w("row.outage.also", org=updates[0]["said"]["said_by"], n_updates=self.n_updates()))
-            return str(len(outages)), "", line
+            return "%d reported" % len(outages), "", line
         going = [x for x in self.long if x.get("open")]
         if going:
             x = going[0]
@@ -1480,7 +1480,7 @@ class Page:
             line = w("row.cyber.work")
         else:
             line = w("row.cyber.plain")
-        return str(len(self.flaws)), "", line
+        return "%d new" % len(self.flaws), "", line
 
     def travel_row(self):
         if not self.travel:
