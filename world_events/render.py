@@ -986,7 +986,7 @@ class Page:
         lead = w("dip.what", regions=m(regions, ", ", country) if regions else country)
         body = m(p(lead, "lead"), self.rows(rows), p(self.charts(x), "links"), self.guess(x["id"]),
                  self.details(m(p(w("dip.measured")), tag("ul", m(*spans)))), self.back("dips"))
-        head = m(tag("span", w("dip.title", country=country), cls="t"), tag("span", state, cls="st"))
+        head = m(tag("h3", w("dip.title", country=country), cls="t"), tag("span", state, cls="st"))
         return tag("details", m(tag("summary", head), tag("div", body)), cls="item dip",
                    id="dip-" + x["places"][0]["country"])
 

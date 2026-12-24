@@ -300,6 +300,17 @@ class Map(unittest.TestCase):
         self.assertEqual(name("NG", "Lagos", "Lagos, Nigeria"), "Lagos, Nigeria")
         self.assertEqual(name("IQ", None, "Iraq"), "Iraq")
 
+    def test_no_heading_level_is_skipped(self):
+        data = everything()
+        data["guesses"] = {x["id"]: {"kind": "dip", "rule": 8, "tag": "", "step": "Cannot tell", "words": ""}
+                           for x in data["signals"]}
+        self.assertIn(words.T["guess.title"], part(render.page(data), "dips"))
+        for made in (render.page(data), render.how()):
+            levels = [int(n) for n in re.findall("<h([1-6])", made)]
+            self.assertIn(2, levels)
+            for before, level in zip([1] + levels, levels):
+                self.assertLessEqual(level, before + 1)
+
     def test_a_dip_names_the_country_once(self):
         page = render.page(state("index"))
         self.assertNotIn("Hong Kong, Hong Kong", page)
