@@ -6,6 +6,7 @@ import base64
 import hashlib
 import html
 import os
+import re
 import shutil
 import string
 
@@ -238,7 +239,7 @@ class Page:
                        key=lambda ev: (ev["started"][:10], ev["outlets"], ev["id"]), reverse=True)
         self.attacks = [ev for ev in large if ev["area"] == "cyber"]
         self.forces = [ev for ev in large if ev["area"] == "military"]
-        self.ids, self.by_id = {}, {}
+        self.ids, self.by_id, self.lists = {}, {}, set()
         for prefix, group in (("o", self.outages + self.long), ("u", self.updates), ("t", self.travel), ("b", large)):
             for ev in group:
                 self.ids[ev["id"]] = _ident(prefix, ev)
@@ -1595,7 +1596,7 @@ class Page:
     # ---- the map
 
     def markers(self):
-        """(point, address on the page, sign, class, name on the map, name read out). Known places only."""
+        """(point, address on the page, sign, class, name on the map, name read out, place, its entries). Known places only."""
         found = []
 
         def add(x, sign, cls):
@@ -1608,7 +1609,7 @@ class Page:
                 name = place_name(place)
                 if name == words.REGIONS[("US", "Washington")]:
                     name = brief(name)
-                found.append((at, self.ids[x["id"]], sign, cls, name, self.title(x)))
+                found.append((at, self.ids[x["id"]], sign, cls, name, self.title(x), place, [x]))
 
         for x in self.outages + [ev for ev in self.long if ev.get("open")]:
             add(x, "!", "al")
@@ -1618,7 +1619,7 @@ class Page:
             at = x.get("places") and worldmap.point({"country": x["places"][0]["country"]})
             if at:
                 found.append((at, self.ids[x["id"]], "!", "al", x["country"] + ": travel",
-                              w("travel.title", country=x["country"])))
+                              w("travel.title", country=x["country"]), x["places"][0], [x]))
         spots = {}  # one marker for a country and kind: the newest large event, and how many there are
         for x in self.attacks + self.forces:
             for place in x["places"]:
@@ -1631,21 +1632,66 @@ class Page:
             if at:
                 found.append((at, self.ids[x["id"]], "!", "al", name if n == 1 else w("big.pin", place=name, n=n),
                               w("big.pin.one", place=name, title=x["title"]) if n == 1
-                              else w("big.pin." + area, place=name, n=n, title=x["title"])))
+                              else w("big.pin." + area, place=name, n=n, title=x["title"]),
+                              place, [other for other, _ in group]))
         for group in self.groups:
             place = group[0]["places"][0]
             at = worldmap.point({"country": place["country"]})
             if at:
-                found.append((at, "dip-" + place["country"], "?", "q", country_of(place), self.title(group[0])))
+                found.append((at, "dip-" + place["country"], "?", "q", country_of(place), self.title(group[0]),
+                              place, group))
         return found
+
+    def together(self, pins):
+        """One marker for a country or region in place of several of one kind, and the list it opens.
+
+        pins: (number, marker) of one half of the map. The page holds every such marker that could be needed;
+        the script shows one only where a map is too small for the single ones. Without it they stay away."""
+        sets = {}
+        for number, marker in pins:
+            for level, area in enumerate((country_of(marker[6]),) + worldmap.AREAS.get(marker[6]["country"], ())):
+                sets.setdefault((level, marker[3], area), []).append((number, marker))
+        marks, panels, names, seen = [], [], [], set()
+        for (level, cls, area), members in sorted(sets.items(), key=lambda s: (s[0][0], len(s[1]))):
+            numbers = " ".join(number for number, _ in members)
+            if len(members) < 2 or numbers in seen:
+                continue
+            seen.add(numbers)
+            ident = "map-%s-%s" % (cls, re.sub("[^a-z]+", "-", area.lower()))
+            while ident in self.lists:  # "North America" with and without the Caribbean, or both halves of the map
+                ident += "-2"
+            self.lists.add(ident)
+            n = len({x["id"] for _, marker in members for x in marker[7]})
+            what = w("map.many." + cls, place=area, n=n)
+            marks.append(tag("a", m(tag("i", members[0][1][2]), tag("b", w("big.pin", place=area, n=n))),
+                             cls="pin %s many" % cls, id="on-" + ident, href="#" + ident, data_open=ident, data_of=numbers,
+                             aria_label=w("map.many.open", what=what)))
+            countries = {}
+            for _, marker in members:
+                countries.setdefault(country_of(marker[6]), []).append(marker)
+            rows = []
+            for country, found in sorted(countries.items(), key=lambda c: str(c[0])):
+                if cls == "q":
+                    drops = len(found[0][7])
+                    lines = [go(w("map.many.drops", n=drops) if drops > 1 else w("map.many.drop"), found[0][1])]
+                else:
+                    lines = [go(x["title"] if x.get("area") else self.title(x), self.ids[x["id"]])
+                             for x in {x["id"]: x for marker in found for x in marker[7]}.values()]
+                rows.append(tag("li", m(strong(country), *[tag("span", line, cls="go2") for line in lines])))
+            panels.append(tag("section", m(tag("h2", w("map.many")), tag("h3", what), p(w("map.many.lead")),
+                                           tag("ul", m(*rows), cls="lst")), cls="panel many", id=ident, tabindex="-1"))
+            names.append(tag("p", m(strong(what), ": ", join(sorted(map(str, countries))), "."),
+                             cls="names", data_for=ident))
+        return marks, panels, names
 
     def map(self, land):
         """The map, and the style rules that put its markers in place."""
-        markers, rules, halves = self.markers(), [], []
+        markers, rules, halves, lists, names = self.markers(), [], [], [], []
         for index, (west, east, label) in enumerate(worldmap.HALVES):
             x0, width = worldmap.left(west), worldmap.left(east) - worldmap.left(west)
-            pins = []
-            for at, ident, sign, cls, name, spoken in markers:
+            pins, own = [], []
+            for marker in markers:
+                at, ident, sign, cls, name, spoken = marker[:6]
                 if not (west <= at[0] < east or (index == 1 and at[0] == east)):
                     continue
                 x, y = worldmap.xy(*at)
@@ -1654,6 +1700,9 @@ class Page:
                                                               y / worldmap.HEIGHT * 100))
                 pins.append(tag("a", m(tag("i", sign), tag("b", name)), cls="pin " + cls, id=number,
                                 href="#" + ident, data_open=ident, aria_label=spoken))
+                own.append((number, marker))
+            marks, found, said = self.together(own)
+            pins, lists, names = pins + marks, lists + found, names + said
             defs = Markup('<defs><path id="land" d="%s"/></defs>' % e(land)) if index == 0 else ""
             svg = Markup('<svg viewBox="%.1f 0 %.1f %d" role="img" aria-label="%s">%s<use href="#land"/></svg>'
                          % (x0, width, worldmap.HEIGHT, e(label), defs))
@@ -1664,16 +1713,16 @@ class Page:
                                           ("q", "?", "Internet drop, cause unknown"))
                   if any(marker[3] == cls for marker in markers)]
         return (m(tag("div", m(*halves), cls="map"),
-                  p(m(*legend) if legend else "Nothing to mark on the map right now.", "legend")),
-                Markup("".join(rules)))
+                  p(m(*legend) if legend else "Nothing to mark on the map right now.", "legend"), *names),
+                Markup("".join(rules)), lists)
 
     def html(self, shell, land):
         built, hours = self.data["built_at"], int(self.data["page_stale_hours"])
         band = tag("p", w("old.band", when=when(built), date=dd(built)), cls="band", data_old=built, data_hours=hours)
         band = Markup(band.replace("<p ", "<p hidden ", 1))
-        drawn, rules = self.map(land)
+        drawn, rules, lists = self.map(land)
         panels = [self.outage_panel(), self.cyber_panel(), self.travel_panel(), self.washington_panel(),
-                  self.dip_panel(), self.about_panel()] + ([self.usru_panel()] if self.usru else [])
+                  self.dip_panel(), self.about_panel()] + ([self.usru_panel()] if self.usru else []) + lists
         digest = base64.b64encode(hashlib.sha256(rules.encode("utf-8")).digest()).decode("ascii")
         return shell.substitute(
             style_hash=digest, pins=rules, band=band,

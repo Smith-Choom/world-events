@@ -192,6 +192,15 @@ T = {
     "big.pin.cyber": "{place}: {n} large cyber attacks. The newest: {title}",
     "big.pin.one": "{place}: {title}",
     "big.pin.military": "{place}: {n} large military events. The newest: {title}",
+    # One marker for a region, where a small map has no room for each country
+    "map.many": "On the map",
+    "map.many.lead": "Here the map has no room for a mark in each country, so one mark stands for all of them.",
+    "map.many.al": "{place}: {n} reported",
+    "map.many.up": "{place}: {n} updates, no outage confirmed",
+    "map.many.q": "{place}: {n} internet drops, cause unknown",
+    "map.many.open": "{what}. Opens a list by country.",
+    "map.many.drops": "{n} internet drops",
+    "map.many.drop": "1 internet drop",
     "big.attacks": "Cyber attacks and threats",
     "big.holes": "Security holes hackers are using",
     # Travel

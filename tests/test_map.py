@@ -1,0 +1,178 @@
+"""Many markers on a small map: each stays on its own country, or one marker with a list stands for a region."""
+import html
+import json
+import os
+import random
+import re
+import shutil
+import subprocess
+import unittest
+
+from test_large import QUOTES, data_with, entry, page
+from test_page import BAD, Tags, everything, text
+from world_events import render, words, worldmap
+
+EUROPE = ["Belgium", "Luxembourg", "Spain", "Portugal", "Romania", "Ukraine", "United Kingdom"]
+PROGRAM = r"""
+const s=require('fs').readFileSync(process.argv[1],'utf8'),a=s.indexOf('function arrange('),b=s.indexOf('/* arranged */');
+const arrange=new Function(s.slice(a,b)+';return arrange')();
+const out=JSON.parse(require('fs').readFileSync(0,'utf8')).map(t=>{const m=arrange(t.P,t.G.map(of=>({of})),t.w,t.h,[]);
+return {small:m.small,on:m.on.map(n=>({X:n.X,Y:n.Y,s:n.s,of:n.of,al:n.al,g:!!n.g}))}});console.log(JSON.stringify(out))"""
+
+
+class Stub:
+    """As much of a page as `together` needs."""
+    def __init__(self):
+        self.lists, self.ids = set(), {}
+
+    def title(self, x):
+        return x["id"]
+
+
+def cases(sets, widths):
+    """(markers, groups) of made-up days in real places, on both halves of the map, as the page would draw them."""
+    made = []
+    for chosen in sets:
+        for west, east, _ in worldmap.HALVES:
+            own = []
+            for country, cls in chosen:
+                at = worldmap.point({"country": country})
+                if at and west <= at[0] < east:
+                    x = {"id": country + cls}
+                    own.append(("pin%d" % len(own), (at, "a", "!" if cls == "al" else "?", cls, country, country, {"country": country}, [x])))
+            stub = Stub()
+            stub.ids = {marker[7][0]["id"]: "a" for _, marker in own}
+            marks = render.Page.together(stub, own)[0]
+            groups = [[int(n[3:]) for n in g.split()] for g in re.findall('data-of="([^"]+)"', "".join(marks))]
+            x0, width = worldmap.left(west), worldmap.left(east) - worldmap.left(west)
+            for w in widths:
+                scale = w / width
+                made.append({"w": w, "h": worldmap.HEIGHT * scale, "G": groups, "P": [
+                    {"x": (worldmap.xy(*m[0])[0] - x0) * scale, "y": worldmap.xy(*m[0])[1] * scale,
+                     "s": 15 if m[3] == "al" else 13, "al": m[3] == "al"} for _, m in own]})
+    return made
+
+
+def drawn(made):
+    done = subprocess.run(["node", "-e", PROGRAM, os.path.join(render.WEB, "app.js")], input=json.dumps(made),
+                          capture_output=True, text=True, timeout=100)
+    if done.returncode:
+        raise AssertionError(done.stderr[-600:])
+    return json.loads(done.stdout)
+
+
+def places(*names, **kw):
+    return data_with(*[entry(i + 1, place=name) for i, name in enumerate(names)], **kw)
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class Where(unittest.TestCase):
+    """Half a map is 280 pixels wide on the smallest phone we support, up to about 660 on a tablet."""
+    WIDTHS = (280, 310, 335, 350, 390, 485, 548, 660)
+
+    @classmethod
+    def setUpClass(cls):
+        chance = random.Random(24)
+        known = sorted(c for c in worldmap.POINTS["countries"] if worldmap.point({"country": c}))
+        europe = [c for c in known if "Europe" in worldmap.AREAS.get(c, ())]
+        sets = [[(c, chance.choice(("al", "q"))) for c in chance.sample(known, n)] for n in (1, 3, 8, 14, 20, 30) for _ in range(5)]
+        sets += [[(c, chance.choice(("al", "al", "q"))) for c in chance.sample(europe, n)] for n in (2, 5, 9, 14) for _ in range(5)]
+        sets.append([(c, "al") for c in known])
+        cls.made = cases(sets, cls.WIDTHS) + cases(sets[::3], (140, 160, 200))
+        cls.done = drawn(cls.made)
+
+    def each(self):
+        for map_, now in zip(self.made, self.done):
+            for mark in now["on"]:
+                yield map_, now, mark
+
+    def test_the_point_of_its_country_stays_under_every_marker(self):
+        """The limit: half the marker's own size. A marker for a region stands on one of its own countries."""
+        for map_, _, mark in self.each():
+            far = min(((mark["X"] - map_["P"][i]["x"]) ** 2 + (mark["Y"] - map_["P"][i]["y"]) ** 2) ** .5 for i in mark["of"])
+            corner = (min(mark["X"], map_["w"] - mark["X"]) <= mark["s"] + .01 and
+                      min(mark["Y"], map_["h"] - mark["Y"]) <= mark["s"] + .01)  # South Georgia: on the map comes first
+            self.assertLessEqual(far, mark["s"] + (1 if corner else .01), (map_["w"], mark))
+
+    def test_no_marker_covers_another(self):
+        for map_, now in zip(self.made, self.done):
+            if map_["w"] < 280:
+                continue
+            for i, a in enumerate(now["on"]):
+                for b in now["on"][:i]:
+                    over = a["s"] + b["s"] - max(abs(a["X"] - b["X"]), abs(a["Y"] - b["Y"]))
+                    self.assertLessEqual(over, 3, (map_["w"], a, b))
+
+    def test_every_country_stands_there_once_and_the_two_kinds_stay_apart(self):
+        for map_, now in zip(self.made, self.done):
+            self.assertEqual(sorted(i for mark in now["on"] for i in mark["of"]), list(range(len(map_["P"]))))
+        grouped = 0
+        for map_, _, mark in self.each():
+            self.assertEqual({map_["P"][i]["al"] for i in mark["of"]}, {mark["al"]})
+            grouped += mark["g"]
+        self.assertGreater(grouped, 50)
+
+    def test_markers_with_room_stay_as_they_are(self):
+        few = cases([[("US", "al"), ("JP", "al"), ("AU", "q"), ("ZW", "q"), ("GB", "al"), ("AR", "q")]], self.WIDTHS)
+        for map_, now in zip(few, drawn(few)):
+            for i, mark in enumerate(now["on"]):
+                self.assertEqual((mark["of"], mark["g"], mark["X"], mark["Y"]), ([i], False, map_["P"][i]["x"], map_["P"][i]["y"]))
+
+
+class Lists(unittest.TestCase):
+    def test_every_country_has_a_region(self):
+        without = {c for c in worldmap.POINTS["countries"] if c not in worldmap.AREAS}
+        self.assertLessEqual(without, {"AQ", "HM", "RU", "TF"})
+
+    def test_a_region_lists_each_country_and_its_entries(self):
+        data = places(*EUROPE)
+        made = render.page(data)
+        tags = Tags(made)
+        self.assertIn('aria-label="Europe: 7 reported. Opens a list by country."', made)
+        self.assertIn("<b>Europe: 7</b>", made)
+        said = made[made.index('id="map-al-europe"'):]
+        said = said[:said.index("</section>")]
+        self.assertEqual([text(x) for x in re.findall("<strong>(.*?)</strong>", said)], sorted(EUROPE))
+        for number in range(1, 8):
+            self.assertIn("Madeup %d hit by a cyberattack" % number, said)  # its headline, never "Internet outage in …"
+        self.assertLessEqual({h[1:] for h in tags.hrefs if h.startswith("#") and h != "#"} | set(tags.opens), set(tags.ids))
+        self.assertEqual(len(tags.ids), len(set(tags.ids)))
+
+    def test_two_attacks_in_one_country_count_as_two(self):
+        made = render.page(places("Belgium", "Belgium", "Luxembourg"))
+        self.assertIn("<b>Western Europe: 3</b>", made)
+
+    def test_reported_and_measured_have_a_number_each(self):
+        made = render.page(data_with(*[entry(i, place=c) for i, c in enumerate(EUROPE, 1)], data=everything()))
+        kinds = {number: kind for kind, number in re.findall('class="pin (al|up|q)" id="(pin[0-9]+)"', made)}
+        groups = re.findall('class="pin (al|up|q) many"[^>]*data-of="([^"]+)"', made)
+        self.assertTrue(groups)
+        for kind, members in groups:
+            self.assertEqual({kinds[number] for number in members.split()}, {kind})
+        self.assertNotEqual(words.T["map.many.al"], words.T["map.many.q"])
+
+    def test_hostile_text_stays_text(self):
+        data = places("Belgium", "Luxembourg", "Spain")
+        for ev in data["big"]["events"]:
+            ev.update(title=BAD, publisher=BAD)
+        made = render.page(data)
+        self.assertIn("map-al-europe", made)
+        self.assertNotIn(BAD, made)
+        self.assertFalse({a for a in Tags(made).attributes if a.startswith("on")})
+
+    def test_without_the_script_the_map_is_as_before_and_on_paper_the_countries_are_named(self):
+        with open(os.path.join(render.WEB, "style.css"), encoding="utf-8") as f:
+            style = f.read()
+        self.assertRegex(style, r"\.pin\.in,\.pin\.many:not\(\.on\),\.names,html:not\(\.js\) \.panel\.many\{display:none\}")
+        self.assertRegex(style, r"@media print\{\.names\.on\{display:block")
+        made = render.page(places(*EUROPE))
+        self.assertEqual(set(re.findall('<a class="pin [a-z]+ many([^"]*)"', made)), {""})  # none is "on" by itself
+        names = html.unescape(text(re.search('<p class="names" data-for="map-al-europe">(.*?)</p>', made).group(1)))
+        self.assertEqual(names, "Europe: 7 reported: " + ", ".join(sorted(EUROPE)[:-1]) + " and United Kingdom.")
+
+    def test_one_place_needs_no_list(self):
+        self.assertNotIn(" many", re.sub("many [a-z]", "", page(entry(place="Belgium"))))
+
+
+if __name__ == "__main__":
+    unittest.main()
