@@ -400,7 +400,7 @@ class Page:
                                  told, self.over(x), *later))]
         if chart.get("places"):
             rows.append(("How bad", self.how_bad(chart)))
-        rows += [("Likely cause", likely), ("How sure is this?", sure)] + self.same_row(x)
+        rows += [("What caused it?", likely), ("How sure is this?", sure)] + self.same_row(x)
         n = len(x.get("related_news", []))
         if n:
             see = go(w("outage.related.see" if n > 1 else "outage.related.see.one"), "outages-rel")
@@ -447,8 +447,11 @@ class Page:
                       for q in x["quotes"] if q["side"] == side]
             if quotes:
                 rows.append((w("big.says." + side), m(*quotes)))
-        rows.append(("Likely cause", w("outage.cause.none")))
-        unknown = [t for t in x["unknown"] if t in listed.NOT_KNOWN.values()]
+        # An attack has somebody behind it, not a cause; a truce or a strike gets neither line. Nothing is implied.
+        nobody = listed.NOT_KNOWN["who"] in x["unknown"]
+        if nobody or topic == "cyber":
+            rows.append(("Who did it?", w("big.doer.unknown" if nobody else "big.doer.see")))
+        unknown = [t for t in x["unknown"] if t in listed.NOT_KNOWN.values() and t != listed.NOT_KNOWN["who"]]
         if unknown:
             rows.append(("What is not known", " ".join(unknown)))
         orgs = x["reported_by"]
@@ -939,7 +942,7 @@ class Page:
         if ratios:
             size = m(w("dip.size", k=max(1, min(10, round((1 - min(ratios)) * 10)))), " ", size)
         rows = [("Where", m(regions, ", ", country) if regions else country), ("Since when", since),
-                ("Likely cause", w("outage.cause.none"))] + self.same_row(x) + [
+                ("What caused it?", w("dip.cause.none"))] + self.same_row(x) + [
                 ] + self.usual(x) + [("How big", size), ("How sure is this?", w("sure.machine"))]
         spans = [tag("li", w("dip.span", title=ev["title"], start=utc(ev["started"]),
                              end=utc(ev["ended"]) if ev.get("ended") else "still going")) for ev in group]

@@ -122,7 +122,7 @@ Seen on real data and **not** changed (for the two-week review):
 - State: the "due to ..." sentence
 - CISA: `shortDescription`, labelled "What the flaw is", not "cause"
 
-`quote`, `said_by` and `link` are all required or the build fails. Otherwise the page says "No explanation found yet".
+`quote`, `said_by` and `link` are all required or the build fails. Otherwise the page says "We have found no reported cause yet"; for a drop it says that a measurement does not show why. A cyber attack has the line "Who did it?" instead, and a military event only when that is not known.
 
 NetBlocks words such as "amid" describe what was happening at the time, not proof. The page therefore shows "NetBlocks says:" and the quote, never "Cause: storm".
 
@@ -270,7 +270,7 @@ Flight tracking, accounts, paid services, ThousandEyes, AI summaries, non-Englis
 
 ## 11. Test plan for step 5
 - **Matching:** saved real records for the Washington, Paraguay, Pavlodar and Sri Lanka outages must merge or stay apart as expected; the two Argentine provinces must not group; the Nigerian terrorism headline must not appear.
-- **Cause:** no alert without a quote, name and link; `UNKNOWN` must show "No explanation found yet"; news must never fill it.
+- **Cause:** no alert without a quote, name and link; `UNKNOWN` must show "We have found no reported cause yet"; news must never fill it.
 - **False alarms:** the saved 62-country IODA burst must produce no alerts and one notice.
 - **Failed sources:** each source in turn raises a simulated timeout, returns 403, returns nothing, or returns broken data; the page must still publish. A request that really hangs (a local server that never answers) is tested for the time budget, the news files and the bill lookups.
 - **Notices:** one issue per failure, closed on recovery, a stranger's issue left alone. Tested against a stand-in for `gh`; no real issue has been opened or closed yet. The notice about a page that is not published has not run on GitHub yet either.

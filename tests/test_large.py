@@ -95,7 +95,7 @@ class Opened(unittest.TestCase):
         made = part(page(entry()), "cyber")
         self.assertIn("Our search found this, and we approved it before it went on the page.", made)
         self.assertIn("One of us added this by hand.", part(page(entry(found="hand")), "cyber"))
-        self.assertIn("No explanation found yet.", made)
+        self.assertIn("Who did it? Not known yet.", made)
         self.assertNotIn("What the one attacked says", made)
         self.assertIn('href="https://news.example.com/1"', page(entry()))
 
@@ -142,6 +142,19 @@ class GuessQuote(unittest.TestCase):
         made = part(render.page(data), "cyber")
         self.assertNotIn("“”", made)
         self.assertIn("The words used by Example Times.", made)
+
+
+class NoCause(unittest.TestCase):
+    def test_each_kind_has_its_own_words(self):
+        """An attack: who did it. A military event: only when nobody is known. Never a cause."""
+        for area, topic in (("cyber", "cyber"), ("military", "washington")):
+            known, unknown = (part(page(entry(area=area, not_known=n)), topic) for n in ([], ["who", "when"]))
+            self.assertIn("Who did it? Not known yet.", unknown)
+            self.assertNotIn("It is not known who did it", unknown)
+            self.assertEqual("Who did it? The reports linked below may say." in known, area == "cyber")
+            self.assertEqual("Who did it?" in known, area == "cyber")
+            for made in (known, unknown):
+                self.assertNotRegex(made.split("Everything on")[0], "(?i)likely cause|what caused it|no explanation|reported cause")
 
 
 class Refusing(unittest.TestCase):

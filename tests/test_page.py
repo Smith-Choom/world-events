@@ -386,7 +386,7 @@ class Sentences(unittest.TestCase):
         self.assertIn("Cloudflare Radar lists it as: “Cable cut”", page)
         self.assertIn("Read the record at Cloudflare Radar", page)
         self.assertNotIn("It does not prove the cause.", page)
-        self.assertIn("No explanation found yet.", part(render.page(only(outage())), "outages"))
+        self.assertIn("We have found no reported cause yet.", part(render.page(only(outage())), "outages"))
 
     def test_how_sure_and_narrower(self):
         page = part(render.page(only(outage(confidence="multiple_sources", narrower=True,

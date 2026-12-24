@@ -46,7 +46,7 @@ class Cloudflare(Folder):
     def test_an_unknown_cause_is_never_shown_as_a_cause(self):
         events, page = self.only(note(1, "2026-12-22T10:00:00Z", "UNKNOWN", ["PY"]))
         self.assertIsNone(events[0]["cause"])
-        self.assertIn("No explanation found yet.", part(page, "outages"))
+        self.assertIn("We have found no reported cause yet.", part(page, "outages"))
         self.assertNotIn("Unknown", part(page, "outages"))
 
     def test_an_ended_one_is_not_going_on_and_an_old_one_is_left_out(self):

@@ -427,7 +427,7 @@ class LabelAndFilterLog(Folder):
                 self.assertEqual((event["kind"], event["cause_label"]), ("presidential", ""))
         page = read(self.folder, "index.html")
         self.assertIn("NetBlocks says: “", page)
-        self.assertIn(">No explanation found yet.<", page)
+        self.assertIn(">Not known. A measurement shows that networks went quiet, not why.<", page)
 
     def test_each_drop_let_through_is_logged_with_why(self):
         internet = Internet()

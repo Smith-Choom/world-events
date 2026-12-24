@@ -36,7 +36,7 @@ T = {
     "row.unsure": "{org} has not answered since {date}.",
     "row.unsure.never": "{org} has not answered yet.",
     "row.outage.one": "{place}. The report says what may be behind it.",
-    "row.outage.nocause": "{place}. No explanation found yet.",
+    "row.outage.nocause": "{place}. We have found no reported cause yet.",
     "row.outage.noplace": "Place not given",
     "row.outage.many": "{places}.",
     "row.outage.more": "{n} more",
@@ -91,7 +91,7 @@ T = {
     "outage.later": "{org} posted again on {date}: “{quote}”",
     "outage.cause": "{org} says: “{quote}”",
     "outage.cause.listed": "{org} lists it as: “{quote}”",
-    "outage.cause.none": "No explanation found yet.",
+    "outage.cause.none": "We have found no reported cause yet.",
     "outage.cause.amid": "“Amid” tells us what else was going on. It does not prove the cause.",
     "outage.same": "This may be the same event as {entry}. We have not confirmed it, so we list both.",
     "outage.same.item": "{title}, reported by {orgs}",
@@ -130,6 +130,7 @@ T = {
     "dip.days.each": "IODA marked a drop on {n} of the past 30 days in each of these places.",
     "dip.days.list": "Days with a drop, of the past 30, by IODA’s record: {places}.",
     "dip.days.common": "Drops are common here, so one more says little.",
+    "dip.cause.none": "Not known. A measurement shows that networks went quiet, not why.",
     "dip.see": "See the {n} with no explanation yet",
     # Security holes
     "cyber.intro": "A security hole is a mistake in a program that lets hackers in. CISA, the US cybersecurity agency, "
@@ -167,6 +168,8 @@ T = {
     "big.lead.rule": "Our fixed rule found this in news headlines. Nobody has checked it.",
     "big.when": "Made known {ago}on {date}.",
     "big.where.none": "The headlines do not say where.",
+    "big.doer.unknown": "Not known yet.",
+    "big.doer.see": "The reports linked below may say.",
     "big.sure.one": "One source reports it: {orgs}.",
     "big.sure": "{n} sources report it: {orgs}.",
     "big.unconfirmed": "No quote here shows the one attacked confirming it.",
@@ -254,7 +257,9 @@ T = {
     "about.never": "Has not answered yet.",
     "about.working": "Working. Last checked at {time}.",
     "about.missed": "Did not answer on the last try. Last answered on {time}.",
-    "about.how.1": "It shows what others report, with links. If no report we match gives a cause, it says “No explanation found yet”.",
+    "about.how.1": "It shows what others report, with links. A cause stands here only in the words of a report, with its source. "
+                   "If we have found none, the page says so. For attacks and military events it names no cause and no "
+                   "reason: the reports it links to may.",
     "about.how.2": "The most important alert comes first. Points are given for the kind of alert, how recent it is and how "
                    "widespread.",
     "about.how.3": "Times are Eastern. World time (UTC) is under “Details”.",
