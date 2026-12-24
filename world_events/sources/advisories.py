@@ -132,7 +132,7 @@ def note(data, now):
 
 
 def events(data, now):
-    out = []
+    out, seen = [], {}
     for c in data["records"]:
         code = _code(c["name"])
         places = [{"country": code, "region": None, "name": c["name"]}] if code else []
@@ -141,6 +141,9 @@ def events(data, now):
         facts = ["It was Level %d: %s." % (c["old"], WORDS[c["old"]]),
                  "The level changed between our checks of %s and %s." % (when(c["after"]), when(c["noticed"]))]
         rid = "advisory:%s:%s:%d" % (re.sub(r"\W+", "-", fold(c["name"])), c["day"], c["level"])
+        seen[rid] = seen.get(rid, 0) + 1
+        if seen[rid] > 1:  # the same step a second time on one day
+            rid += ":%d" % seen[rid]
         out.append(policy.event(
             "advisory", rid, NAME, title, c["day"], c["noticed"][:10], POINTS[c["level"]], c["link"],
             "State Department advisory", causes=[policy.cause(c["reason"], "State Department", c["link"])]

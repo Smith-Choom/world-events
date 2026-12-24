@@ -14,6 +14,7 @@ import zlib
 USER_AGENT = "world-events/1.0"
 TIMEOUT = 30
 MAX_BYTES = 12 * 1024 * 1024
+UNPACKED = 16 * 1024 * 1024  # the largest real answer of 2026-12-24 was 2 MB
 SECRET_HEADERS = ("authorization", "x-api-key")
 
 
@@ -74,7 +75,7 @@ def _once(url, headers, max_bytes, timeout):
             raise http.client.IncompleteRead(b"")
         body = b"".join(chunks)
         if (resp.headers.get("Content-Encoding") or "").lower() == "gzip":
-            body = _gunzip(body, max_bytes * 8)
+            body = _gunzip(body, min(max_bytes * 8, max(max_bytes * 2, UNPACKED)))
         return resp.status, body
 
 

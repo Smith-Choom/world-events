@@ -4,6 +4,11 @@ name: Publish page
 # Settings > Pages > Unpublish site (see README.md).
 on:
   workflow_dispatch:
+    inputs:
+      test:
+        description: Run the tests first (a failing test stops this run)
+        type: boolean
+        default: true
   schedule:
     - cron: "22,52 * * * *"
 
@@ -26,9 +31,9 @@ jobs:
         with:
           persist-credentials: false
 
-      # By hand only, so a test can never stop the scheduled page.
+      # Only when a person starts the run, so a test can never stop the regular page: the Mac's half-hourly start sends test=false.
       - name: Test
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.test
         run: python3 -m unittest discover -s tests -t tests
 
       - name: Get the spare copy of the memory

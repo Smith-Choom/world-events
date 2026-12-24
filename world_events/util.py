@@ -2,6 +2,7 @@
 import datetime as dt
 import math
 import re
+import sys
 import unicodedata
 import urllib.parse
 from zoneinfo import ZoneInfo
@@ -72,13 +73,18 @@ def when(text, precision="minute"):
         utc_day, t.hour, t.minute)
 
 
+_PILE = re.compile("[%s]{5,}" % "".join(
+    c for c in map(chr, range(0x300, sys.maxunicode + 1)) if unicodedata.category(c) in ("Mn", "Me")))
+
+
 def clean(text, cap=300):
     """Plain one-line text: no control, hidden or direction-changing characters."""
     if not isinstance(text, str):
         return ""
     text = "".join(" " if c.isspace() else c for c in text
                    if c.isspace() or unicodedata.category(c) not in ("Cc", "Cf", "Cs", "Co", "Cn"))
-    text = " ".join(text.split())
+    # Accents piled on one letter would run over the lines around it; real writing needs at most four.
+    text = _PILE.sub(lambda m: m.group()[:4], " ".join(text.split()))
     return text if len(text) <= cap else text[:cap - 1].rstrip() + "…"
 
 
