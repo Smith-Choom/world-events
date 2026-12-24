@@ -788,6 +788,25 @@
    "who": "UK Foreign Office",
    "link": "https://www.gov.uk/government/news/uk-enforces-new-sanctions-against-russia-for-cyber-attack-on-german-parliament",
    "by": "the UK government"
+  },
+  {
+   "thread": "transport",
+   "date": "2014",
+   "side": "russia",
+   "unit": "Russia",
+   "status": "attributed",
+   "text": "Explosions in an ammunition warehouse in Vrbětice, Czech Republic.",
+   "quote": "The available evidence clearly indicates that Russian intelligence officers were behind the explosions in the ammunition warehouse in Vrbětice.",
+   "who": "Czech foreign ministry",
+   "link": "https://mzv.gov.cz/jnp/en/issues_and_press/archive/statements/x2021/x2021_04_20_statement_of_the_ministry_of_foreign.html",
+   "by": "the Czech foreign ministry",
+   "also": [
+    {
+     "who": "Czech foreign ministry",
+     "link": "https://mzv.gov.cz/jnp/en/issues_and_press/archive/events_and_issues/x2021/x2021_06_28_the_czech_republic_has_asserted.html",
+     "quote": "its involvement in the explosions of ammunitions depot in Vrbětice in 2014"
+    }
+   ]
   }
  ],
  "ways": [
