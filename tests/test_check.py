@@ -111,5 +111,13 @@ class TravelLevels(unittest.TestCase):
                          ["advisory:peru:2026-12-23:3", "advisory:peru:2026-12-23:2", "advisory:peru:2026-12-23:3:2"])
 
 
+class PiledAccents(unittest.TestCase):
+    def test_a_pile_is_cut_and_real_writing_is_not(self):
+        self.assertEqual(clean("Kyiv" + "\u0301" * 200 + " dark"), "Kyiv" + "\u0301" * 4 + " dark")
+        self.assertEqual(clean("a" + "\u20dd" * 9 + "\u0489" * 9), "a" + "\u20dd" * 4)
+        for text in ("\u05d1\u05bc\u05b0\u05e8\u05b5\u05d0\u05e9\u05c1\u05b4\u0596\u05d9\u05ea", "\u0e17\u0e35\u0e48\u0e19\u0e35\u0e48", "\u0928\u094d\u0926\u0940", "Vie\u0302\u0323t"):
+            self.assertEqual(clean(text), text)
+
+
 if __name__ == "__main__":
     unittest.main()
