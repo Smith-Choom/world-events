@@ -575,12 +575,16 @@ class Page:
             change = w("guess.change.cause")
         elif rule == 4:
             against = line("guess.other")
-        elif rule in (5, 6):
-            to = line("guess.state" if rule == 5 else "guess.says") if quoted else m(w("guess.says.none", org=org), " ", post)
-            place = "" if g["bloc"] or rule == 5 else w("guess.place")
-            against = m(see if note else w("guess.nobody"), " " if place else "", place)
+        elif rule == 6 and not quoted:  # an attack outside the alliances
+            against = w("guess.place")
+        elif rule == 12:
+            basis, change = w("guess.basis.attack", org=org), w("guess.change.who")
+        elif rule in (5, 6, 11):
+            suspected = g["step"] == "Possible"
+            to = line({5: "guess.suspects" if suspected else "guess.state", 6: "guess.ukraine", 11: "guess.us"}[rule])
+            against = see if note else w("guess.nobody")
             change = m(w("guess.change.statement"), " ", w("guess.change.lower"))
-            if rule == 6 and g["step"] == "Possible":
+            if suspected:
                 extra = p(w("guess.possible"), "soft")
         else:
             basis = w("guess.basis.quiet")
@@ -604,6 +608,9 @@ class Page:
                 basis, against = w("guess.basis.ransom"), m(w("guess.hole.ransom"), " ", common)
             else:
                 basis = w("guess.basis.hole" if len(rest) == 1 else "guess.basis.holes")
+            if g["rule"] == 5 and not g.get("company"):
+                basis, to = w("guess.basis.one", org=words.ORGS["CISA"]), w("guess.hole.state", cve=cve, words=g["words"])
+                against = w("guess.hole.nogov")
             tied = [(c, firm) for c, x in rest for firm in x.get("company", [])]
             if tied:
                 orgs = list(dict.fromkeys(firm["who"] for _, firm in tied))
@@ -779,6 +786,7 @@ class Page:
             lines = [(x["name"], m(w("score.said"), ": ", x["first"][1], " (", dd(x["first"][0], True), "). ",
                                    w("score.later"), ": ", x["outcome"]["who"], ", “", x["outcome"]["quote"], "”. ",
                                    w("score.result"), ": ", strong(x["result"]), ".",
+                                   " " + w("score.earlier") if x.get("older") else "",
                                    " " + w("score.changed", step=x["latest"][1]) if x.get("latest") else ""),
                       self.links_line([out(w("score.source"), x["outcome"]["link"])])) for x in made_rows]
             made = self.topic_list(lines)
@@ -791,7 +799,7 @@ class Page:
             up = lambda rows: sum(1 for c in rows if c["said"] in ("Possible", "Likely"))
             lines = [(m(c["name"], " (", c["year"], ")"),
                       m(w("score.said"), ": ", c["said"], ". ", w("score.later"), ": ", c["later"], ". ",
-                        w("score.result"), ": ", strong(c["result"]), "."),
+                        w("score.result"), ": ", strong(c["result"]), ". ", w("score.rules")),
                       self.links_line([out(w("score.report"), c["first"]), out(w("score.source"), c["link"])]))
                      for c in sorted(cases, key=lambda c: -int(c["year"]))]
             body += [tag("h4", w("score.tried", n=len(cases))),

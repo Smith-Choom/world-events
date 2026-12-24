@@ -479,6 +479,7 @@ class PastCases(Folder):
         found = str(page.score())
         places = [found.index(str(render.e(name))) for name in listed]
         self.assertGreater(len(places), 20)
+        self.assertEqual(found.count("Answered with our first rules."), len(listed))
         self.assertEqual(places, sorted(places))
 
 

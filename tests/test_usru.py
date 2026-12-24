@@ -69,7 +69,7 @@ class Checklist(unittest.TestCase):
     def test_it_is_the_tested_checklist_unchanged(self):
         with open(checklist.__file__, "rb") as f:
             digest = hashlib.sha256(f.read()).hexdigest()
-        self.assertEqual(digest, "a3ad2e52595fc9ff6e1e07de3fe2be1693000c3c89ed881dd2aff1cfcb084c3c")
+        self.assertEqual(digest, "98188333bc6b090f0b4811fc44e9ad3a4b283346af3d134c85eda9fa137a63c1")
 
     def test_the_score_list_keeps_the_first_answers(self):
         rows = guess.cases()
@@ -133,6 +133,22 @@ class Guesses(Folder):
             guess.record(history, {"a": g}, names, at("2026-12-%02dT12:00:00Z" % day))
         self.assertEqual(history["a"]["f"][:3], ["2026-12-01", "Unlikely", 8])
         self.assertEqual(history["a"]["l"][:3], ["2026-12-03", "Likely", 2])
+
+    def test_an_answer_made_with_older_rules_is_marked(self):
+        said = {"who": "A court", "date": "2026-12-30", "link": "https://example.com/x", "quote": "It was them.", "says": "russia"}
+        old = lambda: {"n": "An alert", "v": "3", "f": ["2026-12-01", "Possible", 6, ""]}
+        new = {"step": "Cannot tell", "rule": 12, "words": ""}
+        history = {"same": dict(old(), o=said), "changed": old()}
+        guess.record(history, {"changed": new, "fresh": new}, {}, at("2026-12-24T12:00:00Z"))
+        self.assertEqual((history["changed"]["v"], history["changed"]["b"]), (guess.VERSION, "3"))
+        self.assertNotIn("b", history["fresh"])
+        history = guess.clean_history(json.loads(json.dumps(history)))
+        history = guesslog.merge({"changed": old()}, history)
+        self.assertEqual(history["changed"]["b"], "3")
+        for row in history.values():
+            row["o"] = said
+        rows = guess.made(history)
+        self.assertEqual(sorted(r["older"] for r in rows), [False, True, True])
 
     def test_a_lost_or_damaged_record_starts_again(self):
         net = Internet()

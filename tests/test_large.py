@@ -136,14 +136,29 @@ class GuessQuote(unittest.TestCase):
     def test_a_country_outside_the_alliances_keeps_its_quoted_words(self):
         data = data_with(entry(place="Bangladesh"))
         made = part(render.page(data), "cyber")
-        self.assertIn("Example Times says: “cyberattack”.", made)
         self.assertIn("It happened outside the United States, its allies", made)
         (guess,) = data["guesses"].values()
-        self.assertEqual((guess["step"], guess["rule"], guess["words"]), ("Unlikely", 6, "cyberattack"))
-        guess["words"] = ""  # as in data written before this was kept
-        made = part(render.page(data), "cyber")
+        self.assertEqual((guess["step"], guess["rule"]), ("Unlikely", 6))
         self.assertNotIn("“”", made)
-        self.assertIn("The words used by Example Times.", made)
+        self.assertNotIn("points to", made.split("Could this be part of")[1])
+
+    def test_every_answer_says_only_what_the_words_say(self):
+        """Checklist version 4: Russia is named only where the source names it, and an attack alone is no answer."""
+        for headline, place, step, words in (
+                ("Cyberattack closes Madeup port", "Poland", "Cannot tell", "Example Times speaks of an attack, but the words we read do not name who did it."),
+                ("Russian hackers behind cyberattack on Madeup port", "Poland", "Likely", "Example Times points to Russia: “Russian hackers”."),
+                ("Officials suspect Russia may be behind cyberattack on Madeup port", "Poland", "Possible", "Example Times only suspects Russia: “"),
+                ("Cyberattack closes Madeup port", "Ukraine", "Possible", "Example Times speaks of an attack on Ukraine: “Cyberattack”."),
+                ("FBI seized servers of Russian hackers", "Russia", "Likely", "Example Times says the US acted against something Russian: “FBI … seized”.")):
+            with self.subTest(headline):
+                source = dict(entry()["sources"][0], headline=headline)
+                data = data_with(entry(place=place, sources=[source]))
+                (guess,) = data["guesses"].values()
+                made = part(render.page(data), "cyber")
+                self.assertEqual(guess["step"], step)
+                self.assertIn(words, made)
+                self.assertEqual("“Possible” means that a source only suspects Russia" in made, step == "Possible")
+                self.assertNotIn("half the cases", made)
 
 
 class NotKnown(unittest.TestCase):

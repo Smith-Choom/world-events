@@ -12,7 +12,7 @@ from .places import country_name
 from .sources import said
 from .util import EASTERN, clean, iso, parse_time, safe_url
 
-VERSION = "3"
+VERSION = "4"
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 MAX_LINES = 10000  # about 150 bytes each
 RANK = ("Very unlikely", "Unlikely", "Cannot tell", "Possible", "Likely")
@@ -295,6 +295,8 @@ def clean_history(data):
         if not isinstance(row, dict) or not _line(row.get("f")):
             continue
         entry = {"n": clean(row.get("n"), 90), "v": clean(row.get("v"), 8), "f": _line(row["f"])}
+        if clean(row.get("b"), 8):  # the rules of the first guess, when the latest was made with newer ones
+            entry["b"] = clean(row["b"], 8)
         if _line(row.get("l")):
             entry["l"] = _line(row["l"])
         got = row.get("o")
@@ -327,6 +329,8 @@ def record(history, guesses, names, now):
             last = entry.get("l") or entry["f"]
             if (last[1], last[2]) != (line[1], line[2]):
                 entry["l"] = line
+                if entry["v"] != VERSION:
+                    entry.setdefault("b", entry["v"])
                 entry["v"] = VERSION
     if len(history) > MAX_LINES:  # oldest first; a line with an outcome stays
         spare = sorted((k for k, v in history.items() if "o" not in v), key=lambda k: history[k]["f"][0])
@@ -346,5 +350,5 @@ def result(step, says):
 def made(history):
     """Guesses made on this page that have since had an answer, newest first."""
     out = [{"name": v["n"], "first": v["f"], "latest": v.get("l"), "outcome": v["o"],
-            "result": result(v["f"][1], v["o"]["says"])} for v in history.values() if "o" in v]
+            "older": v.get("b", v["v"]) != VERSION, "result": result(v["f"][1], v["o"]["says"])} for v in history.values() if "o" in v]
     return sorted(out, key=lambda x: (x["outcome"]["date"], x["name"]), reverse=True)

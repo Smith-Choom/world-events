@@ -19,7 +19,11 @@ def merge(kept, new):
         if old:
             if row["f"] != old["f"]:  # the state was lost in between, so this is a later guess
                 row = dict(row, l=row.get("l") or row["f"], f=old["f"])
+            first = old.get("b", old["v"])
             row = dict(old, **row)
+            row.pop("b", None)
+            if first != row["v"]:
+                row["b"] = first
         out[key] = row
     return out
 
