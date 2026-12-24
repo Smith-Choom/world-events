@@ -28,7 +28,7 @@ function put(){if(cur){store.appendChild(cur);cur.classList.remove('solo');cur=n
 function route(){var id=location.hash.slice(1),t=id?document.getElementById(id):null,pan=t&&t.closest('.panel');put();if(!pan){if(dlg.open)dlg.close();return}
 cur=pan;var hd=(t.classList.contains('item')?t:pan).querySelector('h2,h3,.t');[dlg,slot.parentNode].forEach(function(x){x.setAttribute('aria-label','Full answer'+(hd?': '+hd.textContent:''))});var one=t.classList.contains('item'),part=t!==pan&&!one,w=wide();if(one){all('.item',pan).forEach(function(i){i.classList.toggle('on',i===t)});if(t.tagName==='DETAILS')t.open=true;pan.classList.add('solo')}
 all('.topic').forEach(function(x){x.hidden=!one||!pan.dataset.topic;x.textContent=pan.dataset.topic||'';x.href='#'+pan.id+'-all';x.dataset.open=pan.id+'-all'});
-all('.pin').forEach(function(x){if(x.dataset.open===id)x.setAttribute('aria-current','true')});
+all('.pin').forEach(function(x){if(x.dataset.open===id||x.dataset.of&&x.dataset.of.split(' ').some(function(i){return document.getElementById(i).dataset.open===id}))x.setAttribute('aria-current','true')});
 if(w){if(dlg.open)dlg.close();slot.appendChild(pan);board.classList.add('on')}else{body.appendChild(pan);d.classList.add('shut');if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 if(part){t.focus({preventScroll:true});t.scrollIntoView();return}
 document.querySelector(w?'.slot .close':'dialog .close').focus({preventScroll:true});if(w&&board.getBoundingClientRect().top<0)board.scrollIntoView()}
@@ -37,34 +37,67 @@ function shut(){if(location.hash)history.pushState(null,'',location.pathname+loc
 /* a window prints only its first page or two: set the answer in the page itself while printing */
 /* on paper "2 days ago" and "today" mean nothing later: print the dates */
 function dates(on){if(!on)return times();all('[data-upd],[data-when]').forEach(function(x){if(x.dataset.was)x.textContent=x.dataset.was});all('[data-ago],[data-after]').forEach(function(x){x.textContent=''})}
-addEventListener('beforeprint',function(){dates(1);/* on paper nothing can be unfolded */all('.guess .det').forEach(function(x){x.dataset.shut=x.open?'':'1';x.open=true});if(dlg.open&&cur){dlg.close();slot.appendChild(cur);board.classList.add('on')}});addEventListener('afterprint',function(){dates(0);all('.guess .det').forEach(function(x){if(x.dataset.shut)x.open=false});if(cur&&!wide())route()});
+/* the map on paper has a width of its own, whatever the screen was */
+function paper(on){all('.map').forEach(function(m){m.classList.toggle('paper',!!on)});labels()}
+addEventListener('beforeprint',function(){dates(1);paper(1);/* on paper nothing can be unfolded */all('.guess .det').forEach(function(x){x.dataset.shut=x.open?'':'1';x.open=true});if(dlg.open&&cur){dlg.close();slot.appendChild(cur);board.classList.add('on')}});addEventListener('afterprint',function(){dates(0);paper(0);all('.guess .det').forEach(function(x){if(x.dataset.shut)x.open=false});if(cur&&!wide())route()});
 addEventListener('popstate',route);dlg.addEventListener('cancel',function(x){x.preventDefault();shut()});dlg.addEventListener('click',function(x){if(x.target===dlg)shut()});
 addEventListener('keydown',function(x){if(x.key==='Escape'&&board.classList.contains('on'))shut()});
-/* map labels: flip or hide a name that would cover another; move "!" off "!" and "?" off "!" */
-function labels(){all('.map').forEach(function(m){m.classList.remove('tight');spread(m,0)})}
-function spread(m,step){var ps=all('.pin',m);ps.forEach(function(x){x.style.marginLeft=x.style.marginTop=''});
-function at(x){return x.querySelector('i').getBoundingClientRect()}function by(x,n){x.style.marginLeft=((parseFloat(x.style.marginLeft)||-22)+n)+'px'}
-var al=ps.filter(function(x){return x.classList.contains('al')});
-al.forEach(function(x,i){al.slice(0,i).forEach(function(y){var o=at(x),t=at(y),dx=o.left-t.left;if(Math.abs(o.top-t.top)<34&&Math.abs(dx)<38){var n=(38-Math.abs(dx))/2,g=dx<0?-1:1;by(x,g*n);by(y,-g*n)}})});
-var set=al.map(at);ps.forEach(function(x){if(al.indexOf(x)>=0)return;var o=at(x),near=set.filter(function(t){return t.top<o.bottom+3&&o.top<t.bottom+3}),c=[0];
-near.forEach(function(t){c.push(t.left-6-o.right,t.right+6-o.left)});c.sort(function(p,q){return Math.abs(p)-Math.abs(q)});
-var n=c.find(function(n){return !near.some(function(t){return t.left<o.right+n+3&&o.left+n<t.right+3})});if(n)by(x,n);set.push(at(x))});
-/* still covered, pushed off the map or far from its place: the nearest free spot, in any direction. Twice, as a move can make room */
-ps.concat(ps).forEach(function(x){var r=at(x),h=x.closest('.half').getBoundingClientRect(),rest=ps.filter(function(y){return y!==x}).map(at);
-function free(l,t,g){var R=l+r.width,B=t+r.height;return l>=h.left&&R<=h.right&&t>=h.top&&B<=h.bottom&&!rest.some(function(o){return l<o.right+g&&o.left<R+g&&t<o.bottom+g&&o.top<B+g})}
-var was=x.style.marginLeft,ok=free(r.left,r.top,-3);if(!r.width||ok&&(step>1||Math.abs((parseFloat(was)||-22)+22)<=45))return;x.style.marginLeft='';var o=at(x);
-(al.indexOf(x)<0?[8,3,-2]:[3,-2]).some(function(g){var best=null;for(var X=h.left;X<=h.right-r.width;X+=3)for(var Y=h.top;Y<=h.bottom-r.height;Y+=3){var f=Math.hypot(X-o.left,Y-o.top);if((!best||f<best[0])&&free(X,Y,g))best=[f,X-o.left,Y-o.top]}
-if(best){x.style.marginLeft=(best[1]-22)+'px';x.style.marginTop=(best[2]-22)+'px'}return best})||ok&&(x.style.marginLeft=was)});
-/* no room for all of them on a small map: once more with smaller markers, then also further from their place */
-if(step<2&&ps.some(function(x){var r=at(x),h=x.closest('.half').getBoundingClientRect();return r.width&&(r.left<h.left-1||r.right>h.right+1||r.top<h.top-1||r.bottom>h.bottom+1||ps.some(function(y){var o=at(y);return y!==x&&r.left<o.right-3&&o.left<r.right-3&&r.top<o.bottom-3&&o.top<r.bottom-3}))})){m.classList.add('tight');return spread(m,step+1)}
-var box=m.getBoundingClientRect(),taken=ps.map(function(x){return x.querySelector('i').getBoundingClientRect()});ps.sort(function(x,y){return y.classList.contains('al')-x.classList.contains('al')});
+/* where the map's markers stand (tests/test_map.py reads from here to "arranged").
+P: the single markers {x,y: the point of the country, s: half the marker's size, al: "!"}, G: markers that can stand for several {of: which, at: the one it stands on, if already chosen}, w and h: the map.
+The rule: the point of its own country is always under a marker, so it moves by half its size at most. Those that still cover each other become one, first for the
+country, then for the region, then for a larger one; "!" and "?" never together. Gives back the markers to show, and whether they had to be smaller. first: those of G to start with. */
+function arrange(P,G,w,h,first){
+var N=P.map(function(p,i){return {x:p.x,y:p.y,X:p.x,Y:p.y,s:p.s,al:p.al,of:[i]}}),small=false;first=first||[];G=G.slice().sort(function(a,b){return a.of.length-b.of.length});
+function over(a,b){return a.s+b.s-Math.max(Math.abs(a.X-b.X),Math.abs(a.Y-b.Y))}
+function worst(most){var bad=null;N.forEach(function(a,i){N.slice(0,i).forEach(function(b){var o=over(a,b);if(o>most&&(!bad||o>bad[2]))bad=[a,b,o]})});return bad}
+function join(one){N=N.filter(function(x){return !has(one,x.of)});N.push({s:small?12:P[one.of[0]].s,al:P[one.of[0]].al,of:one.of,g:one})}
+function has(g,o){return o.every(function(i){return g.of.indexOf(i)>=0})}
+function held(){return N.every(function(a){return Math.hypot(a.X-a.x,a.Y-a.y)<=a.s&&a.X>=a.s&&a.Y>=a.s&&a.X<=w-a.s&&a.Y<=h-a.s})}
+/* few markers: "!" beside "!", then "?" beside both */
+var al=N.filter(function(a){return a.al}),set=al.slice();
+al.forEach(function(a,i){al.slice(0,i).forEach(function(b){var dx=a.X-b.X;if(Math.abs(a.Y-b.Y)<34&&Math.abs(dx)<38){var n=(38-Math.abs(dx))/2,g=dx<0?-1:1;a.X+=g*n;b.X-=g*n}})});
+N.forEach(function(a){if(a.al)return;var near=set.filter(function(b){return Math.abs(a.Y-b.Y)<a.s+b.s+3}),c=[0];near.forEach(function(b){c.push(b.X-b.s-6-a.s-a.X,b.X+b.s+6+a.s-a.X)});c.sort(function(p,q){return Math.abs(p)-Math.abs(q)});
+a.X+=c.find(function(n){return !near.some(function(b){return Math.abs(a.X+n-b.X)<a.s+b.s+3})})||0;set.push(a)});
+if(!first.length&&held()&&!worst(3))return {on:N,small:small};
+/* many: push apart, each held near its own point */
+first.forEach(function(g){if(!N.some(function(x){return has({of:x.of},g.of)}))join(g)});
+for(;;){
+N.forEach(function(a){if(a.of.length<2)return;var rest=N.filter(function(b){return b!==a}),mx=0,my=0,best=null;a.of.forEach(function(i){mx+=P[i].x/a.of.length;my+=P[i].y/a.of.length});
+a.of.forEach(function(i){var p=P[i],room=44;rest.forEach(function(b){room=Math.min(room,Math.max(Math.abs(p.x-b.x),Math.abs(p.y-b.y)))});var f=room*3-Math.hypot(p.x-mx,p.y-my);if(a.of[a.g.at]===i)f=1e9;if(!best||f>best[0])best=[f,p]});a.x=best[1].x;a.y=best[1].y});
+N.forEach(function(a){a.X=a.x;a.Y=a.y});
+for(var t=0;t<200;t++){N.forEach(function(a,i){N.slice(0,i).forEach(function(b){var ox=a.s+b.s+1-Math.abs(a.X-b.X),oy=a.s+b.s+1-Math.abs(a.Y-b.Y);if(ox<=0||oy<=0)return;
+if(ox<=oy){var g=(a.X<b.X?-ox:ox)/2;a.X+=g;b.X-=g}else{var k=(a.Y<b.Y?-oy:oy)/2;a.Y+=k;b.Y-=k}})});
+N.forEach(function(a){var f=Math.hypot(a.X-a.x,a.Y-a.y);if(f>a.s-.5){a.X=a.x+(a.X-a.x)*(a.s-.5)/f;a.Y=a.y+(a.Y-a.y)*(a.s-.5)/f}a.X=Math.min(w-a.s,Math.max(a.s,a.X));f=Math.sqrt(Math.max(0,a.s*a.s-(a.X-a.x)*(a.X-a.x)));a.Y=Math.min(h-a.s,Math.max(a.s,Math.min(a.y+f,Math.max(a.y-f,a.Y))))})}
+var bad=worst(1);if(!bad)return {on:N,small:small};
+var a=bad[0].of,b=bad[1].of,one=G.find(function(g){return has(g,a)&&g.of.length>a.length||has(g,b)&&g.of.length>b.length});
+if(one)join(one);
+else if(!small){small=true;N.forEach(function(x){x.s=12})}
+else return {on:N,small:small}}}
+/* arranged */
+function labels(){all('.map').forEach(function(m){spread(m,[],{})})}
+function spread(m,first,at){var ps=[],list=all('.names',m.parentNode);list.forEach(function(x){x.classList.remove('on')});
+all('.half',m).forEach(function(f){var box=f.getBoundingClientRect(),pins=all('.pin:not(.many)',f),many=all('.many',f);f.classList.remove('tight');pins.concat(many).forEach(function(x){x.classList.remove('in','on');x.style.marginLeft=x.style.marginTop=''});if(!box.width)return;
+var P=pins.map(function(x){var r=x.querySelector('i').getBoundingClientRect();return {x:r.left-box.left+r.width/2,y:r.top-box.top+r.height/2,s:r.width/2,al:x.classList.contains('al')}}),
+G=many.map(function(x){return {el:x,at:at[x.id],of:x.dataset.of.split(' ').map(function(id){return pins.indexOf(document.getElementById(id))})}}),made=arrange(P,G,box.width,box.height,G.filter(function(g){return first.indexOf(g.el)>=0}));
+f.classList.toggle('tight',made.small);made.on.forEach(function(n){var x=n.g?n.g.el:pins[n.of[0]];if(n.g){n.of.forEach(function(i){pins[i].classList.add('in')});x.classList.add('on');x.style.left=n.x/box.width*100+'%';x.style.top=n.y/box.height*100+'%';
+list.forEach(function(p){if(p.dataset['for']===x.dataset.open)p.classList.add('on')})}
+if(Math.abs(n.X-n.x)>.01)x.style.marginLeft=(n.X-n.x-22)+'px';if(Math.abs(n.Y-n.y)>.01)x.style.marginTop=(n.Y-n.y-22)+'px';ps.push(x)})});
+/* names: flip or hide one that would cover another; the name of a region first */
+var box=m.getBoundingClientRect(),taken=ps.map(function(x){return x.querySelector('i').getBoundingClientRect()});var nameless=[];function rank(x){return (x.classList.contains('many')?2:0)+(x.classList.contains('al')?1:0)}ps.sort(function(x,y){return rank(y)-rank(x)});
 ps.forEach(function(x){var b=x.querySelector('b'),own=x.querySelector('i').getBoundingClientRect(),first=x.classList.contains('lft');b.style.visibility='';
 function ok(g){var r=b.getBoundingClientRect();if(!r.width)return true;return r.left>=box.left&&r.right<=box.right&&r.top>=box.top&&r.bottom<=box.bottom&&!taken.some(function(t){return !(t.left===own.left&&t.top===own.top)&&t.left<r.right+g&&r.left<t.right+g&&t.top<r.bottom&&r.top<t.bottom})}
-/* beside the marker on its own side, then the other, then under it, then over it; if none fits, the same with less room, then slid sideways under or over it */
-function put(w,n){x.classList.remove('lft','low','high');if(w)x.classList.add(w);b.style.marginLeft=n?n+'px':''}
+/* beside the marker on its own side, then the other, then under it, then over it; if none fits, the same with less room, then slid sideways under or over it; the name of a region also a little farther off */
+function put(w,n,v){x.classList.remove('lft','low','high');if(w)x.classList.add(w);b.style.marginLeft=n?n+'px':'';b.style.marginTop=b.style.marginBottom=v?v+'px':''}
 var sides=[first?'lft':'',first?'':'lft','low','high'],found=[3,0].some(function(g){return sides.some(function(w){put(w);return ok(g)})})||
-[12,-12,24,-24,36,-36,48,-48].some(function(n){return Math.abs(n)<b.offsetWidth/2&&['low','high'].some(function(w){put(w,n);return ok(0)})});if(!found)put('');
-if(!found){x.classList.remove('low','high');x.classList.toggle('lft',first);b.style.visibility='hidden';return}if(b.getClientRects().length)taken.push(b.getBoundingClientRect())})}
+[12,-12,24,-24,36,-36,48,-48].some(function(n){return Math.abs(n)<b.offsetWidth/2&&['low','high'].some(function(w){put(w,n);return ok(0)})});
+if(!found&&x.classList.contains('many'))found=[8,16,24].some(function(v){return [0,12,-12,24,-24,36,-36].some(function(n){return ['low','high'].some(function(w){put(w,n,v);return ok(0)})})});if(!found)put('');
+if(!found){x.classList.remove('low','high');x.classList.toggle('lft',first);b.style.visibility='hidden';nameless.push(x);return}if(b.getClientRects().length)taken.push(b.getBoundingClientRect())})
+/* a "!" and a region always show their name: a region with no room for it stands on its next country; when none has room, and for a "!", the next larger region takes them in */
+var next=null;nameless.some(function(x){var many=x.classList.contains('many');if(!many&&!x.classList.contains('al'))return false;var of=(x.dataset.of||x.id).split(' '),n=x.id in at?at[x.id]+1:0;
+if(many&&n<of.length){at[x.id]=n;return next=first}
+at[x.id]=of.length;var more=all('.many',x.parentNode).filter(function(g){var o=g.dataset.of.split(' ');return o.length>of.length&&of.every(function(i){return o.indexOf(i)>=0})}).sort(function(a,b){return a.dataset.of.length-b.dataset.of.length})[0];
+if(more||many&&n===of.length)return next=more?first.concat(more):first});
+if(next)spread(m,next,at)}
 labels();var was=wide();function fit(){labels();if(wide()!==was){was=wide();route()}}addEventListener('resize',fit);
 document.addEventListener('click',function(x){var b=x.target.closest('button,a');if(!b)return;
 if(b.dataset.open){x.preventDefault();if(!cur)last=b;open(b.dataset.open);return}
