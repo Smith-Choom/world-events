@@ -318,6 +318,7 @@ T = {
     "guess.other": "{org} points to somebody else: “{words}”.",
     "guess.state": "{org} points to a state: “{words}”.",
     "guess.says": "{org} says: “{words}”.",
+    "guess.says.none": "The words used by {org}.",
     "guess.nobody": "We know of no government or court that has said who did it.",
     "guess.maybe": "A government statement we read names the same country ({country}), speaks of internet, power or cables, and is dated after this began. It may be about this; read it:",
     "guess.maybe.see": "See the statement above. We have not tied it to this.",

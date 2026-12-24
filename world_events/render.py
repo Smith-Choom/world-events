@@ -548,7 +548,7 @@ class Page:
         elif rule == 4:
             against = line("guess.other")
         elif rule in (5, 6):
-            to = line("guess.state" if rule == 5 else "guess.says")
+            to = line("guess.state" if rule == 5 else "guess.says") if quoted else m(w("guess.says.none", org=org), " ", post)
             place = "" if g["bloc"] or rule == 5 else w("guess.place")
             against = m(see if note else w("guess.nobody"), " " if place else "", place)
             change = m(w("guess.change.statement"), " ", w("guess.change.lower"))

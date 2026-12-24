@@ -129,6 +129,20 @@ class Opened(unittest.TestCase):
         self.assertIn("The headlines do not say where.", part(page(entry(place=None)), "cyber"))
 
 
+class GuessQuote(unittest.TestCase):
+    def test_a_country_outside_the_alliances_keeps_its_quoted_words(self):
+        data = data_with(entry(place="Bangladesh"))
+        made = part(render.page(data), "cyber")
+        self.assertIn("Example Times says: “cyberattack”.", made)
+        self.assertIn("It happened outside the United States, its allies", made)
+        (guess,) = data["guesses"].values()
+        self.assertEqual((guess["step"], guess["rule"], guess["words"]), ("Unlikely", 6, "cyberattack"))
+        guess["words"] = ""  # as in data written before this was kept
+        made = part(render.page(data), "cyber")
+        self.assertNotIn("“”", made)
+        self.assertIn("The words used by Example Times.", made)
+
+
 class Refusing(unittest.TestCase):
     def test_domain_and_everything_under_it(self):
         for link in ("https://cnn.com/a", "https://edition.cnn.com/a", "http://WWW.CNN.COM./a", "https://a.b.theguardian.com/"):

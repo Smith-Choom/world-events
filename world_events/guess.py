@@ -92,7 +92,8 @@ def _answer(item, countries):
     for line in d["to"] + d["against"]:
         hit = _QUOTED.match(line)
         tag, words = (hit.group(1), hit.group(2)) if hit else (line, "")
-        found = {"tag": tag, "words": clean(words, 200)}
+        if words or not found.get("words"):  # the last line may be only the place, which quotes nobody
+            found = {"tag": tag, "words": clean(words, 200)}
     bloc = any(c in checklist.BLOC for c in countries)
     return dict({"step": d["step"], "rule": d["rule"], "basis": d["basis"], "kind": item["kind"], "bloc": bloc,
                  "sources": item.get("sources", 1), "tag": "", "words": ""}, **found)
