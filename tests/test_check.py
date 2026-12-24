@@ -33,5 +33,25 @@ class TestStep(unittest.TestCase):
         self.assertIn("default: true", asked)
 
 
+class Unpacking(unittest.TestCase):
+    def answer(self, size, **k):
+        body = gzip.compress(b"a" * size)
+
+        class Reply(io.BytesIO):
+            length, status, headers = None, 200, {"Content-Encoding": "gzip"}
+        with mock.patch.object(net._opener, "open", lambda *a, **kw: Reply(body)):
+            return len(net.fetch("https://a.example.org/x", retries=0, **k)[1])
+
+    def test_a_small_file_cannot_become_a_huge_one(self):
+        with self.assertRaises(net.FetchError):
+            self.answer(50 * 1024 * 1024)
+        with self.assertRaises(net.FetchError):
+            self.answer(17 * 1024 * 1024, max_bytes=2 * 1024 * 1024)
+
+    def test_ten_times_today_s_largest_still_fits(self):
+        self.assertEqual(self.answer(20 * 1024 * 1024), 20 * 1024 * 1024)
+        self.assertEqual(self.answer(15 * 1024 * 1024, max_bytes=2 * 1024 * 1024), 15 * 1024 * 1024)
+
+
 if __name__ == "__main__":
     unittest.main()
