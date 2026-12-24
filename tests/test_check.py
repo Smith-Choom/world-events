@@ -53,5 +53,20 @@ class Unpacking(unittest.TestCase):
         self.assertEqual(self.answer(15 * 1024 * 1024, max_bytes=2 * 1024 * 1024), 15 * 1024 * 1024)
 
 
+class BillFile(unittest.TestCase):
+    TEXT = ('<?xml version="1.0" encoding="%s"?><!DOCTYPE billStatus [<!ENTITY a "Read">]><billStatus><bill><type>HR</type>'
+            '<number>1</number><title>&a;</title></bill></billStatus>')
+
+    def test_a_document_type_is_refused_in_every_encoding(self):
+        for name in ("utf-8", "utf-16", "utf-16-le", "utf-16-be"):
+            with self.assertRaisesRegex(SourceError, "document type|readable"):
+                bills.read((self.TEXT % name[:6]).encode(name), 119, "hr", "1")
+
+    def test_damaged_xml_is_a_source_error(self):
+        for body in (b"", b"<billStatus><bill>", b"\xff\xfe\x00"):
+            with self.assertRaises(SourceError):
+                bills.read(body, 119, "hr", "1")
+
+
 if __name__ == "__main__":
     unittest.main()

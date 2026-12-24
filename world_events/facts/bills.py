@@ -2,6 +2,7 @@
 import html
 import re
 import xml.etree.ElementTree as ET
+from xml.parsers import expat
 
 from ..sources import SourceError
 from ..util import clean, parse_time
@@ -98,9 +99,15 @@ def _sponsor(root):
 
 
 def read(body, congress, kind, number):
-    if b"<!DOCTYPE" in body or b"<!ENTITY" in body:
+    def refuse(*args):
         raise SourceError("a bill file with a document type is not read")
-    bill = ET.fromstring(body).find("bill")
+    try:  # asked of the XML reader itself: looking for the letters misses a file in UTF-16
+        probe = expat.ParserCreate()
+        probe.StartDoctypeDeclHandler = refuse
+        probe.Parse(body, True)
+        bill = ET.fromstring(body).find("bill")
+    except (expat.ExpatError, ET.ParseError, ValueError, LookupError):
+        raise SourceError("the bill file is not readable XML")
     if bill is None or (bill.findtext("type") or "").lower() != kind or bill.findtext("number") != number:
         raise SourceError("not the bill that was asked for")
     texts = [(a.findtext("actionDate") or "", a.findtext("text") or "") for a in bill.findall("./actions/item")]
