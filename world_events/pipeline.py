@@ -6,7 +6,7 @@ import re
 import threading
 import time
 
-from . import facts, filterlog, guess, match, render, state as memory, threads
+from . import big, facts, filterlog, guess, match, render, state as memory, threads
 from .net import TIMEOUT, FetchError, fetch as net_fetch
 from .sources import ALL, SourceError, common, netblocks, said
 from .util import UTC, iso, parse_time
@@ -310,6 +310,12 @@ def run(out_dir, state_path, state_url=None, env=None, now=None, fetch=net_fetch
     gather(ctx, saved, log)
     data = assemble(ctx, saved, log)
     facts.run(ctx.fetch, now, saved["facts"], data, _within, log)
+    if big.ON:  # large events; off until its look is chosen
+        try:
+            from .big import run as big_run
+            data["big"] = big_run.update((os.path.dirname(state_path) or ".") if state_path else None, now, fetch, log)
+        except Exception as exc:
+            log("big: left out (%s)" % type(exc).__name__)
     ioda_slot = saved["sources"].get("ioda")
     if ioda_slot and not ioda_slot["error"]:  # old data must not look like a longer drop
         try:

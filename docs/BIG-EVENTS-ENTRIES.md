@@ -18,7 +18,7 @@ UTF-8 JSON, at most 256 KB and 100 entries. Unknown fields are refused, here and
 | `searched_at` | when our search last finished, also when it found nothing: `2026-12-23T18:00:00Z`; `null` if no search writes this file |
 | `entries` | the list; `[]` is fine |
 
-Write the whole file each time, to a new name first, then rename it. An entry may stay after it is old: the page stops showing it 7 days after its newest dated source.
+Write the whole file each time, to a new name first, then rename it. A search changes only its own entries: those with `found` = `hand` are copied over as they are. The program cannot see who wrote an entry, so a search must always write `search`. The file is in a public repository: nothing private goes in. An entry may stay after it is old: the page stops showing it 7 days after its newest dated source.
 
 ## One entry
 

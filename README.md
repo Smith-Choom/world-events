@@ -22,7 +22,7 @@ Keys are optional. Without its key a source says "Off: waiting for its key". Bil
 ```sh
 python3 -m unittest discover -s tests -t tests
 ```
-Offline, on trimmed real records. The check of the page's "old page" script needs `node` and is skipped without it.
+Offline, on trimmed real records. The check that the rule for large events gives exactly the study's results needs the study's folder in `BIG_EVENTS_STUDY` and is skipped without it. The check of the page's "old page" script needs `node` and is skipped without it.
 
 ## Record an advisory that says who used a hole
 The program finds CISA advisories about Russian hackers that name a hole on the page. It cannot tell "they used it" from a mere mention, so it only links the advisory and leaves our guess and the score alone. When you have read it yourself:
@@ -65,6 +65,7 @@ To switch off again, put the `# ` back, then **Settings > Pages > Unpublish site
 | Path | What |
 |---|---|
 | `world_events/sources/` | one adapter per source; add a file and list it in `__init__.py` |
+| `world_events/big/` | large events, **off** until `ON` in its `__init__.py` is set; entries and their rules: `docs/BIG-EVENTS-ENTRIES.md`, outlets: `docs/BIG-OUTLETS.md` |
 | `world_events/match.py` | same event, possibly related, score |
 | `world_events/state.py` | memory between runs, lost and damaged |
 | `world_events/render.py` | builds the page from the events: which sentence, list and marker shows |

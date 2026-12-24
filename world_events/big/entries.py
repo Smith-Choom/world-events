@@ -35,7 +35,7 @@ _CONFIRM = re.compile(r"^(?P<who>.{0,120}?)\b(?<!not )(?<!yet to )(?<!un)%s\b(?P
 _UNSURE = re.compile(r"\b(?:not|never|cannot|can['’]?t|has ?n['’]?t|have ?n['’]?t|did ?n['’]?t|declines? to|refuses? to|"
                      r"yet to|unable to|won['’]?t|wont|if|whether)\b[^,;:]{0,20}$", I)
 HARM = re.compile(r"\b(cyber\w*|hack\w*|breach\w*|ransomware|data (?:theft|leak)|stolen|stole|intrusion|incident|attack\w*|"
-                   r"outage|unauthorized)\b", I)
+                  r"outage|unauthorized)\b", I)
 # Someone who reports on another's trouble. They count as the one attacked only when the harm is said to be their own.
 _OTHERS = re.compile(r"\b(police|fbi|cisa|nsa|ncsc|interpol|europol|researchers?|experts?|analysts?|officials?|sources?|"
                      r"reports?|minister|ministry|government|white house|president|prime minister|court|hackers?|gang|group|"
@@ -138,7 +138,8 @@ def _one(e, store, used):
         "started": first["time"], "start_kind": "reported", "ended": None, "open": False,
         "updated": max(r["time"] for r in heads), "time_precision": first["time_precision"],
         "first_listed": saved["first"], "rule_day": e["day"],
-        "found_by": ["rule"], "found_labels": ["Found by our fixed rule"], "quotes": [], "cause": None, "cause_label": "", "more_causes": [], "facts": [],
+        "found_by": ["rule"], "found_labels": ["Found by our fixed rule"], "quotes": [],
+        "cause": None, "cause_label": "", "more_causes": [], "facts": [],
         "confidence": "multiple_sources" if len(outlets) > 1 else "single_source",
         "reports": [{"id": r["link"], "source": "headline", "origin": r["outlet"], "publisher": r["outlet"],
                      "link": r["link"], "start": r["time"], "time": r["time"], "end": None, "time_kind": "reported",
