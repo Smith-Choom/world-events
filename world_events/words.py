@@ -326,9 +326,11 @@ T = {
     "guess.change": "What would change this",
     "print.short": "This is the short print. The reasons for each guess are on the page, under “Why we guess this”.",
     "guess.nothing": "Nothing we have read.",
-    "guess.possible": "“Possible” means that a source only suspects Russia, or that the target was Ukraine. In our two "
-                      "tests, none of the cases marked “Possible” or “Likely” turned out to be something else. They were "
-                      "few, so it can still happen.",
+    # What the live rules do: checklist.py, lines 5, 6 and 11, and docs/PROPOSAL.md, sections 14a and 17
+    "guess.possible": "“Possible” means that a source only suspects Russia, or that Ukraine was attacked and nobody is "
+                      "named. “Likely” means that a source names Russia as the one who did it, or says the US acted "
+                      "against something Russian. In our tests on 75 past cases, none of those marked “Possible” or "
+                      "“Likely” turned out to be something else. They were few, so it can still happen.",
     "guess.basis.one": "One named source: {org}.",
     "guess.basis.cause": "One named source, {org}, gives a cause.",
     "guess.basis.many": "{n} named sources: {orgs}.",

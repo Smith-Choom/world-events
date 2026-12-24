@@ -7,7 +7,7 @@ import unittest
 
 from test_large import entry, page
 from test_page import Tags, state, text
-from world_events import render
+from world_events import checklist, render, words
 from world_events.big import listed
 
 with open(os.path.join(render.WEB, "how.html"), encoding="utf-8") as f:
@@ -25,6 +25,23 @@ class How(unittest.TestCase):
         for said in ("Somebody claims to have done it. We know of nobody who has confirmed the claim.", "What else is not known When it happened."):
             self.assertIn(said, made)
             self.assertIn(said, text(HOW))
+
+    def test_the_words_about_our_guess_fit_the_live_rules(self):
+        """The same cases through the live checklist, so words and rules cannot drift apart."""
+        said = lambda words, *countries: checklist.decide({"kind": "outage", "text": words, "countries": countries})["step"]
+        self.assertEqual(said("Russian hackers attacked the power grid.", "GB"), "Likely")
+        self.assertEqual(said("The FBI seized servers of Russian hackers.", "US"), "Likely")
+        self.assertEqual(said("A cyberattack hit the bank. Russian hackers are suspected.", "GB"), "Possible")
+        self.assertEqual(said("A cyberattack hit the bank.", "UA"), "Possible")
+        self.assertEqual(said("A cyberattack hit the bank.", "GB"), "Cannot tell")
+        self.assertIn(said("The storm cut the power.", "GB"), ("Unlikely", "Very unlikely"))
+        rules = text(HOW[HOW.index("What our guess can say"):HOW.index("Three words")])
+        for words_ in ("A source only suspects Russia, or Ukraine was attacked and nobody is named.",
+                       "names Russia as the one who did it", "the US acted against something Russian", "75 past cases"):
+            self.assertIn(words_, rules)
+        for words_ in ("a source only suspects Russia, or that Ukraine was attacked and nobody is named",
+                       "names Russia as the one who did it", "the US acted against something Russian", "75 past cases"):
+            self.assertIn(words_, words.T["guess.possible"])
 
     def test_the_example_is_the_entry_as_we_list_it(self):
         with open(listed.FILE, "rb") as f:
