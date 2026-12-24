@@ -34,7 +34,7 @@ document.querySelector(w?'.slot .close':'dialog .close').focus({preventScroll:tr
 function open(id){history.pushState(null,'','#'+id);route()}
 function shut(){if(location.hash)history.pushState(null,'',location.pathname+location.search);route();if(last&&last.getClientRects().length)last.focus({preventScroll:true});else{var v=document.querySelector('main a.row');if(v&&last)v.focus({preventScroll:true})}if(board.getBoundingClientRect().top<0&&wide())scrollTo(0,0)}
 /* a window prints only its first page or two: set the answer in the page itself while printing */
-addEventListener('beforeprint',function(){if(dlg.open&&cur){dlg.close();slot.appendChild(cur);board.classList.add('on')}});addEventListener('afterprint',function(){if(cur&&!wide())route()});
+addEventListener('beforeprint',function(){/* on paper nothing can be unfolded */all('.guess .det').forEach(function(x){x.dataset.shut=x.open?'':'1';x.open=true});if(dlg.open&&cur){dlg.close();slot.appendChild(cur);board.classList.add('on')}});addEventListener('afterprint',function(){all('.guess .det').forEach(function(x){if(x.dataset.shut)x.open=false});if(cur&&!wide())route()});
 addEventListener('popstate',route);dlg.addEventListener('cancel',function(x){x.preventDefault();shut()});dlg.addEventListener('click',function(x){if(x.target===dlg)shut()});
 addEventListener('keydown',function(x){if(x.key==='Escape'&&board.classList.contains('on'))shut()});
 /* map labels: flip or hide a name that would cover another; move "!" off "!" and "?" off "!" */

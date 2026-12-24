@@ -499,7 +499,8 @@ class Page:
         answer = w("guess.cannot") if g["step"] == "Cannot tell" else w("guess.answer", step=g["step"].lower())
         rows = [(w("guess.have"), basis), (w("guess.to"), to or w("guess.nothing")),
                 (w("guess.against"), against or w("guess.nothing")), (w("guess.change"), change)]
-        return self.guess_box(m(p(m(strong(answer), " ", w("guess.label")), "ans"), extra, self.rows(rows)), g["step"])
+        return self.guess_box(m(p(m(strong(answer), " ", w("guess.label")), "ans"), extra,
+                                self.details(self.rows(rows), w("guess.why"))), g["step"])
 
     def maybe_note(self, found):
         links = [out(f["headline"], f["link"]) for f in found]

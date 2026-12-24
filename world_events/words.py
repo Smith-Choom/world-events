@@ -304,6 +304,7 @@ T = {
     "guess.label": "Made by asking the same list of questions every time. Nobody has confirmed it.",
     "guess.cannot": "Our guess: we cannot tell.",
     "guess.answer": "Our guess: {step}.",
+    "guess.why": "Why we guess this",
     "guess.have": "What we had to go on",
     "guess.to": "What suggests it is",
     "guess.against": "What suggests it is not",
