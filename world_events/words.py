@@ -137,7 +137,7 @@ T = {
                    "keeps a public list of the ones hackers are already using.",
     "cyber.title": "Security hole in {product}",
     "cyber.what": "CISA says hackers are already using it.",
-    "cyber.when": "On the list since {ago}{date}.",
+    "cyber.when": "CISA added it to its list {ago}on {date}.",
     "cyber.who": "CISA does not say.",
     "cyber.attacked": "{maker} says: “{said}”",
     "cyber.credit": "It credits the find to: {finders}.",
@@ -166,7 +166,7 @@ T = {
     "big.lead.search": "Our search found this, and we approved it before it went on the page.",
     "big.lead.hand": "One of us added this by hand.",
     "big.lead.rule": "Our fixed rule found this in news headlines. Nobody has checked it.",
-    "big.when": "Made known {ago}on {date}.",
+    "big.when": "It became known {ago}on {date}.",
     "big.where.none": "The headlines do not say where.",
     # What is not known, by the word in the list of entries; joined to one sentence
     "big.not.when": "when it happened",

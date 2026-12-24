@@ -396,7 +396,7 @@ class Page:
             when_id = "outage.when.posted"
             told = m(w("outage.chart.shows" if began["shows"] else "outage.chart.says", quote=began["quote"]), " ")
         rows = [("Where", where),
-                ("Since when", m(w(when_id, ago=ago(x["started"], date), date=dd(x["started"], date)), " ",
+                ("When", m(w(when_id, ago=ago(x["started"], date), date=dd(x["started"], date)), " ",
                                  told, self.over(x), *later))]
         if chart.get("places"):
             rows.append(("How bad", self.how_bad(chart)))
@@ -440,7 +440,7 @@ class Page:
     def big_article(self, x, topic):
         """The headline and its links at once; quotes when somebody added them, confirmed apart from claimed."""
         rows = [("Where", x.get("place_text") or join(places(x)) or w("big.where.none")),
-                ("Since when", w("big.when", ago=ago(x["started"], True), date=dd(x["started"], True)))]
+                ("When", w("big.when", ago=ago(x["started"], True), date=dd(x["started"], True)))]
         for side in ("victim", "attacker", "other"):
             quotes = [tag("span", m("“", q["text"], "” ", tag("span", w("big.who", who=q["who"]), cls="soft"), " ",
                                     out(w("link.read", org=self.outlet(x, q["link"])), q["link"])), cls="ot")
@@ -942,7 +942,7 @@ class Page:
         size = w("dip.people")
         if ratios:
             size = m(w("dip.size", k=max(1, min(10, round((1 - min(ratios)) * 10)))), " ", size)
-        rows = [("Where", m(regions, ", ", country) if regions else country), ("Since when", since),
+        rows = [("Where", m(regions, ", ", country) if regions else country), ("When", since),
                 ("What caused it?", w("dip.cause.none"))] + self.same_row(x) + [
                 ] + self.usual(x) + [("How big", size), ("How do we know?", w("sure.machine"))]
         spans = [tag("li", w("dip.span", title=ev["title"], start=utc(ev["started"]),
@@ -1004,7 +1004,7 @@ class Page:
             (f.get("maker_link") or "").startswith(update_address) and f.get("required_action", "").startswith("Apply")
             for f in flaws)
         added = max(f["added"] for f in flaws)
-        rows = [("Since when", w("cyber.when", ago=ago(added, True), date=dd(added, True)))] + self.attacked(flaws) + [
+        rows = [("When", w("cyber.when", ago=ago(added, True), date=dd(added, True)))] + self.attacked(flaws) + [
                 ("Who is behind it?", w("cyber.who")),
                 ("How do we know?", w("sure.one", org=words.ORGS["CISA"])),
                 ("Do I need to do anything?",
@@ -1124,7 +1124,7 @@ class Page:
         else:
             lead = w("travel.what.changed", country=x["country"], new=x["level"], official=_official(x))
         cause = x.get("cause")
-        rows = [("Since when", w("travel.when", date=dd(x.get("advisory_date"), True), when=when(x.get("noticed")))),
+        rows = [("When", w("travel.when", date=dd(x.get("advisory_date"), True), when=when(x.get("noticed")))),
                 ("Reason given", w("travel.cause", quote=cause["quote"]) if cause else w("travel.cause.none")),
                 ("Do I need to do anything?", w("travel.do"))]
         return self.article(self.ids[x["id"]], w(heading, country=x["country"]), lead, rows,

@@ -45,7 +45,7 @@ class Flaws(Folder):
         self.assertIn("CISA’s own words", page)
         for flaw in new["flaws"]:
             self.assertIn("Listed by CISA as <span class=\"nb\">%s</span>" % flaw["cve"], page)
-        self.assertNotRegex(page, r"On the list since [^<]*\d:\d\d")
+        self.assertNotRegex(page, r"CISA added it to its list [^<]*\d:\d\d")
         self.assertNotIn("Dec 21, 2026, ", page)
 
     def test_ransomware_and_a_far_due_date(self):

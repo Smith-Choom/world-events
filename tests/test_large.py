@@ -95,6 +95,7 @@ class Opened(unittest.TestCase):
         made = part(page(entry()), "cyber")
         self.assertIn("Our search found this, and we approved it before it went on the page.", made)
         self.assertIn("One of us added this by hand.", part(page(entry(found="hand")), "cyber"))
+        self.assertIn("When It became known on Dec 22.", made)
         self.assertIn("Who did it? Not known yet.", made)
         self.assertIn("How do we know? One source reports it: Example Times. This entry has no confirmation from the victim.", made)
         self.assertNotIn("What the victim says", made)
