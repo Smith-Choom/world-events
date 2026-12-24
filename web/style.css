@@ -58,7 +58,7 @@ dialog{width:min(46rem,94vw);max-height:90vh;border:0;border-radius:1rem;padding
 .name,h1,.panel h3,.panel h4,.how h2,.row .hd,.strip strong,.dip>summary .t,.thr>summary .t,.panel h2,dt,.topic{font-family:Chart,"Chart until loaded","Avenir Next Condensed","Arial Narrow",sans-serif;font-weight:700}
 .wrap{padding-top:1.1rem}
 header{align-items:stretch;gap:0;padding:0;background:var(--panel);border:.12rem solid var(--ink);box-shadow:inset 0 0 0 .16rem var(--panel),inset 0 0 0 .21rem var(--ink)}header>*{display:flex;align-items:center;padding:.7rem 1.2rem}
-.name{font-size:2rem;line-height:1.1;letter-spacing:.09em;text-transform:uppercase;padding-left:1.3rem}.upd{flex:1 1 12rem;border-left:.05rem solid var(--ink);margin:.21rem 0;color:var(--ink)}.disp{min-height:0;margin:.21rem .21rem .21rem auto;border:0;border-left:.05rem solid var(--ink);border-radius:0;padding:.7rem 1.2rem;text-decoration:underline;text-decoration-color:var(--ctl);text-underline-offset:.2em}.disp:hover{background:var(--note)}
+.name{font-size:2rem;line-height:1.1;letter-spacing:.09em;text-transform:uppercase;padding-left:1.3rem}.upd{flex:1 1 12rem;border-left:.05rem solid var(--ink);margin:.21rem 0;color:var(--ink)}.disp{min-height:2.3rem;margin:.21rem .21rem .21rem auto;border:0;border-left:.05rem solid var(--ink);border-radius:0;padding:.7rem 1.2rem;text-decoration:underline;text-decoration-color:var(--ctl);text-underline-offset:.2em}.disp:hover{background:var(--note)}
 .ctrl{margin:0 .21rem .21rem;padding:.8rem 1.1rem;border-top:.05rem solid var(--ink)}.ctrl button,.close,.more,.band button{border-radius:.2rem}
 h1{font-size:2.5rem;line-height:1.12;letter-spacing:0}h1 a{text-decoration-thickness:.045em}.sub{color:var(--soft)}
 .board{padding-top:1.5rem}
