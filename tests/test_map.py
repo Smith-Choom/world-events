@@ -9,7 +9,7 @@ import subprocess
 import unittest
 
 from test_large import QUOTES, data_with, entry, page
-from test_page import BAD, Tags, everything, text
+from test_page import BAD, Tags, everything, state, text
 from world_events import render, words, worldmap
 
 EUROPE = ["Belgium", "Luxembourg", "Spain", "Portugal", "Romania", "Ukraine", "United Kingdom"]
@@ -181,6 +181,14 @@ class Lists(unittest.TestCase):
         self.assertIn("u.textContent=x.querySelector('b').textContent", part)  # the name is text, never code
         self.assertIn("a.dataset.open=x.dataset.open", part)  # it opens what the marker opens
         self.assertNotIn("innerHTML", part)
+
+    def test_a_country_that_stands_for_itself_is_not_named_twice(self):
+        made = render.page(places("United States", "Belgium", "Spain", data=state("index")))
+        self.assertIn('id="map-al-united-states"', made)
+        self.assertNotIn('data-for="map-al-united-states"', made)
+        for what, names in re.findall('<p class="names"[^>]*><strong>(.*?): [^<]*</strong>: (.*?)</p>', made):
+            self.assertNotEqual(what, names.strip("."))
+        self.assertIn('data-for="map-al-europe"', made)
 
     def test_one_place_needs_no_list(self):
         self.assertNotIn(" many", re.sub("many [a-z]", "", page(entry(place="Belgium"))))

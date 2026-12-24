@@ -1689,8 +1689,9 @@ class Page:
                 rows.append(tag("li", m(strong(country), *[tag("span", line, cls="go2") for line in lines])))
             panels.append(tag("section", m(tag("h2", w("map.many")), tag("h3", what), p(w("map.many.lead")),
                                            tag("ul", m(*rows), cls="lst")), cls="panel many", id=ident, tabindex="-1"))
-            names.append(tag("p", m(strong(what), ": ", join(sorted(map(str, countries))), "."),
-                             cls="names", data_for=ident))
+            if len(countries) > 1:  # "United States: 6 reported: United States." names it twice
+                names.append(tag("p", m(strong(what), ": ", join(sorted(map(str, countries))), "."),
+                                 cls="names", data_for=ident))
         return marks, panels, names
 
     def map(self, land):
