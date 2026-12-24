@@ -385,6 +385,43 @@
    "not_known": [
     "who"
    ]
+  },
+  {
+   "id": "omaha-2026-12",
+   "found": "hand",
+   "area": "cyber",
+   "date": "2026-12-15",
+   "place": "Omaha, Nebraska",
+   "names": [
+    "Omaha",
+    "Douglas County"
+   ],
+   "sources": [
+    {
+     "outlet": "The Record",
+     "headline": "City of Omaha confirms ransomware attack as states declare cyber emergencies",
+     "link": "https://therecord.media/omaha-cyberattack-ransomware-nebraska",
+     "date": "2026-12-23"
+    },
+    {
+     "outlet": "Nebraska Public Media",
+     "headline": "Ransomware group takes credit for cyberattack on Omaha city, county systems",
+     "link": "https://nebraskapublicmedia.org/en/news/news-articles/ransomware-group-takes-credit-for-cyberattack-on-omaha-city-county-systems/",
+     "date": "2026-12-23"
+    },
+    {
+     "outlet": "The Record",
+     "headline": "City of Omaha and surrounding county government offices closed after cyberattack",
+     "link": "https://therecord.media/omaha-and-county-offices-closed-cyberattack",
+     "date": "2026-12-16"
+    }
+   ],
+   "quotes": [],
+   "not_known": [
+    "taken",
+    "claim",
+    "back"
+   ]
   }
  ]
 }
