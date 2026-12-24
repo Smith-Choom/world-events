@@ -58,6 +58,14 @@ class LookTest(unittest.TestCase):
             self.assertEqual(re.findall(r"font-src ([^;\"]*)", page), ["'self'"])
             self.assertEqual(set(re.findall(r'<(?:link|script)[^>]*(?:href|src)="([^"]*)"', page)), {"style.css", "app.js"})
 
+    def test_no_line_of_the_title_block_reaches_into_its_frame(self):
+        css = read("style.css")
+        rem = lambda pattern: float(re.search(pattern, css).group(1))
+        narrow = rem(r"@container \(max-width:([\d.]+)rem\)\{\.upd\{margin-right:\.21rem\}\.disp\{max-width:none")
+        # the date and the button stop fitting side by side here: from there on each keeps clear of both sides
+        beside = rem(r"\.upd\{order:0;flex:1 1 ([\d.]+)rem") + rem(r"\(max-width:22rem\)\{\.disp\{max-width:([\d.]+)rem") + 2 * .21 + 2 * .12
+        self.assertGreaterEqual(narrow, beside)
+
     def test_the_font_is_small_and_travels_with_its_licence(self):
         with open(os.path.join(WEB, "lettering.woff2"), "rb") as f:
             font = f.read()
