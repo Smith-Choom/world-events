@@ -462,6 +462,45 @@
    ],
    "quotes": [],
    "not_known": []
+  },
+  {
+   "id": "sulina-ships-2026-12",
+   "found": "hand",
+   "area": "military",
+   "date": "2026-12-18",
+   "place": "Off Sulina, Romania",
+   "names": [
+    "Sulina",
+    "Oris Sofi"
+   ],
+   "sources": [
+    {
+     "outlet": "Kyiv Post",
+     "headline": "Romania Holds Emergency Security Meeting After Drones Hit 3 Ships Near Sulina",
+     "link": "https://www.kyivpost.com/post/93445",
+     "date": "2026-12-19"
+    },
+    {
+     "outlet": "Baird Maritime",
+     "headline": "Body of missing tanker captain found after drone strike off Romania",
+     "link": "https://www.bairdmaritime.com/security/emergency-services/search-and-rescue/oris-sofi-captain-drone-strike",
+     "date": "2026-12-23"
+    },
+    {
+     "outlet": "Türkiye Today",
+     "headline": "Missing Turkish captain found dead after Black Sea drone strike",
+     "link": "https://www.turkiyetoday.com/world/missing-turkish-captain-found-dead-after-black-sea-drone-strike-3234942",
+     "date": "2026-12-21"
+    },
+    {
+     "outlet": "Marine Insight",
+     "headline": "3 Merchant Ships Hit By Drones In Black Sea Near Romania As Tanker Captain Goes Missing",
+     "link": "https://www.marineinsight.com/black-sea-drones-three-ships-romania-sulina/",
+     "date": "2026-12-19"
+    }
+   ],
+   "quotes": [],
+   "not_known": []
   }
  ]
 }
