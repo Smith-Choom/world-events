@@ -2,9 +2,11 @@
 
 Read on December 23, 2026, for one use: a headline and its link on a public, non-commercial page, picked by a program that keeps 45 days of headlines. This is our plain reading, not legal advice. **Feeds:** only outlets marked **allowed** are read. **Single entries** in `big_entries.json`, one headline with its link, may cite every outlet but the **refused**, also one nobody has checked; it comes off when it asks. Refusals we have read are also in `world_events/data/refusing_outlets.json`, which holds for the whole page.
 
+On the same day we read seven more for single entries, all refusing: KWCH, KOTA, WJLA, The Epoch Times and bdnews24 turn AI programs away by name in robots.txt; The Next Web and CSG forbid publishing in their terms. They are only in the refusing list.
+
 To change a row, change it here and in `world_events/data/big_outlets.json`; a test compares the two.
 
-Entries may also cite an organization's own website about an attack that hit it or cut it off. Listed so far: CSG (csgi.com) and DC Water (dcwater.com). No program of ours reads those sites.
+Entries may also cite an organization's own website about an attack that hit it or cut it off. Listed so far: DC Water (dcwater.com). CSG's own site came off on December 23: its terms allow personal use only. No program of ours reads those sites.
 
 | Outlet | Addresses | Terms | Feed read | What they allow | Our reading |
 |---|---|---|---|---|---|

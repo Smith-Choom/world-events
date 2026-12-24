@@ -12,5 +12,12 @@
  {"outlet": "Fox News", "domains": ["foxnews.com"], "terms": "https://www.foxnews.com/terms-of-use", "read": "2026-12-23", "reason": "May not be published or redistributed."},
  {"outlet": "Cybersecurity Dive", "domains": ["cybersecuritydive.com"], "terms": "https://www.industrydive.com/terms-of-use/", "read": "2026-12-23", "reason": "No deep links, no programs, no publishing."},
  {"outlet": "Industrial Cyber", "domains": ["industrialcyber.co"], "terms": "https://www.expertmi.com/terms-of-use/", "read": "2026-12-23", "reason": "No copying or republishing without written consent."},
- {"outlet": "Infosecurity Magazine", "domains": ["infosecurity-magazine.com"], "terms": "https://www.infosecurity-magazine.com/terms-and-conditions/", "read": "2026-12-23", "reason": "No systematic collecting."}
+ {"outlet": "Infosecurity Magazine", "domains": ["infosecurity-magazine.com"], "terms": "https://www.infosecurity-magazine.com/terms-and-conditions/", "read": "2026-12-23", "reason": "No systematic collecting."},
+ {"outlet": "KWCH", "domains": ["kwch.com"], "terms": "https://www.kwch.com/robots.txt", "read": "2026-12-23", "reason": "Turns away Claude and other AI programs by name."},
+ {"outlet": "KOTA", "domains": ["kotatv.com"], "terms": "https://www.kotatv.com/robots.txt", "read": "2026-12-23", "reason": "Turns away Claude and other AI programs by name."},
+ {"outlet": "WJLA", "domains": ["wjla.com"], "terms": "https://wjla.com/robots.txt", "read": "2026-12-23", "reason": "Turns away Claude and other AI programs by name."},
+ {"outlet": "The Epoch Times", "domains": ["theepochtimes.com"], "terms": "https://www.theepochtimes.com/robots.txt", "read": "2026-12-23", "reason": "Turns away Claude and other AI programs by name."},
+ {"outlet": "bdnews24", "domains": ["bdnews24.com"], "terms": "https://bdnews24.com/robots.txt", "read": "2026-12-23", "reason": "Turns away Anthropic's and other AI programs by name."},
+ {"outlet": "The Next Web", "domains": ["thenextweb.com"], "terms": "https://thenextweb.com/tos", "read": "2026-12-23", "reason": "No publishing without permission; no automated access."},
+ {"outlet": "CSG", "domains": ["csgi.com"], "terms": "https://www.csgi.com/terms-of-use", "read": "2026-12-23", "reason": "Personal use only; no publishing without consent."}
 ]

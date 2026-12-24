@@ -99,6 +99,105 @@
     "who",
     "back"
    ]
+  },
+  {
+   "id": "kansas-unemployment-2026-12",
+   "found": "hand",
+   "area": "cyber",
+   "date": "2026-12-21",
+   "place": "Kansas",
+   "names": [
+    "Kansas"
+   ],
+   "sources": [
+    {
+     "outlet": "KMUW",
+     "headline": "Gov. Kelly declares state of emergency in response to Kansas unemployment system cyberattack",
+     "link": "https://www.kmuw.org/2026-12-21/gov-kelly-declares-state-of-emergency-in-response-to-kansas-unemployment-system-cyberattack",
+     "date": "2026-12-21"
+    },
+    {
+     "outlet": "The Record",
+     "headline": "City of Omaha confirms ransomware attack as states declare cyber emergencies",
+     "link": "https://therecord.media/omaha-cyberattack-ransomware-nebraska",
+     "date": "2026-12-23"
+    }
+   ],
+   "quotes": [],
+   "not_known": [
+    "who"
+   ]
+  },
+  {
+   "id": "wyoming-websites-2026-12",
+   "found": "hand",
+   "area": "cyber",
+   "date": "2026-12-20",
+   "place": "Wyoming",
+   "names": [
+    "Wyoming"
+   ],
+   "sources": [
+    {
+     "outlet": "WyoFile",
+     "headline": "Wyoming takes state websites offline amid additional cyberattack",
+     "link": "https://wyofile.com/wyoming-takes-state-websites-offline-amid-additional-cyberattack/",
+     "date": "2026-12-21"
+    }
+   ],
+   "quotes": [],
+   "not_known": [
+    "who",
+    "back"
+   ]
+  },
+  {
+   "id": "bangladesh-banks-2026-12",
+   "found": "hand",
+   "area": "cyber",
+   "date": "2026-12-20",
+   "place": "Bangladesh",
+   "names": [
+    "Bangladesh banks",
+    "Bangladesh Bank"
+   ],
+   "sources": [
+    {
+     "outlet": "The Daily Star",
+     "headline": "Cyberattacks hit 12 banks, one non-bank and an MFS: Bangladesh Bank",
+     "link": "https://www.thedailystar.net/business/news/cyberattacks-hit-12-banks-one-non-bank-and-mfs-bangladesh-bank-4367051",
+     "date": "2026-12-22"
+    }
+   ],
+   "quotes": [],
+   "not_known": [
+    "who"
+   ]
+  },
+  {
+   "id": "csg-billing-2026-12",
+   "found": "hand",
+   "area": "cyber",
+   "date": "2026-12-18",
+   "place": "United States",
+   "names": [
+    "CSG",
+    "CSG Systems"
+   ],
+   "sources": [
+    {
+     "outlet": "DC Water",
+     "headline": "DC Water Update on Nationwide Billing Services Disruption",
+     "link": "https://www.dcwater.com/about-dc-water/media/news/dc-water-update-nationwide-billing-services-disruption",
+     "date": "2026-12-18"
+    }
+   ],
+   "quotes": [],
+   "not_known": [
+    "who",
+    "when",
+    "back"
+   ]
   }
  ]
 }

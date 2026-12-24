@@ -271,12 +271,6 @@
  ],
  "own_sites": [
   {
-   "name": "CSG",
-   "hosts": [
-    "csgi.com"
-   ]
-  },
-  {
    "name": "DC Water",
    "hosts": [
     "dcwater.com"
