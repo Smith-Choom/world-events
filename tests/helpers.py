@@ -6,11 +6,13 @@ import os
 import zipfile
 
 from world_events import match, pipeline
+from world_events.big import listed
 from world_events.net import FetchError
 from world_events.sources import cloudflare, gdelt, ioda, netblocks
 from world_events.util import UTC, iso, parse_time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+listed.FILE = os.path.join(HERE, "fixtures", "no_entries.json")  # what is live today must not decide a test
 
 
 def fixture(name):

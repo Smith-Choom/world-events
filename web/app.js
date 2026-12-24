@@ -53,9 +53,9 @@ if(!r.width||free(r.left,r.top,-3))return;x.style.marginLeft='';var o=at(x);
 if(best){x.style.marginLeft=(best[1]-22)+'px';x.style.marginTop=(best[2]-22)+'px'}return best})});
 var box=m.getBoundingClientRect(),taken=ps.map(function(x){return x.querySelector('i').getBoundingClientRect()});ps.sort(function(x,y){return y.classList.contains('al')-x.classList.contains('al')});
 ps.forEach(function(x){var b=x.querySelector('b'),own=x.querySelector('i').getBoundingClientRect(),first=x.classList.contains('lft');b.style.visibility='';
-function ok(){var r=b.getBoundingClientRect();if(!r.width)return true;return r.left>=box.left&&r.right<=box.right&&r.top>=box.top&&r.bottom<=box.bottom&&!taken.some(function(t){return !(t.left===own.left&&t.top===own.top)&&t.left<r.right+3&&r.left<t.right+3&&t.top<r.bottom&&r.top<t.bottom})}
-/* beside the marker on its own side, then the other, then under it, then over it */
-var found=[first?'lft':'',first?'':'lft','low','high'].some(function(w){x.classList.remove('lft','low','high');if(w)x.classList.add(w);return ok()});
+function ok(g){var r=b.getBoundingClientRect();if(!r.width)return true;return r.left>=box.left&&r.right<=box.right&&r.top>=box.top&&r.bottom<=box.bottom&&!taken.some(function(t){return !(t.left===own.left&&t.top===own.top)&&t.left<r.right+g&&r.left<t.right+g&&t.top<r.bottom&&r.top<t.bottom})}
+/* beside the marker on its own side, then the other, then under it, then over it; if none fits, the same with less room */
+var found=[3,0].some(function(g){return [first?'lft':'',first?'':'lft','low','high'].some(function(w){x.classList.remove('lft','low','high');if(w)x.classList.add(w);return ok(g)})});
 if(!found){x.classList.remove('low','high');x.classList.toggle('lft',first);b.style.visibility='hidden';return}if(b.getClientRects().length)taken.push(b.getBoundingClientRect())})})}
 labels();var was=wide();function fit(){labels();if(wide()!==was){was=wide();route()}}addEventListener('resize',fit);
 document.addEventListener('click',function(x){var b=x.target.closest('button,a');if(!b)return;

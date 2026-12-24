@@ -3,75 +3,6 @@
  "searched_at": null,
  "entries": [
   {
-   "id": "usps-2026-12",
-   "found": "hand",
-   "area": "cyber",
-   "date": "2026-12-22",
-   "place": "United States",
-   "names": [
-    "USPS",
-    "U.S. Postal Service",
-    "US Postal Service",
-    "Postal Service"
-   ],
-   "sources": [
-    {
-     "outlet": "The Record",
-     "headline": "USPS says it contained cyberattack after finding suspicious activity on servers",
-     "link": "https://therecord.media/usps-contained-cyberattack-after-suspicious-activity",
-     "date": "2026-12-22"
-    },
-    {
-     "outlet": "CyberScoop",
-     "headline": "USPS confirms cyberattack after extortion group claims theft of customer, employee data",
-     "link": "https://cyberscoop.com/usps-confirms-cyberattack-the-cabal-extortion-group-data-theft/",
-     "date": "2026-12-22"
-    }
-   ],
-   "quotes": [
-    {
-     "text": "The incident has been contained, and remediation measures have been implemented.",
-     "who": "a Postal Service spokesperson",
-     "side": "victim",
-     "link": "https://therecord.media/usps-contained-cyberattack-after-suspicious-activity"
-    }
-   ],
-   "not_known": [
-    "who",
-    "when",
-    "claim"
-   ]
-  },
-  {
-   "id": "uk-tax-agency-2026-12",
-   "found": "hand",
-   "area": "cyber",
-   "date": "2026-12-22",
-   "place": "United Kingdom",
-   "names": [
-    "HMRC",
-    "British tax agency"
-   ],
-   "sources": [
-    {
-     "outlet": "The Record",
-     "headline": "British tax agency was hacked and never told 8.5 million people their data was stolen",
-     "link": "https://therecord.media/british-tax-agency-hacked-and-never-told-victims",
-     "date": "2026-12-22"
-    },
-    {
-     "outlet": "BBC News",
-     "headline": "HMRC denies 'covering up' hack stealing 8.5 million people's data",
-     "link": "https://www.bbc.co.uk/news/articles/cjlyy6wxwpkxo",
-     "date": "2026-12-22"
-    }
-   ],
-   "quotes": [],
-   "not_known": [
-    "who"
-   ]
-  },
-  {
    "id": "kansas-unemployment-2026-12",
    "found": "hand",
    "area": "cyber",
@@ -157,35 +88,6 @@
      "headline": "Cyberattack Forces Wyoming State Websites Offline",
      "link": "https://www.kotatv.com/2026/12/21/cyberattack-forces-several-wyoming-government-websites-offline/",
      "date": "2026-12-21"
-    }
-   ],
-   "quotes": [],
-   "not_known": [
-    "who",
-    "back"
-   ]
-  },
-  {
-   "id": "australia-home-affairs-2026-12",
-   "found": "hand",
-   "area": "cyber",
-   "date": "2026-12-20",
-   "place": "Australia",
-   "names": [
-    "Home Affairs"
-   ],
-   "sources": [
-    {
-     "outlet": "BBC News",
-     "headline": "Australia's Home Affairs department hit in latest wave of cyber-attacks",
-     "link": "https://www.bbc.com/news/articles/cqp8686d0k52o",
-     "date": "2026-12-20"
-    },
-    {
-     "outlet": "DW",
-     "headline": "Australia's Home Affairs Department hit in latest cyberattack",
-     "link": "https://www.dw.com/en/australia-cyberattacks-hacking-home-affairs/a-80267318",
-     "date": "2026-12-20"
     }
    ],
    "quotes": [],
