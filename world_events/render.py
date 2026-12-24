@@ -1708,7 +1708,7 @@ def check(event):
 
 def write(out_dir, data):
     text = page(data)
-    for name in ("style.css", "app.js", "how.html"):
+    for name in ("style.css", "app.js", "how.html", "lettering.woff2", "lettering-license.txt"):
         shutil.copyfile(os.path.join(WEB, name), os.path.join(out_dir, name))
     temporary = os.path.join(out_dir, "index.html.new")
     with open(temporary, "w", encoding="utf-8") as f:

@@ -38,7 +38,7 @@ class How(unittest.TestCase):
     def test_it_is_written_beside_the_page_and_linked(self):
         with tempfile.TemporaryDirectory() as folder:
             render.write(folder, state("nothing"))
-            self.assertEqual(sorted(os.listdir(folder)), ["app.js", "how.html", "index.html", "style.css"])
+            self.assertEqual(sorted(os.listdir(folder)), ["app.js", "how.html", "index.html", "lettering-license.txt", "lettering.woff2", "style.css"])
             with open(os.path.join(folder, "index.html"), encoding="utf-8") as f:
                 self.assertIn('<a href="how.html">How to read this page</a>', f.read())
         tags = Tags(HOW)
