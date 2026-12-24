@@ -1,0 +1,115 @@
+{
+ "version": 1,
+ "searched_at": null,
+ "entries": [
+  {
+   "id": "usps-2026-12",
+   "found": "hand",
+   "area": "cyber",
+   "date": "2026-12-22",
+   "place": "United States",
+   "names": [
+    "USPS",
+    "U.S. Postal Service",
+    "US Postal Service",
+    "Postal Service"
+   ],
+   "sources": [
+    {
+     "outlet": "The Record",
+     "headline": "USPS says it contained cyberattack after finding suspicious activity on servers",
+     "link": "https://therecord.media/usps-contained-cyberattack-after-suspicious-activity",
+     "date": "2026-12-22"
+    },
+    {
+     "outlet": "CyberScoop",
+     "headline": "USPS confirms cyberattack after extortion group claims theft of customer, employee data",
+     "link": "https://cyberscoop.com/usps-confirms-cyberattack-the-cabal-extortion-group-data-theft/",
+     "date": "2026-12-22"
+    }
+   ],
+   "quotes": [
+    {
+     "text": "The incident has been contained, and remediation measures have been implemented.",
+     "who": "a Postal Service spokesperson",
+     "side": "victim",
+     "link": "https://therecord.media/usps-contained-cyberattack-after-suspicious-activity"
+    }
+   ],
+   "not_known": [
+    "who",
+    "when",
+    "claim"
+   ]
+  },
+  {
+   "id": "csg-billing-2026-12",
+   "found": "hand",
+   "area": "cyber",
+   "date": "2026-12-18",
+   "place": "United States",
+   "names": [
+    "CSG",
+    "CSG Systems"
+   ],
+   "sources": [
+    {
+     "outlet": "DC Water",
+     "headline": "DC Water Update on Nationwide Billing Services Disruption",
+     "link": "https://www.dcwater.com/about-dc-water/media/news/dc-water-update-nationwide-billing-services-disruption",
+     "date": "2026-12-18"
+    },
+    {
+     "outlet": "CSG",
+     "headline": "CSG is currently experiencing a service disruption related to a cybersecurity incident.",
+     "link": "https://www.csgi.com/",
+     "date": null
+    }
+   ],
+   "quotes": [
+    {
+     "text": "CSG is currently experiencing a service disruption related to a cybersecurity incident.",
+     "who": "CSG, on its home page",
+     "side": "victim",
+     "link": "https://www.csgi.com/"
+    }
+   ],
+   "not_known": [
+    "who",
+    "when",
+    "back"
+   ]
+  },
+  {
+   "id": "ladwp-2026-12",
+   "found": "hand",
+   "area": "cyber",
+   "date": "2026-12-06",
+   "place": "Los Angeles, California",
+   "names": [
+    "LADWP",
+    "Los Angeles Department of Water and Power"
+   ],
+   "sources": [
+    {
+     "outlet": "NBC Los Angeles",
+     "headline": "LADWP sets up temporary online portal after attempted cyberattack",
+     "link": "https://www.nbclosangeles.com/news/local/ladwp-sets-up-temporary-online-portal-after-attempted-cyberattack/3982219/",
+     "date": "2026-12-12"
+    }
+   ],
+   "quotes": [
+    {
+     "text": "At this time, there is no evidence of unauthorized access to any customer information",
+     "who": "the Los Angeles Department of Water and Power, in a statement",
+     "side": "victim",
+     "link": "https://www.nbclosangeles.com/news/local/ladwp-sets-up-temporary-online-portal-after-attempted-cyberattack/3982219/"
+    }
+   ],
+   "not_known": [
+    "who",
+    "back"
+   ]
+  }
+ ]
+}

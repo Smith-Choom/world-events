@@ -1,0 +1,272 @@
+{
+"outlets": [
+{
+"name": "CBC News",
+"hosts": [
+"cbc.ca"
+],
+"terms": "allowed",
+"feed": true
+},
+{
+"name": "TechCrunch",
+"hosts": [
+"techcrunch.com"
+],
+"terms": "allowed",
+"feed": true
+},
+{
+"name": "Ukrinform",
+"hosts": [
+"ukrinform.net"
+],
+"terms": "allowed",
+"feed": true
+},
+{
+"name": "RFE/RL",
+"hosts": [
+"rferl.org"
+],
+"terms": "allowed",
+"feed": false
+},
+{
+"name": "New York Times",
+"hosts": [
+"nytimes.com"
+],
+"terms": "unclear",
+"feed": false
+},
+{
+"name": "BBC News",
+"hosts": [
+"bbc.com",
+"bbc.co.uk"
+],
+"terms": "unclear",
+"feed": false
+},
+{
+"name": "The Record",
+"hosts": [
+"therecord.media"
+],
+"terms": "unclear",
+"feed": false
+},
+{
+"name": "CyberScoop",
+"hosts": [
+"cyberscoop.com"
+],
+"terms": "unclear",
+"feed": false
+},
+{
+"name": "SecurityWeek",
+"hosts": [
+"securityweek.com"
+],
+"terms": "unclear",
+"feed": false
+},
+{
+"name": "The Hacker News",
+"hosts": [
+"thehackernews.com"
+],
+"terms": "unclear",
+"feed": false
+},
+{
+"name": "Krebs on Security",
+"hosts": [
+"krebsonsecurity.com"
+],
+"terms": "unclear",
+"feed": false
+},
+{
+"name": "Help Net Security",
+"hosts": [
+"helpnetsecurity.com"
+],
+"terms": "unclear",
+"feed": false
+},
+{
+"name": "NPR",
+"hosts": [
+"npr.org"
+],
+"terms": "unclear",
+"feed": false
+},
+{
+"name": "DW",
+"hosts": [
+"dw.com"
+],
+"terms": "unclear",
+"feed": false
+},
+{
+"name": "PBS News",
+"hosts": [
+"pbs.org"
+],
+"terms": "unclear",
+"feed": false
+},
+{
+"name": "Sky News",
+"hosts": [
+"news.sky.com"
+],
+"terms": "unclear",
+"feed": false
+},
+{
+"name": "Washington Post",
+"hosts": [
+"washingtonpost.com"
+],
+"terms": "unclear",
+"feed": false
+},
+{
+"name": "Wired",
+"hosts": [
+"wired.com"
+],
+"terms": "unclear",
+"feed": false
+},
+{
+"name": "Al Jazeera",
+"hosts": [
+"aljazeera.com"
+],
+"terms": "refused",
+"feed": false
+},
+{
+"name": "CNN",
+"hosts": [
+"cnn.com"
+],
+"terms": "refused",
+"feed": false
+},
+{
+"name": "CBS News",
+"hosts": [
+"cbsnews.com"
+],
+"terms": "refused",
+"feed": false
+},
+{
+"name": "The Guardian",
+"hosts": [
+"theguardian.com"
+],
+"terms": "refused",
+"feed": false
+},
+{
+"name": "France 24",
+"hosts": [
+"france24.com"
+],
+"terms": "refused",
+"feed": false
+},
+{
+"name": "BleepingComputer",
+"hosts": [
+"bleepingcomputer.com"
+],
+"terms": "refused",
+"feed": false
+},
+{
+"name": "ABC News",
+"hosts": [
+"abcnews.go.com",
+"abcnews.com"
+],
+"terms": "refused",
+"feed": false
+},
+{
+"name": "CNBC, NBC",
+"hosts": [
+"cnbc.com",
+"nbcnews.com",
+"nbclosangeles.com"
+],
+"terms": "refused",
+"feed": false
+},
+{
+"name": "Euronews",
+"hosts": [
+"euronews.com"
+],
+"terms": "refused",
+"feed": false
+},
+{
+"name": "ABC Australia",
+"hosts": [
+"abc.net.au"
+],
+"terms": "refused",
+"feed": false
+},
+{
+"name": "Fox News",
+"hosts": [
+"foxnews.com"
+],
+"terms": "refused",
+"feed": false
+},
+{
+"name": "Cybersecurity Dive",
+"hosts": [
+"cybersecuritydive.com"
+],
+"terms": "refused",
+"feed": false
+},
+{
+"name": "Dark Reading",
+"hosts": [
+"darkreading.com"
+],
+"terms": "refused",
+"feed": false
+},
+{
+"name": "Industrial Cyber",
+"hosts": [
+"industrialcyber.co"
+],
+"terms": "refused",
+"feed": false
+},
+{
+"name": "Infosecurity Magazine",
+"hosts": [
+"infosecurity-magazine.com"
+],
+"terms": "refused",
+"feed": false
+}
+]
+}

@@ -1,0 +1,70 @@
+{
+ "version": 1,
+ "searched_at": "2026-12-23T18:00:00Z",
+ "entries": [
+  {
+   "id": "example-water-2026-12",
+   "found": "search",
+   "area": "cyber",
+   "date": "2026-12-20",
+   "place": "Springfield, Illinois",
+   "names": [
+    "Example Water",
+    "Example Water Company"
+   ],
+   "sources": [
+    {
+     "outlet": "Example Times (made up)",
+     "headline": "MADE UP: Example Water says hackers reached its billing system",
+     "link": "https://news.example.com/2026/12/20/example-water",
+     "date": "2026-12-20"
+    },
+    {
+     "outlet": "Example Water (made up)",
+     "headline": "MADE UP: Notice to our customers",
+     "link": "https://water.example.com/notice",
+     "date": null
+    }
+   ],
+   "quotes": [
+    {
+     "text": "MADE UP: We shut down our billing system after an intrusion.",
+     "who": "Example Water, in a notice",
+     "side": "victim",
+     "link": "https://water.example.com/notice"
+    },
+    {
+     "text": "MADE UP: We took two million records.",
+     "who": "a group calling itself Example Gang",
+     "side": "attacker",
+     "link": "https://news.example.com/2026/12/20/example-water"
+    }
+   ],
+   "not_known": [
+    "who",
+    "claim",
+    "back"
+   ]
+  },
+  {
+   "id": "example-strike-2026-12",
+   "found": "hand",
+   "area": "military",
+   "date": "2026-12-21",
+   "place": null,
+   "names": [
+    "Exampleland"
+   ],
+   "sources": [
+    {
+     "outlet": "Example Times (made up)",
+     "headline": "MADE UP: Large strikes reported across Exampleland",
+     "link": "https://news.example.com/2026/12/21/exampleland",
+     "date": "2026-12-21"
+    }
+   ],
+   "quotes": [],
+   "not_known": []
+  }
+ ]
+}
