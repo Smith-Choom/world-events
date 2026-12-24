@@ -4,6 +4,8 @@ Read on December 23, 2026, for one use: a headline and its link on a public, non
 
 On the same day we read seven more for single entries, all refusing: KWCH, KOTA, WJLA, The Epoch Times and bdnews24 turn AI programs away by name in robots.txt; The Next Web and CSG forbid publishing in their terms. They are only in the refusing list.
 
+BBC and DW turn Claude's programs away in robots.txt too. We decided on December 23 to keep both, because the page shows only a headline and a link. No program of ours opens their pages.
+
 To change a row, change it here and in `world_events/data/big_outlets.json`; a test compares the two.
 
 Entries may also cite an organization's own website about an attack that hit it or cut it off. Listed so far: DC Water (dcwater.com). CSG's own site came off on December 23: its terms allow personal use only. No program of ours reads those sites.
