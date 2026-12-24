@@ -101,5 +101,15 @@ class Memory(unittest.TestCase):
         self.assertEqual(json.loads(pipeline._pack(saved)), saved)
 
 
+class TravelLevels(unittest.TestCase):
+    def test_up_down_and_up_again_on_one_day_are_three_alerts(self):
+        def change(old, level, hour):
+            return {"name": "Peru", "level": level, "old": old, "day": "2026-12-23", "link": "https://travel.state.gov/peru",
+                    "noticed": "2026-12-23T%02d:00:00Z" % hour, "after": "2026-12-23T%02d:00:00Z" % (hour - 1), "reason": None}
+        found = advisories.events({"records": [change(2, 3, 9), change(3, 2, 12), change(2, 3, 15)]}, NOW)
+        self.assertEqual([e["id"] for e in found],
+                         ["advisory:peru:2026-12-23:3", "advisory:peru:2026-12-23:2", "advisory:peru:2026-12-23:3:2"])
+
+
 if __name__ == "__main__":
     unittest.main()
