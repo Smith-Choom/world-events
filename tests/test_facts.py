@@ -191,6 +191,7 @@ class Dips(Folder):
         line = lambda history: str(page.usual({"history": history, "places": places})[0][1])
         self.assertIn("on 12 of the past 30 days in each of these places. Drops are common here",
                       line([["Cojedes", 12], ["Yaracuy", 12]]))
+        self.assertIn("Georgia Tech’s internet monitor", line([["Cojedes", 26], ["Yaracuy", 3]]))
         self.assertIn("record: Cojedes 26 and Yaracuy 3.", line([["Cojedes", 26], ["Yaracuy", 3]]))
         self.assertNotIn("common", line([["Cojedes", 26], ["Yaracuy", 3]]))
         self.assertEqual(page.usual({"places": places}), [])
