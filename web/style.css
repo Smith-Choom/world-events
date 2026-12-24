@@ -53,6 +53,7 @@ dialog{width:min(46rem,94vw);max-height:90vh;border:0;border-radius:1rem;padding
 .thr>summary .t{font-weight:700;font-size:1.1rem}.thr>summary .st{margin-left:auto;padding-left:1rem;text-align:right;white-space:nowrap}.thr>div{padding:.6rem 0 1rem 1.4rem}
 @media(max-width:26rem){.thr>div{padding-left:0}}
 /* paper: only the opened answer when one is open, all of it, in dark ink */
+@media print{.panel dd a[href^=http]::after,.panel .links a[href^=http]::after{content:"\a" attr(href);white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8em;color:var(--soft)}.panel .links a{display:block}.panel .ext{display:none}dl>div,.lst li,.guess>.ans{break-inside:avoid}h3,h4{break-after:avoid}}
 @media print{:root:root{--bg:#fff;--panel:#fff;--ink:#14202b;--soft:#384754;--rule:#c3d0d9;--ctl:#526372;--link:#82124f;--sea:#d3e5ee;--note:#fff;--land:#faf7ee;--coast:#9fabab;--pin:#82124f;--pinink:#fff;--calm:#1d5038;--warnbg:#fff1d6;--warnink:#2b1a08;color-scheme:light}
 .map,.k,.pin i{-webkit-print-color-adjust:exact;print-color-adjust:exact}.bar,.more,.strip .go{display:none}
 .board.on .slot{display:block;overflow:visible}.board.on :is(.rows,.mapcol),main:has(.board.on) .status,html.shut:has(dialog[open]) .wrap{display:none}.board.on .rail{grid-column:1}

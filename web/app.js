@@ -13,7 +13,7 @@ function mark(){all('button[data-size],button[data-theme]').forEach(function(b){
 var now,ET=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}),HM=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'});
 function days(s){return Math.round((Date.parse(ET.format(now))-Date.parse(s.length===10?s:ET.format(new Date(s))))/864e5)}
 function ago(s){var n=days(s),m=Math.floor((now-new Date(s))/6e4);if(s.length>10&&m<60)return m<1?'just now':m===1?'1 minute ago':m+' minutes ago';if(s.length>10&&n===0){var h=Math.round(m/60);return h===1?'1 hour ago':h+' hours ago'}return n<=0?'today':n===1?'yesterday':n+' days ago'}
-function times(){now=new Date();all('[data-ago]').forEach(function(x){x.textContent=ago(x.dataset.ago)+', '});all('[data-after]').forEach(function(x){x.textContent=', '+ago(x.dataset.after)});all('[data-when]').forEach(function(x){x.textContent=ago(x.dataset.when)});
+function times(){now=new Date();all('[data-ago]').forEach(function(x){x.textContent=ago(x.dataset.ago)+', '});all('[data-after]').forEach(function(x){x.textContent=', '+ago(x.dataset.after)});all('[data-when]').forEach(function(x){x.dataset.was=x.dataset.was||x.textContent;x.textContent=ago(x.dataset.when)});
 all('[data-upd]').forEach(function(x){x.dataset.was=x.dataset.was||x.textContent;x.textContent=days(x.dataset.upd)?x.dataset.was:(x.dataset.pre||'')+'today at '+HM.format(new Date(x.dataset.upd)).replace(/\u202f/g,' ')+' Eastern'});
 all('[data-old]').forEach(function(x){if(now-new Date(x.dataset.old)>x.dataset.hours*36e5){x.hidden=false;d.classList.add('old')}})}
 all('.band[data-old]').forEach(function(x){var b=document.createElement('button');b.type='button';b.textContent='Load the newest page';b.onclick=function(){location.reload()};x.append(' ',b)});
@@ -34,7 +34,9 @@ document.querySelector(w?'.slot .close':'dialog .close').focus({preventScroll:tr
 function open(id){history.pushState(null,'','#'+id);route()}
 function shut(){if(location.hash)history.pushState(null,'',location.pathname+location.search);route();if(last&&last.getClientRects().length)last.focus({preventScroll:true});else{var v=document.querySelector('main a.row');if(v&&last)v.focus({preventScroll:true})}if(board.getBoundingClientRect().top<0&&wide())scrollTo(0,0)}
 /* a window prints only its first page or two: set the answer in the page itself while printing */
-addEventListener('beforeprint',function(){/* on paper nothing can be unfolded */all('.guess .det').forEach(function(x){x.dataset.shut=x.open?'':'1';x.open=true});if(dlg.open&&cur){dlg.close();slot.appendChild(cur);board.classList.add('on')}});addEventListener('afterprint',function(){all('.guess .det').forEach(function(x){if(x.dataset.shut)x.open=false});if(cur&&!wide())route()});
+/* on paper "2 days ago" and "today" mean nothing later: print the dates */
+function dates(on){if(!on)return times();all('[data-upd],[data-when]').forEach(function(x){if(x.dataset.was)x.textContent=x.dataset.was});all('[data-ago],[data-after]').forEach(function(x){x.textContent=''})}
+addEventListener('beforeprint',function(){dates(1);/* on paper nothing can be unfolded */all('.guess .det').forEach(function(x){x.dataset.shut=x.open?'':'1';x.open=true});if(dlg.open&&cur){dlg.close();slot.appendChild(cur);board.classList.add('on')}});addEventListener('afterprint',function(){dates(0);all('.guess .det').forEach(function(x){if(x.dataset.shut)x.open=false});if(cur&&!wide())route()});
 addEventListener('popstate',route);dlg.addEventListener('cancel',function(x){x.preventDefault();shut()});dlg.addEventListener('click',function(x){if(x.target===dlg)shut()});
 addEventListener('keydown',function(x){if(x.key==='Escape'&&board.classList.contains('on'))shut()});
 /* map labels: flip or hide a name that would cover another; move "!" off "!" and "?" off "!" */
