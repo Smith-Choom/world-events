@@ -65,7 +65,7 @@ To switch off again, put the `# ` back, then **Settings > Pages > Unpublish site
 | Path | What |
 |---|---|
 | `world_events/sources/` | one adapter per source; add a file and list it in `__init__.py` |
-| `world_events/big/` | large events, **off** until `ON` in its `__init__.py` is set; entries and their rules: `docs/BIG-EVENTS-ENTRIES.md`, outlets: `docs/BIG-OUTLETS.md` |
+| `world_events/big/` | large events, **off** until `ON` in its `__init__.py` is set; entries and their rules: `docs/BIG-EVENTS-ENTRIES.md`, outlets: `docs/BIG-OUTLETS.md`, study of GDELT's titles: `docs/BIG-GDELT.md` |
 | `world_events/match.py` | same event, possibly related, score |
 | `world_events/state.py` | memory between runs, lost and damaged |
 | `world_events/render.py` | builds the page from the events: which sentence, list and marker shows |
