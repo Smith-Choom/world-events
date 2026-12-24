@@ -807,6 +807,18 @@
      "quote": "its involvement in the explosions of ammunitions depot in Vrbětice in 2014"
     }
    ]
+  },
+  {
+   "thread": "general",
+   "date": "2015",
+   "side": "russia",
+   "unit": "GRU, as APT28",
+   "status": "attributed",
+   "text": "The French broadcaster TV5Monde sabotaged.",
+   "quote": "this group was also used by GRU in the sabotage of the TV5Monde broadcasting station in 2015",
+   "who": "French foreign ministry",
+   "link": "https://www.diplomatie.gouv.fr/en/presse-et-ressources/decouvrir-et-informer/actualites/russie-attribution-de-cyberattaques-contre-la-france-au-service-de-renseignement-militaire-russe",
+   "by": "the French foreign ministry"
   }
  ],
  "ways": [
