@@ -145,6 +145,16 @@ class GuessQuote(unittest.TestCase):
         self.assertIn("The words used by Example Times.", made)
 
 
+class NotKnown(unittest.TestCase):
+    def test_one_sentence(self):
+        said = lambda *keys: part(page(entry(not_known=list(keys))), "cyber")
+        self.assertIn("What else is not known When it happened and when service returns.", said("who", "when", "back"))
+        self.assertIn("What is not known Whether what the attackers say is true.", said("claim"))
+        self.assertNotIn("not known", said())
+        for key in listed.NOT_KNOWN:  # no key is lost
+            self.assertIn("ot known", said(key))
+
+
 class NoCause(unittest.TestCase):
     def test_each_kind_has_its_own_words(self):
         """An attack: who did it. A military event: only when nobody is known. Never a cause."""

@@ -451,9 +451,10 @@ class Page:
         nobody = listed.NOT_KNOWN["who"] in x["unknown"]
         if nobody or topic == "cyber":
             rows.append(("Who did it?", w("big.doer.unknown" if nobody else "big.doer.see")))
-        unknown = [t for t in x["unknown"] if t in listed.NOT_KNOWN.values() and t != listed.NOT_KNOWN["who"]]
+        unknown = [w("big.not." + k) for k, said_so in listed.NOT_KNOWN.items() if k != "who" and said_so in x["unknown"]]
         if unknown:
-            rows.append(("What is not known", " ".join(unknown)))
+            line = join(unknown)
+            rows.append(("What else is not known" if nobody else "What is not known", m(line[0].upper(), line[1:], ".")))
         orgs = x["reported_by"]
         sure = w("big.sure.one", orgs=orgs[0]) if len(orgs) == 1 else w("big.sure", n=len(orgs), orgs=join(orgs))
         if x["standing"] and not x["standing"]["confirmed"]:

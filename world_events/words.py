@@ -168,6 +168,11 @@ T = {
     "big.lead.rule": "Our fixed rule found this in news headlines. Nobody has checked it.",
     "big.when": "Made known {ago}on {date}.",
     "big.where.none": "The headlines do not say where.",
+    # What is not known, by the word in the list of entries; joined to one sentence
+    "big.not.when": "when it happened",
+    "big.not.taken": "what was taken",
+    "big.not.back": "when service returns",
+    "big.not.claim": "whether what the attackers say is true",
     "big.doer.unknown": "Not known yet.",
     "big.doer.see": "The reports linked below may say.",
     "big.sure.one": "One source reports it: {orgs}.",
