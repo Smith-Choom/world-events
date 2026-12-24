@@ -23,7 +23,7 @@ def leaks(folder, logged):
     text_ = "\n".join(logged)
     for root, _, names in os.walk(folder):
         for name in names:
-            with open(os.path.join(root, name), encoding="utf-8") as f:
+            with open(os.path.join(root, name), encoding="utf-8", errors="replace") as f:
                 text_ += f.read()
     return [key for key in (CLOUDFLARE, CONGRESS) for i in range(len(key) - 7) if key[i:i + 8] in text_]
 

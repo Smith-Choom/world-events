@@ -361,7 +361,7 @@ class Keys(Folder):
         text = stream.getvalue() + "\n".join(logged)
         for root, _, names in os.walk(self.folder):
             for name in names:
-                with open(os.path.join(root, name), encoding="utf-8") as f:
+                with open(os.path.join(root, name), encoding="utf-8", errors="replace") as f:
                     text += f.read()
         self.assertNotIn(TOKEN, text)
         self.assertNotIn(CONGRESS, text)
