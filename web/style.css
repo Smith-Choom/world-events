@@ -15,7 +15,7 @@ h1{font-size:1.85rem;line-height:1.2;letter-spacing:-.01em;text-wrap:balance}h1 
 /* the board: the top line over the map, the topics beside both */
 .board{display:grid;gap:1.2rem 1.6rem;padding-top:1.2rem;grid-template-columns:minmax(0,1fr);align-items:start}
 .rows{background:var(--panel);border-radius:.7rem;overflow:hidden;container-type:inline-size}
-.row{display:block;position:relative;color:var(--soft);text-decoration:none;padding:.65rem 1.1rem .7rem;line-height:1.42}.row+.row{border-top:.06rem solid var(--rule)}.row .hd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 .7rem;font-weight:600;color:var(--ink)}
+.row{display:block;position:relative;color:var(--soft);text-decoration:none;padding:.65rem 1.1rem .7rem;line-height:1.42}.row+.row{border-top:.06rem solid var(--rule)}.row .hd{display:grid;grid-template-columns:minmax(min(7.2rem,50%),1fr) auto;gap:0 .7rem;font-weight:600;color:var(--ink)}
 .row:not(:has(.calm,.even)){color:var(--ink)}.row:not(:has(.calm,.even)) .hd{font-weight:700}.row:not(:has(.calm,.even))::before{content:"";position:absolute;inset:0 auto 0 0;width:.25rem;background:var(--pin)}@container (max-width:15rem){.row .hd{grid-template-columns:minmax(0,1fr)}}
 .row .n{color:var(--link)}.row .n.calm{color:var(--calm)}.row .n.even{color:var(--ink)}.row .s{text-wrap:pretty}.row:hover,.strip:hover{background:var(--note)}.row:hover .hd>:first-child{text-decoration:underline;text-underline-offset:.18em}.row:focus-visible,.strip:focus-visible{outline-offset:-.25rem}
 .chk{width:.8em;height:.8em;margin-right:.35em}.chk path{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.old .chk{display:none}.old .row .n.calm{color:var(--ink)}
