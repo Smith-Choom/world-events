@@ -50,7 +50,12 @@ There is no field for a summary, a cause or a note, on purpose. The page shows o
 
 ## Which outlets
 
-An outlet is used only after its terms were read. The reading is in [BIG-OUTLETS.md](BIG-OUTLETS.md), the list the program uses in `world_events/data/big_outlets.json`. A source from an address that is not listed there as `allowed` is dropped, together with quotes that link to it. An entry with no source left is dropped too.
+An outlet is used only after its terms were read. The reading is in [BIG-OUTLETS.md](BIG-OUTLETS.md), the list the program uses in `world_events/data/big_outlets.json`. An entry may cite:
+
+- outlets listed as `allowed` or `unclear`;
+- websites of organizations that were attacked or cut off by an attack, once one of us has put them in `own_sites` in that list. A search cannot add one: it can only report the address to us.
+
+A source from any other address, or from an outlet listed as `refused`, is dropped, together with quotes that link to it. An entry with no dated source left is dropped too.
 
 ## What happens to a bad entry
 

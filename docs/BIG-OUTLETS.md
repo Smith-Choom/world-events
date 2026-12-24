@@ -1,8 +1,10 @@
 # Outlets for large events, and what their terms allow
 
-Read on December 23, 2026, for one use: a headline and its link on a public, non-commercial page, picked by a program that keeps 45 days of headlines. This is our plain reading, not legal advice. **Anything unclear or refused stays off**, both as a feed and as a source in `big_entries.json`.
+Read on December 23, 2026, for one use: a headline and its link on a public, non-commercial page, picked by a program that keeps 45 days of headlines. This is our plain reading, not legal advice. **Feeds:** only outlets marked **allowed** are read. **Single entries** in `big_entries.json`, one headline with its link, may also cite outlets marked **unclear**. **Refused** outlets are used for neither.
 
 To change a row, change it here and in `world_events/data/big_outlets.json`; a test compares the two.
+
+Entries may also cite an organization's own website about an attack that hit it or cut it off, once one of us has listed it: CSG (csgi.com) and DC Water (dcwater.com). No program of ours reads those sites.
 
 | Outlet | Addresses | Terms | Feed read | What they allow | Our reading |
 |---|---|---|---|---|---|

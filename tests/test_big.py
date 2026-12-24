@@ -517,6 +517,22 @@ class Terms(unittest.TestCase):
         for o in feeds.ALL:
             self.assertEqual((outlets[o.name]["terms"], set(o.hosts) <= set(outlets[o.name]["hosts"])), ("allowed", True))
 
+    def test_whom_an_entry_may_cite(self):
+        with open(listed.OUTLETS, encoding="utf-8") as f:
+            data = json.load(f)
+        hosts = listed.allowed_hosts()
+        for o in data["outlets"]:
+            for h in o["hosts"]:
+                for link in ("https://%s/a" % h, "https://www.%s/a" % h):
+                    self.assertEqual(listed._may_use(link, hosts), o["terms"] != "refused", link)
+        for o in data["own_sites"]:
+            self.assertTrue(listed._may_use("https://www.%s/a" % o["hosts"][0], hosts))
+        self.assertFalse(listed._may_use("https://unlisted.example/a", hosts))
+        given, _ = listed.load(listed.FILE, T + dt.timedelta(days=1), QUIET)
+        for e in listed.join([], given, T, ("cyber", "military")):
+            self.assertEqual(e["found_labels"], ["Added by hand"])
+            self.assertTrue(all(listed._may_use(r["link"], hosts) for r in e["reports"]))
+
     def test_our_wording(self):
         paths = glob.glob(os.path.join(ROOT, "world_events", "big", "*.py")) + glob.glob(os.path.join(ROOT, "docs", "[bB][iI][gG]*"))
         self.assertGreater(len(paths), 8)

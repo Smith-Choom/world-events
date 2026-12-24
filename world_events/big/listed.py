@@ -104,8 +104,11 @@ def check(entry, now):
 
 
 def allowed_hosts(path=OUTLETS):
+    """Whom one entry may cite: a headline and its link. Feeds are held to more: feeds.py reads only "allowed" ones."""
     with open(path, encoding="utf-8") as f:
-        return {h for o in json.load(f)["outlets"] if o["terms"] == "allowed" for h in o["hosts"]}
+        data = json.load(f)
+    return {h for o in data["outlets"] if o["terms"] in ("allowed", "unclear") for h in o["hosts"]} | {
+        h for o in data["own_sites"] for h in o["hosts"]}
 
 
 def _may_use(link, hosts):
@@ -114,7 +117,7 @@ def _may_use(link, hosts):
 
 
 def _permitted(entry, hosts):
-    """The entry with only the sources whose terms allow it, or None. The first dated source leads."""
+    """The entry with only the sources that may be cited, or None. The first dated source leads."""
     sources = [s for s in entry["sources"] if _may_use(s["link"], hosts)]
     if not any(s["date"] for s in sources):
         return None
@@ -158,7 +161,7 @@ def load(path, now, log=print, hosts=None):
         out["sources_dropped"] += len(entry["sources"]) - len(usable["sources"] if usable else [])
         if usable is None:
             out["not_allowed"] += 1
-            log("big: entry %d left out: no dated source from an outlet whose terms allow it" % n)
+            log("big: entry %d left out: no dated source that may be cited" % n)
         else:
             good.append(usable)
     return good, out
@@ -255,6 +258,6 @@ if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit("usage: python3 -m world_events.big.listed FILE")
     good, count = load(sys.argv[1], dt.datetime.now(UTC).replace(microsecond=0))
-    print("%d of %d entries can be shown; %d broken, %d without an allowed outlet, %d sources dropped" % (
+    print("%d of %d entries can be shown; %d broken, %d without a source that may be cited, %d sources dropped" % (
         len(good), count["given"], count["bad"], count["not_allowed"], count["sources_dropped"]))
     sys.exit(2 if count["error"] else 1 if len(good) < count["given"] else 0)
