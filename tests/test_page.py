@@ -7,6 +7,8 @@ import html.parser
 import json
 import os
 import re
+import shutil
+import subprocess
 import unittest
 
 from helpers import NEW, Internet, fixture, read, run
@@ -169,7 +171,7 @@ class Escaping(unittest.TestCase):
         page = render.page(bad)
         found = Tags(page)
         self.assertEqual(set(found.tags) - ALLOWED_TAGS, set())
-        self.assertEqual(found.tags.count("script"), 1)
+        self.assertEqual(found.tags.count("script"), 2)
         self.assertEqual(found.tags.count("style"), 1)
         self.assertEqual([a for a in found.attributes if a.startswith("on") or a == "style"], [])
         self.assertEqual([h for h in found.hrefs if "javascript" in h], [])
@@ -197,6 +199,62 @@ class Escaping(unittest.TestCase):
             self.assertEqual(set(found.opens) - set(found.ids), set())
             self.assertEqual(len(found.ids), len(set(found.ids)))
 
+    def test_the_only_inline_script_is_our_own_and_the_policy_names_it(self):
+        with open(os.path.join(render.WEB, "first.js"), encoding="utf-8") as f:
+            ours = f.read()
+        digest = base64.b64encode(hashlib.sha256(ours.encode()).digest()).decode()
+        for page in (render.page(state("busy")), render.page(spoil(everything())), render.how()):
+            self.assertEqual(re.findall(r"<script>(.*?)</script>", page, re.S), [ours])
+            self.assertEqual(re.findall(r"script-src ([^;]*);", page), ["'self' 'sha256-%s'" % digest])
+
+    def test_the_overview_does_not_wait_for_the_script_file(self):
+        for page in (render.page(state("busy")), render.how()):
+            self.assertIn('<script src="app.js" defer></script>', page)  # without "defer" nothing shows until it has come
+            self.assertLess(page.index("<script>"), page.index("<link"))  # nor does the inline one wait for the style file
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_the_script_waits_for_the_style_file(self):
+        """Safari runs a deferred script before a slow style file has come: every marker would be put at 0."""
+        program = """
+let styled = process.argv[2] === 'styled', ran = 0;
+const on = {}, link = {addEventListener: (n, f) => { on.link = f; }};
+global.document = {readyState: 'interactive', documentElement: {classList: {add: () => { ran++; }}, dataset: {}},
+                   querySelector: s => s === 'link' ? link : null, querySelectorAll: () => [], addEventListener: () => {}};
+global.getComputedStyle = () => ({getPropertyValue: () => styled ? '#fff' : ''});
+global.addEventListener = (n, f) => { on[n] = f; };
+global.setInterval = () => {};
+eval(require('fs').readFileSync(process.argv[1], 'utf8'));
+const before = ran; if (on.link) { on.link(); on.load(); }
+console.log(JSON.stringify([before, ran]));
+"""
+        for state_, expected in (("styled", [1, 1]), ("late", [0, 1])):
+            done = subprocess.run(["node", "-e", program, os.path.join(render.WEB, "app.js"), state_], capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(json.loads(done.stdout), expected, state_)
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_answers_open_while_the_script_file_is_missing(self):
+        program = """
+const seen = {}, classes = new Set(), on = {};
+const list = {add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c)};
+global.document = {documentElement: {dataset: {}, classList: list}, addEventListener: (n, f) => { on[n] = f; }};
+global.location = {search: '?size=3', hash: ''};
+global.localStorage = {getItem: k => k === 'we-theme' ? 'dark' : '1'};
+global.addEventListener = (n, f) => { on[n] = f; };
+const link = {target: {closest: () => true, tagName: 'A'}}, script = {target: {tagName: 'SCRIPT'}}, js = () => classes.has('js');
+const code = require('fs').readFileSync(process.argv[1], 'utf8');
+eval(code); seen.start = [js(), document.documentElement.dataset.size, document.documentElement.dataset.theme];
+on.click({target: {closest: () => null}}); seen.elsewhere = js();
+on.click(link); seen.click = js();
+eval(code); on.error(script); seen.error = js();
+eval(code); classes.add('ready'); on.click(link); on.error(script); seen.ready = js();
+console.log(JSON.stringify(seen));
+"""
+        done = subprocess.run(["node", "-e", program, os.path.join(render.WEB, "first.js")], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(json.loads(done.stdout), {"start": [True, "3", "dark"], "elsewhere": True, "click": False,
+                                                   "error": False, "ready": True})
+
     def test_the_only_inline_style_is_the_one_the_policy_names(self):
         page = render.page(state("busy"))
         rules = re.search(r"<style>(.*?)</style>", page, re.S).group(1)
@@ -205,7 +263,7 @@ class Escaping(unittest.TestCase):
         self.assertRegex(rules, r"^(#pin\d+\{left:[\d.]+%;top:[\d.]+%\})+$")
         self.assertIn("default-src 'none'", page)
         self.assertNotIn("unsafe-inline", page)
-        self.assertIn('<script src="app.js"></script>', page)
+        self.assertIn('<script src="app.js" defer></script>', page)
         self.assertNotRegex(page, r'\$[a-z]')
 
 

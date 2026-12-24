@@ -1,13 +1,9 @@
 // Text size, colors, "2 days ago", opened answers beside the map or in a window, and map names that do not
-// cover each other. The page holds everything without this script.
-(function(){"use strict";var d=document.documentElement,q=new URLSearchParams(location.search);d.classList.add('js');
+// cover each other. The page holds everything without this script. It comes after the page (defer); first.js, inside
+// the page, has set text size and colors by then.
+(function(){"use strict";var d=document.documentElement;
 function all(s,r){return [].slice.call((r||document).querySelectorAll(s))}
-function get(k,ok,v){var s=null;try{s=localStorage.getItem('we-'+k)}catch(x){}s=q.get(k)||s;return ok.indexOf(s)<0?v:s}
-/* before the page is drawn, so that a remembered choice does not flash */
-/* iPhone and iPad: start from the text size chosen in Settings, until one is chosen here */
-function device(){if(typeof CSS==='undefined'||!CSS.supports('font','-apple-system-body')||!CSS.supports('-webkit-touch-callout','none'))return '1';var t=document.createElement('i');t.style.font='-apple-system-body';d.appendChild(t);var r=parseFloat(getComputedStyle(t).fontSize)/17;d.removeChild(t);return r>1.6?'3':r>1.2?'2':'1'}
-d.dataset.size=get('size',['1','2','3'],device());d.dataset.theme=get('theme',['auto','light','dark'],'auto');
-function start(){
+function start(){d.classList.add('js','ready');
 function mark(){all('button[data-size],button[data-theme]').forEach(function(b){var k=b.dataset.size?'size':'theme';b.setAttribute('aria-pressed',String(d.dataset[k]===b.dataset[k]))})}mark();
 /* times: the page holds dates, the words "2 days ago" are worked out here, on the Eastern calendar */
 var now,ET=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}),HM=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'});
@@ -106,4 +102,7 @@ if(b.classList.contains('more')){var l=b.previousElementSibling,o=l.classList.to
 if(b.classList.contains('disp')){b.setAttribute('aria-expanded',String(document.getElementById('ctrl').classList.toggle('show')));return}
 if(b.dataset.size||b.dataset.theme){var k=b.dataset.size?'size':'theme';d.dataset[k]=b.dataset[k];try{localStorage.setItem('we-'+k,b.dataset[k])}catch(y){}mark();fit()}});
 route();if(location.hash)addEventListener('load',function(){setTimeout(function(){scrollTo(0,0);route()},0)})}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();
+/* Safari can run this before the style file has come, when nothing has its size or place yet: wait for that file */
+var went=false;function once(){if(!went){went=true;start()}}
+function ready(){if(document.readyState==='complete'||getComputedStyle(d).getPropertyValue('--bg'))return once();document.querySelector('link').addEventListener('load',once);addEventListener('load',once)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready);else ready()})();

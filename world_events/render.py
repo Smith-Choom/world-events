@@ -1731,9 +1731,8 @@ class Page:
         drawn, rules, lists = self.map(land)
         panels = [self.outage_panel(), self.cyber_panel(), self.travel_panel(), self.washington_panel(),
                   self.dip_panel(), self.about_panel()] + ([self.usru_panel()] if self.usru else []) + lists
-        digest = base64.b64encode(hashlib.sha256(rules.encode("utf-8")).digest()).decode("ascii")
         return shell.substitute(
-            style_hash=digest, pins=rules, band=band,
+            first(), style_hash=_digest(rules), pins=rules, band=band,
             updated=tag("span", "Updated " + dd(built), data_upd=built, data_pre="Updated "),
             stale=w("old.nojs", n=hours), status=self.status(),
             rows="\n".join(self.row(*row) for row in self.topic_rows()), map=drawn, strip=self.strip(),
@@ -1743,6 +1742,21 @@ class Page:
 def _read(name, encoding="utf-8"):
     with open(os.path.join(WEB, name), encoding=encoding) as f:
         return f.read()
+
+
+def _digest(text):
+    """What the page's policy names, so that this one inline script or style may run and no other."""
+    return base64.b64encode(hashlib.sha256(text.encode("utf-8")).digest()).decode("ascii")
+
+
+def first():
+    script = _read("first.js")
+    return {"first": script, "first_hash": _digest(script)}
+
+
+def how():
+    """The page "How to read this page"."""
+    return string.Template(_read("how.html")).substitute(first())
 
 
 def page(data):
@@ -1765,7 +1779,9 @@ def check(event):
 
 def write(out_dir, data):
     text = page(data)
-    for name in ("style.css", "app.js", "how.html", "lettering.woff2", "lettering-license.txt"):
+    with open(os.path.join(out_dir, "how.html"), "w", encoding="utf-8") as f:
+        f.write(how())
+    for name in ("style.css", "app.js", "lettering.woff2", "lettering-license.txt"):
         shutil.copyfile(os.path.join(WEB, name), os.path.join(out_dir, name))
     temporary = os.path.join(out_dir, "index.html.new")
     with open(temporary, "w", encoding="utf-8") as f:

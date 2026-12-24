@@ -161,7 +161,7 @@ class StalePage(Folder):
         run(self.folder, Internet())
         page = read(self.folder, "index.html")
         self.assertIn('<p hidden class="band" data-old="2026-12-23T17:00:00Z" data-hours="2">', page)
-        self.assertIn('<script src="app.js"></script>', page)
+        self.assertIn('<script src="app.js" defer></script>', page)
         # And for a reader without script.
         self.assertIn("If that is more than 2 hours ago, this page is out of date.", page)
 
@@ -322,7 +322,7 @@ class HostileText(Folder):
     def test_everything_is_harmless_text(self):
         run(self.folder, self.hostile(), env=ENV)
         page = read(self.folder, "index.html")
-        self.assertEqual(page.count("<script"), 1)
+        self.assertEqual(page.count("<script"), 2)
         self.assertNotIn("<img", page)
         self.assertNotIn("javascript:", page)
         self.assertNotIn("\u202e", page)

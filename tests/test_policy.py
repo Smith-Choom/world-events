@@ -317,7 +317,7 @@ class EachNewSource(Folder):
         run(self.folder, bad, "2026-12-23T18:00:00Z", env=ENV)
         page = read(self.folder, "index.html")
         self.assertIn("&lt;script&gt;alert(1)", page)
-        self.assertEqual(page.count("<script"), 1)
+        self.assertEqual(page.count("<script"), 2)
         self.assertNotIn("<img", page)
         self.assertNotIn('href="javascript', page)
         self.assertNotIn("\u202e", page)
