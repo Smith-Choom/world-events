@@ -1140,7 +1140,8 @@ class Page:
                      tag("div", m(tag("h3", w("big.holes")), p(w("cyber.intro"))), cls="lead holes"))
         return self.panel("cyber", w("big.attacks") if self.attacks else "Cyber threats", m(
             head, *articles,
-            self.every("cyber-all", words.TOPICS["cyber"], self.topic_list(lines), ["cisa"],
+            self.every("cyber-all", words.TOPICS["cyber"],
+                       m(self.topic_list(lines), p(w("print.list", n=len(lines)), "onpaper") if len(lines) > 1 else ""), ["cisa"],
                        [("cisa", "CISA’s full list")])))
 
     # ---- travel

@@ -117,6 +117,16 @@ class Paper(unittest.TestCase):
         self.assertEqual(made.count(note), 1)  # only where a guess is left without its reasons
         self.assertIn(note, made[made.index('id="dips"'):])
 
+    def test_the_cyber_topic_says_that_its_list_is_not_printed(self):
+        style = render._read("style.css")
+        self.assertIn("#cyber:not(.solo) .all>:is(.lst,.soft,.more){display:none}", style)
+        made = render.page(state("index"))
+        said = re.findall(r'<p class="onpaper">([^<]*)</p>', made)  # not "soft": those go with the list
+        self.assertEqual(len(said), 1)
+        self.assertRegex(said[0], "^" + re.escape(words.T["print.list"]).replace(re.escape("{n}"), r"\d+") + "$")
+        self.assertGreater(made.index('<p class="onpaper">'), made.index('id="cyber-all"'))
+        self.assertLess(made.index('<p class="onpaper">'), made.index("CISA’s full list"))
+
     def test_how_to_read_keeps_its_text_off_the_frame(self):
         self.assertRegex(render._read("style.css"), r"\.how main\{zoom:\.8;padding:\.4rem 1\.2rem")
 

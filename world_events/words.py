@@ -324,6 +324,8 @@ T = {
     "guess.to": "What suggests it is",
     "guess.against": "What suggests it is not",
     "guess.change": "What would change this",
+    "print.list": "This list is not printed. It has {n} entries, some of which are only there. You find it on the page, "
+                  "under this heading.",
     "print.short": "This is the short print. The reasons for each guess are on the page, under “Why we guess this”.",
     "guess.nothing": "Nothing we have read.",
     # What the live rules do: checklist.py, lines 5, 6 and 11, and docs/PROPOSAL.md, sections 14a and 17
