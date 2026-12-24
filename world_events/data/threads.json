@@ -831,6 +831,18 @@
    "who": "UK government",
    "link": "https://www.gov.uk/government/news/uk-exposes-russian-cyber-attacks",
    "by": "the UK government"
+  },
+  {
+   "thread": "general",
+   "date": "2019-10",
+   "side": "russia",
+   "unit": "GRU",
+   "status": "attributed",
+   "text": "Websites of Georgia’s government and courts, among others, defaced.",
+   "quote": "on 28 October 2019 the GRU carried out large-scale, disruptive cyber-attacks",
+   "who": "UK Foreign Office",
+   "link": "https://www.gov.uk/government/news/uk-condemns-russias-gru-over-georgia-cyber-attacks",
+   "by": "the UK government"
   }
  ],
  "ways": [
