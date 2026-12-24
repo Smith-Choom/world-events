@@ -69,7 +69,23 @@ class Checklist(unittest.TestCase):
     def test_it_is_the_tested_checklist_unchanged(self):
         with open(checklist.__file__, "rb") as f:
             digest = hashlib.sha256(f.read()).hexdigest()
-        self.assertEqual(digest, "98188333bc6b090f0b4811fc44e9ad3a4b283346af3d134c85eda9fa137a63c1")
+        self.assertEqual(digest, "3edc94c98512c585d902a7f172fe95da23bb702b0a4137150a57519abe7eee8a")
+
+    def test_who_acted_and_who_was_hit_are_not_mixed_up(self):
+        for text, country, step, rule in (
+                ("Russian hackers shut down US water utility", "US", "Likely", 5),
+                ("US says Russian hackers disrupted water systems in Texas", "US", "Likely", 5),
+                ("FBI: Russian hackers took down hospital network", "US", "Likely", 5),
+                ("Russian cyberattack disrupts US pipeline", "US", "Likely", 5),
+                ("US court systems disrupted by cyberattack, Russia suspected", "US", "Cannot tell", 12),
+                ("US flights to Moscow disrupted by storm", "US", "Very unlikely", 2),
+                ("Russia was hacked, officials said", "RU", "Cannot tell", 12),
+                ("Russia targeted by cyberattack", "RU", "Cannot tell", 12),
+                ("Russia hacked the ministry, Berlin says", "DE", "Likely", 5),
+                ("FBI takes down botnet run by Russia's GRU", "US", "Likely", 11),
+                ("Russian botnet disrupted by the FBI", "US", "Likely", 11)):
+            d = checklist.decide({"kind": "outage", "text": text, "countries": [country], "sources": 1})
+            self.assertEqual((d["step"], d["rule"]), (step, rule), text)
 
     def test_the_score_list_keeps_the_first_answers(self):
         rows = guess.cases()

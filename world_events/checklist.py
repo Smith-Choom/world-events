@@ -15,11 +15,13 @@ DELIB=re.compile(r"\b(?:sabotage\w*|deliberate\w*|arson\w*|bomb attack|jamm(?:ed
 # Russia named as the one who did it: its state, its spies and soldiers, its hackers, or the known names of its hacking groups.
 STATE=re.compile(r"\b(?:(?i:Russian[- ](?:state|government|military|intelligence|spies|spy|agents?|operatives|hackers|cyber|backed|linked|sponsored|aligned)[\w-]*"
  r"|(?:working for|came from|blam(?:es?|ed|ing)(?: \w+){0,4} on|blames?|accus(?:es?|ed|ing)|suspects?|points? to|on behalf of|hired by|linked to|tied to) (?:Russia|Moscow|the Kremlin)"
- r"|Russia(?:n)? (?:was |is |likely |probably )*(?:behind|responsible|conducted|carried out|attacked|targets|targeted|hacked)"
+ r"|Russia(?:n)? (?:was |is |likely |probably )*(?:behind|responsible)"
+ r"|Russia (?:likely |probably )*(?:conducted|carried out|attacked|targets|targeted|hacked)(?! (?:by|in)\b)"
  r"|(?:Russia|Kremlin)[- ](?:linked|backed|aligned|nexus|sponsored))|GRU|FSB|SVR|Fancy Bear|Cozy Bear|Sandworm|APT ?2[89])\b")
 # The US acting on something Russian: a US body and a word for the act in one sentence, and Russia in the words or as the place.
 USBODY=re.compile(r"\b(?:U\.?S\.?|United States|Justice Department|Department of Justice|DOJ|FBI|Cyber Command|Secret Service|NSA|CIA)(?![\w])")
 USACT=re.compile(r"\b(?:seiz(?:e[sd]?|ing|ure)|t(?:ook|ake[ns]?|aking) down|takedown|dismantl\w+|disrupt(?:s|ed|ing)|shut(?:s|ting)? down|knock(?:s|ed) \w+ offline|cyber campaign|hacked into|(?<=US )targets|(?<=U\.S\. )targets)\b",I)
+HIT=re.compile(r"\s*(?:$|[,.:;!?]|(?:by|after|as|amid|in|for|when|because|due|following|during|over)\b)",I)   # what follows when the US side was hit
 RUS=re.compile(r"\b(?:Russia\w*|Kremlin|Moscow|GRU|FSB|SVR)\b")
 SOFT=re.compile(r"\b(?:could|may|might|possibl[ey]|suspect\w*|whether|fears?|worr\w+|concerns?)\b",I)
 OTHER=re.compile(r"\b(?:ransomware|criminals?|gang|anarchists?|(?:far|extreme|left|right)[- ](?:left|right|wing)[\w-]* (?:extremists?|groups?|activists?|militants?)|Houthis?|Iran\w*[- ](?:state|linked|backed|hackers)|Chin\w+[- ](?:state|linked|backed|hackers)|North Korea\w*|Lazarus)\b",I)
@@ -32,8 +34,15 @@ def said(rx,t):
 def us_acts(t,countries):
     if not (RUS.search(t) or "RU" in countries): return None
     for s in re.split(r"(?<=[.!?;])\s+(?=[A-Z‘“\"'])",t):
-        a,b=USBODY.search(s),USACT.search(s)
-        if a and b and not re.search(NEG,s,I): return f"{a.group(0)} … {b.group(0)}"
+        if re.search(NEG,s,I): continue
+        for a in USBODY.finditer(s):
+            for b in USACT.finditer(s):
+                if us_did(s,a,b): return f"{a.group(0)} … {b.group(0)}"
+def us_did(s,a,b):
+    """True when the US is the one who acts: "FBI seizes ...", "... seized by the FBI". Not "Russian hackers shut down a US utility"."""
+    if b.start()>=a.end():
+        return not RUS.search(s[a.end():b.start()]) and not STATE.search(s[:a.start()]) and not HIT.match(s,b.end())
+    return bool(re.fullmatch(r"\s+(?:\w+ ){0,3}(?:by|in) (?:the |an? )?",s[b.end():a.start()]))
 def soft(t):
     """True when every sentence that names Russia as the doer only suspects it."""
     S=[s for s in re.split(r"(?<=[.!?;])\s+",t) if STATE.search(s)]
