@@ -422,6 +422,46 @@
     "claim",
     "back"
    ]
+  },
+  {
+   "id": "christmas-truce-ukraine-2026-12",
+   "found": "hand",
+   "area": "military",
+   "date": "2026-12-23",
+   "place": "Ukraine and Russia",
+   "names": [
+    "Christmas truce",
+    "Christmas ceasefire",
+    "Christmas cease-fire"
+   ],
+   "sources": [
+    {
+     "outlet": "SBS News",
+     "headline": "Ukraine and Russia Enter 48-Hour Christmas Truce",
+     "link": "https://news.sbs.co.kr/english/article.do?news_id=N1008907845",
+     "date": "2026-12-24"
+    },
+    {
+     "outlet": "Xinhua",
+     "headline": "Moscow starts Christmas truce along entire Ukrainian conflict frontline: defense ministry",
+     "link": "https://english.news.cn/europe/20261224/f2b75925ef664461befe01ea10c042e6/c.html",
+     "date": "2026-12-24"
+    },
+    {
+     "outlet": "The Kyiv Independent",
+     "headline": "Christmas ceasefire to begin at 11:01 p.m. Kyiv time as Russia's mass attack continues",
+     "link": "https://kyivindependent.com/christmas-ceasefire-to-begin-at-11-01-p-m-kyiv-time-as-russias-mass-attack-continues/",
+     "date": "2026-12-23"
+    },
+    {
+     "outlet": "South China Morning Post",
+     "headline": "Ukraine and Russia agree to pause fighting over Christmas and New Year",
+     "link": "https://www.scmp.com/news/world/russia-central-asia/article/3378061/russia-announces-3-holiday-ceasefires-ukraine-warns-it-will-respond-if-kyiv-fights",
+     "date": "2026-12-15"
+    }
+   ],
+   "quotes": [],
+   "not_known": []
   }
  ]
 }
