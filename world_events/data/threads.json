@@ -855,6 +855,18 @@
    "who": "UK Foreign Secretary",
    "link": "https://www.gov.uk/government/news/uk-condemns-russian-intelligence-services-over-vaccine-cyber-attacks",
    "by": "the UK government"
+  },
+  {
+   "thread": "general",
+   "date": "2022-01",
+   "side": "russia",
+   "unit": "GRU 29155",
+   "status": "attributed",
+   "text": "Destructive software, WhisperGate, used against Ukrainian organizations.",
+   "quote": "GRU Unit 29155 cyber actors began deploying the destructive WhisperGate malware against multiple Ukrainian victim organizations as early as January 13, 2022.",
+   "who": "CISA and partners",
+   "link": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa24-249a",
+   "by": "CISA and partners"
   }
  ],
  "ways": [
