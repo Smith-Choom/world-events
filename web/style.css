@@ -73,6 +73,8 @@ h1{font-size:2.5rem;line-height:1.12;letter-spacing:0}h1 a{text-decoration-thick
 .slot h3,.slot .solo .dip>summary .t{font-size:1.6rem}
 @container (max-width:46rem){.name{flex:1 0 100%;justify-content:center;text-align:center;font-size:1.7rem;padding:.65rem .5rem .5rem}.upd{order:0;flex:1 1 6.8rem;border:0;margin:0 0 .21rem .21rem;padding:.4rem .7rem;line-height:1.3;text-wrap:balance;border-top:.05rem solid var(--ink)}.disp{flex:0 1 auto;margin:0 .21rem .21rem 0;padding:.4rem .7rem;font-size:.95rem;line-height:1.3;text-align:left;border-top:.05rem solid var(--ink)}}
 @container (max-width:22rem){.disp{max-width:6.8rem}}@container (max-width:14.3rem){.upd{margin-right:.21rem}.disp{max-width:none;flex-basis:100%;margin-left:.21rem;border-left:0}}
+/* a very small screen with large text: the words of the title block get as small as they must to stay off the frame, not smaller than at Normal */
+@container (max-width:9rem){.name{font-size:min(1.7rem,22cqi);padding-inline:.2rem}}@container (max-width:7.1rem){.upd,.disp{font-size:clamp(20px,12cqi,1rem);padding-inline:.3rem}.upd .nb{white-space:normal}}
 @media(max-width:44em){h1{font-size:1.75rem}.row .hd{font-size:1.15rem}.row .n{font-size:1.1rem}.panel h3,.solo .dip>summary .t{font-size:1.55rem}}
 .how header p+p{border-left:.05rem solid var(--ink);margin:.21rem 0}
 @media print{.half svg{filter:none}header{box-shadow:none}.upd{border-left:0;margin-left:0}}

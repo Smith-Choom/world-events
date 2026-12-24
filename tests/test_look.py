@@ -66,6 +66,9 @@ class LookTest(unittest.TestCase):
         # the date and the button stop fitting side by side here: from there on each keeps clear of both sides
         beside = rem(r"\.upd\{order:0;flex:1 1 ([\d.]+)rem") + rem(r"\(max-width:22rem\)\{\.disp\{max-width:([\d.]+)rem") + 2 * .21 + 2 * .12
         self.assertGreaterEqual(narrow, beside)
+        # and where a single word is wider than the block, the words shrink with it
+        self.assertRegex(css, r"@container \(max-width:9rem\)\{\.name\{font-size:min\(1\.7rem,22cqi\)")
+        self.assertRegex(css, r"@container \(max-width:7\.1rem\)\{\.upd,\.disp\{font-size:clamp\(20px,12cqi,1rem\)")
 
     def test_the_way_back_is_short_on_a_very_small_screen_and_named_in_full(self):
         buttons = re.findall(r'<button type="button" class="close" aria-label="Back to the overview">(.*?)</button>',
