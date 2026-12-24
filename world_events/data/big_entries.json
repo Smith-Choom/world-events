@@ -198,6 +198,44 @@
     "when",
     "back"
    ]
+  },
+  {
+   "id": "mynaportal-2026-12",
+   "found": "hand",
+   "area": "cyber",
+   "date": "2026-12-22",
+   "place": "Japan",
+   "names": [
+    "Mynaportal",
+    "Myna Portal",
+    "Japan Digital Agency"
+   ],
+   "sources": [
+    {
+     "outlet": "ID Tech",
+     "headline": "Japan Suspends Online Passport Applications After Unauthorized Access",
+     "link": "https://idtechwire.com/japan-suspends-online-passport-applications-after-unauthorized-access/",
+     "date": "2026-12-22"
+    },
+    {
+     "outlet": "TokyoReporter",
+     "headline": "Digital Agency halts Myna Portal services following suspected cyberattack",
+     "link": "https://www.tokyoreporter.com/japan-news/digital-agency-halts-myna-portal-services-following-suspected-cyberattack/",
+     "date": "2026-12-23"
+    },
+    {
+     "outlet": "Impress Watch",
+     "headline": "マイナポータル連携サービスに不正アクセス 引越しやパスポート申請など停止",
+     "link": "https://www.watch.impress.co.jp/docs/news/2167000.html",
+     "date": "2026-12-22"
+    }
+   ],
+   "quotes": [],
+   "not_known": [
+    "who",
+    "taken",
+    "back"
+   ]
   }
  ]
 }
