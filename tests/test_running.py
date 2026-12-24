@@ -404,7 +404,7 @@ class Reading(Folder):
         run(self.folder, Internet())
         page = read(self.folder, "index.html")
         for part in ('<html lang="en" ', "Content-Security-Policy", "default-src 'none'", '<main>',
-                     "How sure is this?", "<details"):
+                     "How do we know?", "<details"):
             self.assertIn(part, page)
         for part in (" style=", " onclick=", " onload="):
             self.assertNotIn(part, page)

@@ -96,12 +96,13 @@ class Opened(unittest.TestCase):
         self.assertIn("Our search found this, and we approved it before it went on the page.", made)
         self.assertIn("One of us added this by hand.", part(page(entry(found="hand")), "cyber"))
         self.assertIn("Who did it? Not known yet.", made)
-        self.assertNotIn("What the one attacked says", made)
+        self.assertIn("How do we know? One source reports it: Example Times. This entry has no confirmation from the victim.", made)
+        self.assertNotIn("What the victim says", made)
         self.assertIn('href="https://news.example.com/1"', page(entry()))
 
     def test_confirmed_apart_from_claimed(self):
         made = part(page(entry(quotes=QUOTES)), "cyber")
-        self.assertRegex(made, "What the one attacked says “We shut it down.” Said by Madeup, in a notice")
+        self.assertRegex(made, "What the victim says “We shut it down.” Said by Madeup, in a notice")
         self.assertRegex(made, "What only the attackers claim “We took it all.” Said by Example Gang")
 
     def test_hostile_text_stays_text(self):

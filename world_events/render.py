@@ -400,7 +400,7 @@ class Page:
                                  told, self.over(x), *later))]
         if chart.get("places"):
             rows.append(("How bad", self.how_bad(chart)))
-        rows += [("What caused it?", likely), ("How sure is this?", sure)] + self.same_row(x)
+        rows += [("What caused it?", likely), ("How do we know?", sure)] + self.same_row(x)
         n = len(x.get("related_news", []))
         if n:
             see = go(w("outage.related.see" if n > 1 else "outage.related.see.one"), "outages-rel")
@@ -419,7 +419,7 @@ class Page:
         rows = [("Where", join(places(x)) if x.get("places") else w("update.where.none")),
                 ("When", w("update.when", ago=ago(x["started"]), date=dd(x["started"]))),
                 ("What the post says", w("update.words", org=said["said_by"], quote=said["quote"])),
-                ("How sure is this?", w("update.sure", org=words.ORGS.get(said["said_by"], said["said_by"])))]
+                ("How do we know?", w("update.sure", org=words.ORGS.get(said["said_by"], said["said_by"])))]
         rows += self.same_row(x) + [("Do I need to do anything?", w("outage.do"))]
         tech = p(m(strong("Exact time of the post:"), " ", utc(x["started"])))
         return self.article(self.ids[x["id"]], self.title(x), w("update.what"), rows, self.report_links(x),
@@ -458,7 +458,7 @@ class Page:
         sure = w("big.sure.one", orgs=orgs[0]) if len(orgs) == 1 else w("big.sure", n=len(orgs), orgs=join(orgs))
         if x["standing"] and not x["standing"]["confirmed"]:
             sure = m(sure, " ", w("big.unconfirmed"))
-        rows.append(("How sure is this?", sure))
+        rows.append(("How do we know?", sure))
         return self.article(self.ids[x["id"]], w("big.title", headline=x["title"]), self.found(x, "lead"), rows,
                             self.big_links(x), m(self.guess(x["id"]), self.back(topic)))
 
@@ -943,7 +943,7 @@ class Page:
             size = m(w("dip.size", k=max(1, min(10, round((1 - min(ratios)) * 10)))), " ", size)
         rows = [("Where", m(regions, ", ", country) if regions else country), ("Since when", since),
                 ("What caused it?", w("dip.cause.none"))] + self.same_row(x) + [
-                ] + self.usual(x) + [("How big", size), ("How sure is this?", w("sure.machine"))]
+                ] + self.usual(x) + [("How big", size), ("How do we know?", w("sure.machine"))]
         spans = [tag("li", w("dip.span", title=ev["title"], start=utc(ev["started"]),
                              end=utc(ev["ended"]) if ev.get("ended") else "still going")) for ev in group]
         state = w("dip.going" if x["open"] else "dip.over")
@@ -1005,7 +1005,7 @@ class Page:
         added = max(f["added"] for f in flaws)
         rows = [("Since when", w("cyber.when", ago=ago(added, True), date=dd(added, True)))] + self.attacked(flaws) + [
                 ("Who is behind it?", w("cyber.who")),
-                ("How sure is this?", w("sure.one", org=words.ORGS["CISA"])),
+                ("How do we know?", w("sure.one", org=words.ORGS["CISA"])),
                 ("Do I need to do anything?",
                  strong(w("cyber.do.update" if install else "cyber.do.maker", product_or=row[3])))]
         links, seen = [], set()

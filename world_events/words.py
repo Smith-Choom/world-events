@@ -172,9 +172,9 @@ T = {
     "big.doer.see": "The reports linked below may say.",
     "big.sure.one": "One source reports it: {orgs}.",
     "big.sure": "{n} sources report it: {orgs}.",
-    "big.unconfirmed": "No quote here shows the one attacked confirming it.",
+    "big.unconfirmed": "This entry has no confirmation from the victim. The reports it links to may have one.",
     "big.who": "Said by {who}.",
-    "big.says.victim": "What the one attacked says",
+    "big.says.victim": "What the victim says",
     "big.says.attacker": "What only the attackers claim",
     "big.says.other": "What others say",
     "big.all": "{date}. Published by {orgs}. {found}",
@@ -496,7 +496,7 @@ PRODUCTS = (
     ("Ping Identity PingAM", "PingAM", "Sign-in software for organizations", "", "work", ""),
 )
 
-# An organization is explained once, under "How sure is this?".
+# An organization is explained once, under "How do we know?".
 ORGS = {"NetBlocks": "NetBlocks, a group that watches the internet worldwide",
         "CISA": "CISA, the US cybersecurity agency", "State Department": "the State Department"}
 LEVELS = {1: "Exercise Normal Precautions", 2: "Exercise Increased Caution", 3: "Reconsider Travel", 4: "Do Not Travel"}
