@@ -565,6 +565,132 @@
    ],
    "quotes": [],
    "not_known": []
+  },
+  {
+   "id": "lithuania-defense-mail-2026-12",
+   "found": "hand",
+   "area": "cyber",
+   "date": "2026-12-22",
+   "place": "Lithuania",
+   "names": [
+    "Lithuanian Defence Ministry",
+    "Lithuania’s Defense Ministry",
+    "Lithuanian Ministry of Defence"
+   ],
+   "sources": [
+    {
+     "outlet": "LB.ua",
+     "headline": "Hackers Breach Lithuanian Defence Ministry and Army Email Servers",
+     "link": "https://en.lb.ua/news/2026/12/22/55772_hackers_breach_lithuanian.html",
+     "date": "2026-12-22"
+    },
+    {
+     "outlet": "UNITED24 Media",
+     "headline": "Hackers Breach Lithuania’s Defense Ministry and Military Email Servers in Broad Cyberattack",
+     "link": "https://united24media.com/world/hackers-breach-lithuanias-defense-ministry-and-military-email-servers-in-broad-cyberattack-25474",
+     "date": "2026-12-22"
+    },
+    {
+     "outlet": "tv3.lt",
+     "headline": "TV3 Žinios. Programišiai įsilaužė į KAM ir kariuomenės serverius; Seimas galutinai patvirtino valstybės biudžetą",
+     "link": "https://www.tv3.lt/naujiena/lietuva/tv3-zinios-programisiai-isilauze-i-kam-ir-kariuomenes-serverius-seimas-galutinai-patvirtino-valstybes-biudzeta-n1579287",
+     "date": "2026-12-22"
+    }
+   ],
+   "quotes": [
+    {
+     "text": "Servers covering both the public mail of the ministry and the armed forces.",
+     "who": "Robertas Kaunas, Lithuania’s defense minister, on what was reached",
+     "side": "victim",
+     "link": "https://united24media.com/world/hackers-breach-lithuanias-defense-ministry-and-military-email-servers-in-broad-cyberattack-25474"
+    }
+   ],
+   "not_known": [
+    "who",
+    "taken"
+   ]
+  },
+  {
+   "id": "france-interior-ministry-2026-12",
+   "found": "hand",
+   "area": "cyber",
+   "date": "2026-12-24",
+   "place": "France",
+   "names": [
+    "French Interior Ministry",
+    "France’s Interior Ministry",
+    "HESPERIS"
+   ],
+   "sources": [
+    {
+     "outlet": "The Brussels Times",
+     "headline": "French Interior Ministry probes breach targeting staff mail system",
+     "link": "https://www.brusselstimes.com/belgium/2463182/french-interior-ministry-probes-breach-targeting-staff-mail-system",
+     "date": "2026-12-24"
+    },
+    {
+     "outlet": "LB.ua",
+     "headline": "Cyberattack Hits French Interior Ministry Phone System",
+     "link": "https://en.lb.ua/news/2026/12/24/56022_cyberattack_hits_french_interior.html",
+     "date": "2026-12-24"
+    }
+   ],
+   "quotes": [
+    {
+     "text": "mostly assigned to administrative staff",
+     "who": "France’s Interior Ministry, on the work phones involved",
+     "side": "victim",
+     "link": "https://www.brusselstimes.com/belgium/2463182/french-interior-ministry-probes-breach-targeting-staff-mail-system"
+    }
+   ],
+   "not_known": [
+    "who",
+    "when",
+    "taken"
+   ]
+  },
+  {
+   "id": "venezuela-transport-institute-2026-12",
+   "found": "hand",
+   "area": "cyber",
+   "date": "2026-12-22",
+   "place": "Venezuela",
+   "names": [
+    "INTT",
+    "Instituto Nacional de Transporte Terrestre"
+   ],
+   "sources": [
+    {
+     "outlet": "elDiario",
+     "headline": "INTT denunció un ciberataque contra su plataforma: aseguró que los datos de los usuarios están protegidos",
+     "link": "https://eldiario.com/2026/12/23/ciberataque-intt-datos-protegidos/",
+     "date": "2026-12-23"
+    },
+    {
+     "outlet": "Últimas Noticias",
+     "headline": "Intt reporta ataque cibernético y descarta daños a su base de datos",
+     "link": "https://ultimasnoticias.com.ve/actualidad/intt-reporta-ataque-cibernetico-y-descarta-danos-a-su-base-de-datos/",
+     "date": "2026-12-23"
+    },
+    {
+     "outlet": "Noticia al Día",
+     "headline": "INTT reporta ataque cibernético en su plataforma, pero garantiza la seguridad de los datos",
+     "link": "https://noticialdia.com/al-dia/intt-reporta-ataque-cibernetico-en-su-plataforma-pero-garantiza-la-seguridad-de-los-datos/",
+     "date": "2026-12-23"
+    }
+   ],
+   "quotes": [
+    {
+     "text": "Nuestro equipo técnico se encuentra trabajando de forma continua para restablecer los sistemas y reactivar el servicio",
+     "who": "INTT, Venezuela’s land transport institute, in Spanish",
+     "side": "victim",
+     "link": "https://eldiario.com/2026/12/23/ciberataque-intt-datos-protegidos/"
+    }
+   ],
+   "not_known": [
+    "who",
+    "back"
+   ]
   }
  ]
 }
