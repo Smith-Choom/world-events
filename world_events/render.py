@@ -880,7 +880,8 @@ class Page:
 
     def panel(self, ident, heading, body):
         topic = w("all.go", topic=words.TOPICS[ident]) if ident in words.TOPICS else None
-        return tag("section", m(tag("h2", heading, id=ident + "-h"), body), cls="panel", id=ident, tabindex="-1",
+        short = p(w("print.short"), "soft onpaper") if 'class="guess"' in str(body) and w("guess.why") in str(body) else ""
+        return tag("section", m(tag("h2", heading, id=ident + "-h"), short, body), cls="panel", id=ident, tabindex="-1",
                    aria_labelledby=ident + "-h", data_topic=topic)
 
     def links_line(self, links):

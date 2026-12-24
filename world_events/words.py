@@ -324,6 +324,7 @@ T = {
     "guess.to": "What suggests it is",
     "guess.against": "What suggests it is not",
     "guess.change": "What would change this",
+    "print.short": "This is the short print. The reasons for each guess are on the page, under “Why we guess this”.",
     "guess.nothing": "Nothing we have read.",
     "guess.possible": "“Possible” means that a source only suspects Russia, or that the target was Ukraine. In our two "
                       "tests, none of the cases marked “Possible” or “Likely” turned out to be something else. They were "

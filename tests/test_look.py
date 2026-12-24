@@ -4,7 +4,8 @@ import re
 import tempfile
 import unittest
 
-from world_events import render
+from test_page import state
+from world_events import render, words
 
 WEB = render.WEB
 
@@ -98,6 +99,26 @@ class LookTest(unittest.TestCase):
         for face in spare:
             self.assertIn("local(", face)
             self.assertIn("size-adjust:", face)
+
+
+class Paper(unittest.TestCase):
+    def test_a_whole_topic_prints_short_and_says_so(self):
+        style = render._read("style.css")
+        paper = style[style.index("/* a whole topic on paper"):]
+        self.assertRegex(paper, r"\.onpaper\{display:none\}\n@media print")  # never on the screen
+        self.assertIn(".panel:not(.solo) .guess .det", paper)  # one entry alone still prints its reasons
+        self.assertIn("grid-template-columns:9.5rem minmax(0,1fr)", paper)
+        data = state("index")
+        dip = data["signals"][0]
+        data["guesses"] = {dip["id"]: {"kind": "dip", "rule": 8, "tag": "", "step": "Cannot tell", "words": ""}}
+        made = render.page(data)
+        note = '<p class="soft onpaper">%s</p>' % words.T["print.short"]
+        self.assertIn(words.T["guess.why"], words.T["print.short"])
+        self.assertEqual(made.count(note), 1)  # only where a guess is left without its reasons
+        self.assertIn(note, made[made.index('id="dips"'):])
+
+    def test_how_to_read_keeps_its_text_off_the_frame(self):
+        self.assertRegex(render._read("style.css"), r"\.how main\{zoom:\.8;padding:\.4rem 1\.2rem")
 
 
 if __name__ == "__main__":
