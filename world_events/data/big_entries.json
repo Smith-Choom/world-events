@@ -355,6 +355,36 @@
     "taken",
     "back"
    ]
+  },
+  {
+   "id": "belgium-finance-2026-12",
+   "found": "hand",
+   "area": "cyber",
+   "date": "2026-12-18",
+   "place": "Belgium",
+   "names": [
+    "FPS Finance",
+    "Belgium finance department",
+    "SPF Finances"
+   ],
+   "sources": [
+    {
+     "outlet": "Anadolu Agency",
+     "headline": "Data of 600,000 Belgians stolen in cyberattack on federal finance department",
+     "link": "https://aa.com.tr/en/europe/data-of-600-000-belgians-stolen-in-cyberattack-on-federal-finance-department/4164125",
+     "date": "2026-12-18"
+    },
+    {
+     "outlet": "UNN",
+     "headline": "Cyberattack on Belgium’s financial service: data of 600 thousand people stolen",
+     "link": "https://unn.ua/en/news/cyberattack-on-belgiums-financial-service-data-of-600-thousand-people-stolen",
+     "date": "2026-12-19"
+    }
+   ],
+   "quotes": [],
+   "not_known": [
+    "who"
+   ]
   }
  ]
 }
