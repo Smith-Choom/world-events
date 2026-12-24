@@ -181,7 +181,7 @@ class Escaping(unittest.TestCase):
         page = render.page(data)
         allowed = set(re.findall(r'"(https?://[^"]+)"', json.dumps(data, ensure_ascii=False)))
         allowed |= {render.NATURAL_EARTH, render.CLOUDFLARE_LICENCE}
-        outside = [h for h in Tags(page).hrefs if not h.startswith("#") and h not in ("style.css", "data.json")]
+        outside = [h for h in Tags(page).hrefs if not h.startswith("#") and h not in ("style.css", "data.json", "how.html")]
         self.assertTrue(outside)
         self.assertEqual(set(outside) - allowed, set())
         for link in outside:

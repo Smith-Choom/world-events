@@ -19,6 +19,7 @@ all('[data-old]').forEach(function(x){if(now-new Date(x.dataset.old)>x.dataset.h
 all('.band[data-old]').forEach(function(x){var b=document.createElement('button');b.type='button';b.textContent='Load the newest page';b.onclick=function(){location.reload()};x.append(' ',b)});
 times();setInterval(times,60000);document.addEventListener('visibilitychange',times);
 /* opened answers: beside the map on wide screens, in a window on narrow ones */
+if(!document.querySelector('dialog'))return; /* the page "How to read this page" */
 var store=document.getElementById('store'),dlg=document.querySelector('dialog'),body=dlg.querySelector('.in'),board=document.querySelector('.board'),slot=document.querySelector('.slot .in'),last=null,cur=null;
 /* Safari before 15.4 cannot open the window: leave the page unfolded, as it is without this script */
 if(!dlg.showModal){d.classList.remove('js');return}

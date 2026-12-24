@@ -1669,7 +1669,7 @@ class Page:
             updated=tag("span", "Updated " + dd(built), data_upd=built, data_pre="Updated "),
             stale=w("old.nojs", n=hours), status=self.status(),
             rows="\n".join(self.row(*row) for row in self.topic_rows()), map=drawn, strip=self.strip(),
-            about=go("About this page", "about"), panels="\n".join(panels))
+            about=m(tag("a", "How to read this page", href="how.html"), " ", go("About this page", "about")), panels="\n".join(panels))
 
 
 def _read(name, encoding="utf-8"):
@@ -1697,7 +1697,7 @@ def check(event):
 
 def write(out_dir, data):
     text = page(data)
-    for name in ("style.css", "app.js"):
+    for name in ("style.css", "app.js", "how.html"):
         shutil.copyfile(os.path.join(WEB, name), os.path.join(out_dir, name))
     temporary = os.path.join(out_dir, "index.html.new")
     with open(temporary, "w", encoding="utf-8") as f:
