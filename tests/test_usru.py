@@ -95,7 +95,8 @@ class Guesses(Folder):
         for part in self.page().split('class="guess"')[1:]:
             box = part.split("</dl>")[0]
             if 'data-step="statement"' not in box[:40]:
-                self.assertIn("Our guess, made by asking the same list of questions every time. Nobody has confirmed it.", box)
+                self.assertIn("<strong>Our guess: ", box)
+            self.assertIn("Made by asking the same list of questions every time. Nobody has confirmed it.", box)
 
     def test_a_statement_that_arrives_after_a_guess_replaces_it_and_both_are_kept(self):
         net = Internet()
