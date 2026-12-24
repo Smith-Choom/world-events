@@ -513,8 +513,17 @@
      "date": "2026-12-19"
     }
    ],
-   "quotes": [],
-   "not_known": []
+   "quotes": [
+    {
+     "text": "undoubtedly Russian",
+     "who": "Nicușor Dan, President of Romania, about the drones",
+     "side": "other",
+     "link": "https://www.turkiyetoday.com/world/missing-turkish-captain-found-dead-after-black-sea-drone-strike-3234942"
+    }
+   ],
+   "not_known": [
+    "who"
+   ]
   },
   {
    "id": "undof-golan-2026-12",
