@@ -776,6 +776,18 @@
    "who": "German Foreign Office, in German",
    "link": "https://www.bundesregierung.de/breg-de/aktuelles/regierungspressekonferenz-vom-12-dezember-2025-2399440",
    "by": "the German Foreign Office"
+  },
+  {
+   "thread": "mail",
+   "date": "2015",
+   "side": "russia",
+   "unit": "GRU 26165",
+   "status": "attributed",
+   "text": "Data and email accounts taken from Germany’s parliament.",
+   "quote": "The reckless cyber attacks by unit 26165 on Germany’s Parliament in 2015 targeted information systems, stole significant amounts of data and affected email accounts belonging to German MPs and the Vice Chancellor.",
+   "who": "UK Foreign Office",
+   "link": "https://www.gov.uk/government/news/uk-enforces-new-sanctions-against-russia-for-cyber-attack-on-german-parliament",
+   "by": "the UK government"
   }
  ],
  "ways": [
