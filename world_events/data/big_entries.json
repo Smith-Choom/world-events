@@ -311,6 +311,50 @@
     "taken",
     "back"
    ]
+  },
+  {
+   "id": "luxembourg-land-registry-2026-12",
+   "found": "hand",
+   "area": "cyber",
+   "date": "2026-12-21",
+   "place": "Luxembourg",
+   "names": [
+    "Luxembourg land registry",
+    "Geoportal",
+    "Cadastre and Topography Administration"
+   ],
+   "sources": [
+    {
+     "outlet": "Chronicle.lu",
+     "headline": "Land Registry Services Remain Severely Disrupted Following Cyberattack",
+     "link": "https://www.chronicle.lu/category/ict/65405-land-registry-services-remain-severely-disrupted-following-cyberattack",
+     "date": "2026-12-23"
+    },
+    {
+     "outlet": "RTL Today",
+     "headline": "Services remain 'heavily disrupted', Geoportal still offline",
+     "link": "https://today.rtl.lu/news/luxembourg/services-remain-heavily-disrupted-geoportal-still-offline-298423296",
+     "date": "2026-12-23"
+    },
+    {
+     "outlet": "Paperjam",
+     "headline": "Cadastre services suspended after malicious act",
+     "link": "https://en.paperjam.lu/article/cadastre-services-suspended-after-malicious-act",
+     "date": "2026-12-21"
+    },
+    {
+     "outlet": "Luxembourg government",
+     "headline": "Réunion de la Cellule d'évaluation du risque cyber (CERC)",
+     "link": "https://gouvernement.lu/fr/actualites/toutes_actualites/communiques/2026/12-decembre/21-cerc-attaque.html",
+     "date": "2026-12-21"
+    }
+   ],
+   "quotes": [],
+   "not_known": [
+    "who",
+    "taken",
+    "back"
+   ]
   }
  ]
 }
