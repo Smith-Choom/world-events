@@ -156,6 +156,35 @@ class NotKnown(unittest.TestCase):
             self.assertIn("ot known", said(key))
 
 
+class Claimed(unittest.TestCase):
+    """Somebody says they did it and nobody has confirmed it: that stands under "Who did it?", and only there."""
+    SAID = "We know of nobody who has confirmed the claim."
+
+    def test_nobody_known_and_no_claim(self):
+        made = part(page(entry(not_known=["who", "when"])), "cyber")
+        self.assertIn("Who did it? Not known yet. What else is not known When it happened.", made)
+        self.assertNotIn("claim", made.split("Our guess")[0])
+
+    def test_nobody_known_and_a_claim(self):
+        made = part(page(entry(not_known=["who", "when", "claim"], quotes=[q for q in QUOTES if q["side"] != "attacker"])), "cyber")
+        self.assertIn("Who did it? Somebody claims to have done it. %s What else is not known When it happened." % self.SAID, made)
+        self.assertNotIn("Not known yet.", made)
+        self.assertNotIn("what the attackers say", made)
+        self.assertNotIn("What else is not known", part(page(entry(not_known=["who", "claim"])), "cyber"))
+
+    def test_a_name_only_from_a_quote_of_the_attackers(self):
+        theirs = [dict(q, who="Example & Gang") for q in QUOTES if q["side"] == "attacker"]
+        self.assertTrue(theirs)
+        made = page(entry(not_known=["who", "claim"], quotes=theirs))
+        self.assertIn("Who did it? Somebody claims to have done it: Example & Gang. %s" % self.SAID, part(made, "cyber"))
+        self.assertIn("to have done it: Example &amp; Gang.", made)
+
+    def test_a_claim_about_somebody_the_reports_name(self):
+        made = part(page(entry(not_known=["claim"])), "cyber")
+        self.assertIn("Who did it? The reports linked below may say. What is not known Whether what the attackers say is true.", made)
+        self.assertNotIn(self.SAID, made)
+
+
 class NoCause(unittest.TestCase):
     def test_each_kind_has_its_own_words(self):
         """An attack: who did it. A military event: only when nobody is known. Never a cause."""

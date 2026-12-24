@@ -458,14 +458,9 @@ class Page:
                       for q in x["quotes"] if q["side"] == side]
             if quotes:
                 rows.append((w("big.says." + side), m(*quotes)))
-        # An attack has somebody behind it, not a cause; a truce or a strike gets neither line. Nothing is implied.
-        nobody = listed.NOT_KNOWN["who"] in x["unknown"]
-        if nobody or topic == "cyber":
-            rows.append(("Who did it?", w("big.doer.unknown" if nobody else "big.doer.see")))
-        unknown = [w("big.not." + k) for k, said_so in listed.NOT_KNOWN.items() if k != "who" and said_so in x["unknown"]]
-        if unknown:
-            line = join(unknown)
-            rows.append(("What else is not known" if nobody else "What is not known", m(line[0].upper(), line[1:], ".")))
+        doer, told = self.doer(x, topic)
+        rows += doer
+        rows += self.gaps(x, told)
         orgs = x["reported_by"]
         sure = w("big.sure.one", orgs=orgs[0]) if len(orgs) == 1 else w("big.sure", n=len(orgs), orgs=join(orgs))
         if x["standing"] and not x["standing"]["confirmed"]:
@@ -476,6 +471,22 @@ class Page:
 
     def outlet(self, x, link):
         return next((r["publisher"] for r in x["reports"] if r["link"] == link), "the source")
+
+    def doer(self, x, topic):
+        """Who did it, and which gaps that line has told already. An attack has somebody behind it, not a cause; a
+        truce or a strike gets neither line. Nothing is implied. Only a quote of the attackers gives them a name."""
+        nobody, claimed = (listed.NOT_KNOWN[k] in x["unknown"] for k in ("who", "claim"))
+        if not nobody:
+            return [("Who did it?", w("big.doer.see"))] if topic == "cyber" else [], ()
+        if not claimed:
+            return [("Who did it?", w("big.doer.unknown"))], ("who",)
+        named = [q["who"] for q in x.get("quotes") or [] if q["side"] == "attacker"]
+        return [("Who did it?", w("big.doer.named", who=named[0]) if named else w("big.doer.claimed"))], ("who", "claim")
+
+    def gaps(self, x, told):
+        line = join([w("big.not." + k) for k, said_so in listed.NOT_KNOWN.items()
+                     if k not in told and said_so in x["unknown"]])
+        return [("What else is not known" if told else "What is not known", m(line[0].upper(), line[1:], "."))] if line else []
 
     def big_listed(self, x):
         return (w("big.title", headline=x["title"]),

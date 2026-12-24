@@ -22,7 +22,9 @@ class How(unittest.TestCase):
         made = text(page(entry(quotes=[QUOTE], not_known=["who", "when", "claim"])))
         for label in labels:
             self.assertIn(label, made)
-        self.assertIn("When it happened and whether what the attackers say is true.", made)
+        for said in ("Somebody claims to have done it. We know of nobody who has confirmed the claim.", "What else is not known When it happened."):
+            self.assertIn(said, made)
+            self.assertIn(said, text(HOW))
 
     def test_the_example_is_the_entry_as_we_list_it(self):
         with open(listed.FILE, "rb") as f:

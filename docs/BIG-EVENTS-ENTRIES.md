@@ -40,7 +40,7 @@ All fields must be there.
 
 **A quote:** `text` (400, word for word), `who` (80: who says it), `side`, `link` (one of the entry's own source links). `side` is `victim` (the one attacked), `attacker` (the one who says they did it), or `other`. What an attacker claims never goes under `victim`: the page keeps "claimed" and "confirmed" apart by this field alone.
 
-**`not_known`:** `who` (who did it), `when` (when it happened), `taken` (what was taken), `claim` (whether the attackers' claim is true), `back` (when service returns). The page has one fixed sentence for each.
+**`not_known`:** `who` (who did it), `when` (when it happened), `taken` (what was taken), `claim` (whether the attackers' claim is true), `back` (when service returns). The page has one fixed sentence for each. With `who` and `claim` together, "Who did it?" says that somebody claims to have done it and that we know of nobody who has confirmed the claim. It gives a name only when the entry has a quote with the side `attacker`.
 
 **Links:** `https` only, no name or password in them, no spaces, 1000 letters at most, each only once in an entry.
 
