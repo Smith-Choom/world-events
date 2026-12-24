@@ -819,6 +819,18 @@
    "who": "French foreign ministry",
    "link": "https://www.diplomatie.gouv.fr/en/presse-et-ressources/decouvrir-et-informer/actualites/russie-attribution-de-cyberattaques-contre-la-france-au-service-de-renseignement-militaire-russe",
    "by": "the French foreign ministry"
+  },
+  {
+   "thread": "general",
+   "date": "2016-08",
+   "side": "russia",
+   "unit": "GRU",
+   "status": "attributed",
+   "text": "Athletes’ medical files taken from the World Anti-Doping Agency and released.",
+   "quote": "WADA stated publicly that this data came from a hack of its Anti-Doping Administration and Management system. NCSC assess with high confidence that the GRU was almost certainly responsible.",
+   "who": "UK government",
+   "link": "https://www.gov.uk/government/news/uk-exposes-russian-cyber-attacks",
+   "by": "the UK government"
   }
  ],
  "ways": [
