@@ -4,15 +4,16 @@ import gzip
 import io
 import json
 import os
-import re
 import unittest
 from unittest import mock
 
-from helpers import HERE, NOW
-from world_events import filterlog, guess, net, pipeline, state as memory
+from helpers import HERE, NOW as NOW_TEXT
+from world_events import net, pipeline, state as memory
 from world_events.facts import bills
 from world_events.sources import SourceError, advisories
-from world_events.util import clean, iso
+from world_events.util import clean, iso, parse_time
+
+NOW = parse_time(NOW_TEXT)
 
 
 class TestStep(unittest.TestCase):
@@ -66,6 +67,38 @@ class BillFile(unittest.TestCase):
         for body in (b"", b"<billStatus><bill>", b"\xff\xfe\x00"):
             with self.assertRaises(SourceError):
                 bills.read(body, 119, "hr", "1")
+
+
+class Memory(unittest.TestCase):
+    """The file is dropped whole, history and all, when it passes MAX_STATE; so it is trimmed long before."""
+
+    def full(self):
+        saved = memory.empty()
+        saved["saved_at"] = iso(NOW)
+        line = ["2026-01-01", "Cannot tell", 3, "\u6c34" * 80]
+        for n in range(10000):
+            saved["guesses"]["k%05d" % n] = {"n": "\u6c34" * 90, "v": "1", "l": line,
+                                             "f": ["20%02d-01-01" % (26 + n // 1000)] + line[1:]}
+        for n in range(20):  # the oldest of all, but with an outcome
+            saved["guesses"]["k%05d" % n]["o"] = {"who": "x", "date": "2026-02-01", "link": "https://a.example.org/",
+                                                  "quote": "q", "says": "other"}
+        for n in range(3000):
+            saved["filter_log"]["r%d" % n] = {"last_seen": iso(NOW + dt.timedelta(minutes=n)), "why": "w" * 300}
+        return saved
+
+    def test_it_never_grows_past_what_is_read_back(self):
+        saved = self.full()
+        self.assertGreater(len(json.dumps(saved, ensure_ascii=False).encode()), memory.MAX_STATE)
+        self.assertLessEqual(len(pipeline._pack(saved).encode()), memory.MAX_STATE // 2)
+        self.assertTrue(all("k%05d" % n in saved["guesses"] for n in range(20)))
+        self.assertIn("k09999", saved["guesses"])
+        self.assertGreater(len(saved["guesses"]), 2000)
+
+    def test_an_ordinary_one_is_left_alone(self):
+        saved = memory.empty()
+        saved["filter_log"]["r"] = {"last_seen": iso(NOW)}
+        saved["guesses"]["k"] = {"n": "x", "v": "1", "f": ["2026-01-01", "Cannot tell", 3, "x"]}
+        self.assertEqual(json.loads(pipeline._pack(saved)), saved)
 
 
 if __name__ == "__main__":

@@ -290,10 +290,22 @@ def _pack(saved):
     """The memory as text, kept well under the size that will be read back."""
     while True:
         text = json.dumps(saved, ensure_ascii=False, separators=(",", ":"))
-        news = saved["sources"].get("gdelt", {}).get("data", {}).get("records")
-        if len(text.encode("utf-8", "replace")) <= memory.MAX_STATE // 2 or not news:
+        if len(text.encode("utf-8", "replace")) <= memory.MAX_STATE // 2:
             return text
-        del news[:len(news) // 2 + 1]  # oldest first
+        # Oldest first: the news, then the log of the filter, then guesses that never got an answer.
+        news = saved["sources"].get("gdelt", {}).get("data", {}).get("records")
+        log, guesses = saved["filter_log"], saved["guesses"]
+        spare = sorted((k for k, v in guesses.items() if "o" not in v), key=lambda k: guesses[k]["f"][0])
+        if news:
+            del news[:len(news) // 2 + 1]
+        elif log:
+            for key in sorted(log, key=lambda k: log[k]["last_seen"])[:len(log) // 2 + 1]:
+                del log[key]
+        elif spare:
+            for key in spare[:len(spare) // 4 + 1]:
+                del guesses[key]
+        else:
+            return text
 
 
 def _write(path, text):
