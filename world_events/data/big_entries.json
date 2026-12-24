@@ -273,6 +273,44 @@
     "who",
     "back"
    ]
+  },
+  {
+   "id": "spain-dgt-2026-12",
+   "found": "hand",
+   "area": "cyber",
+   "date": "2026-12-21",
+   "place": "Spain",
+   "names": [
+    "DGT",
+    "Spain’s traffic authority",
+    "miDGT"
+   ],
+   "sources": [
+    {
+     "outlet": "Spain in English",
+     "headline": "Spain’s traffic authority warns of app and online disruption after cyberattack",
+     "link": "https://www.spainenglish.com/2026/12/21/spains-traffic-authority-warns-of-app-and-online-disruption-after-cyberattack/",
+     "date": "2026-12-21"
+    },
+    {
+     "outlet": "Xataka",
+     "headline": "La DGT sufre un ciberataque y tumba varios de sus servicios online: miDGT y Sede electrónica no funcionan",
+     "link": "https://www.xataka.com/seguridad/dgt-sufre-ciberataque-que-tumba-varios-sus-servicios-online-midgt-sede-electronica-no-funcionan",
+     "date": "2026-12-21"
+    },
+    {
+     "outlet": "Qué!",
+     "headline": "El ciberataque a la DGT tumba miDGT y la Sede electrónica en plena ola de hackeos en España",
+     "link": "https://www.que.es/2026/12/22/ciberataque-dgt-midgt-sede-electronica/",
+     "date": "2026-12-22"
+    }
+   ],
+   "quotes": [],
+   "not_known": [
+    "who",
+    "taken",
+    "back"
+   ]
   }
  ]
 }
