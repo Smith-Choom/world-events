@@ -794,6 +794,8 @@ class Page:
             made = p(w("score.made.none"))
         kept = self.usru.get("tally") or {}  # not there in data from before this was counted
         counted = [p(w("score.count." + rules, n=kept[rules])) for rules in ("new", "old") if kept.get(rules)]
+        if kept.get("old") and not kept.get("new"):
+            counted.insert(0, p(w("score.count.none")))
         body = [tag("h3", w("score.title")), p(w("score.lead"), "lead"), tag("h4", w("score.made")), *counted, made]
         if cases:
             russia = [c for c in cases if c["russia"]]

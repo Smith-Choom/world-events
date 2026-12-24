@@ -12,7 +12,7 @@ from .places import country_name
 from .sources import said
 from .util import EASTERN, clean, iso, parse_time, safe_url
 
-VERSION = "4"
+VERSION = "5"  # a new number with every change of the rules in checklist.py; tests/test_usru.py holds the two together
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 MAX_LINES = 10000  # about 150 bytes each
 RANK = ("Very unlikely", "Unlikely", "Cannot tell", "Possible", "Likely")

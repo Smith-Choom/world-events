@@ -1,4 +1,4 @@
-"""Fixed checklist, version 4. decide(item) -> dict(step, basis, rule, points_to, against). No AI, no network."""
+"""Fixed checklist, version 5. decide(item) -> dict(step, basis, rule, points_to, against). No AI, no network."""
 import re
 BLOC=set("US CA GB IE FR DE IT ES PT NL BE LU DK NO SE FI IS EE LV LT PL CZ SK HU RO BG GR HR SI AL ME MK TR CY MT AT JP KR AU NZ RU UA BY MD GE".split())
 I=re.I
@@ -18,7 +18,9 @@ DELIB=re.compile(r"\b(?:sabotage\w*|deliberate\w*|arson\w*|bomb attack|jamm(?:ed
 _USST=(r"(?:AL|AK|AR|AZ|CA|CO|CT|DE|FL|GA|HI|IA|ID|IL|IN|KS|KY|LA|MA|MD|ME|MI|MN|MO|MS|MT|NC|ND|NE|NH|NJ|NM|NV|NY|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VA|VT|WA|WI|WV|WY"
  r"|Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia|West Virginia|Wisconsin|Wyoming"
  r"|Ala\.|Ariz\.|Ark\.|Calif\.|Colo\.|Conn\.|Del\.|Fla\.|Ill\.|Ind\.|Kan\.|Ky\.|La\.|Md\.|Mass\.|Mich\.|Minn\.|Miss\.|Mo\.|Mont\.|Neb\.|Nev\.|N\.H\.|N\.J\.|N\.M\.|N\.Y\.|N\.C\.|N\.D\.|Okla\.|Ore\.|Pa\.|R\.I\.|S\.C\.|S\.D\.|Tenn\.|Tex\.|Vt\.|Va\.|Wash\.|W\.Va\.|Wis\.|Wyo\.|Ontario|Scotland)")
-_M=r"Moscow(?!,\s*(?-i:"+_USST+r")\b)"
+# "Moscow, Washington" after "in", "near" or "at" is a town, unless the sentence goes on with both capitals: "in Moscow, Washington and Kyiv", "in Moscow, Washington says".
+_TOWN=r"(?!(?:(?<=\bin )|(?<=\bnear )|(?<=\bat ))Moscow,\s*(?-i:Washington)(?:\s*[.;:!?]|$| (?-i:state)\b|,\s+(?-i:[a-z])))"
+_M=_TOWN+r"Moscow(?!,\s*(?-i:"+_USST+r")\b)"
 _INTEL=r"(?:GRU|FSB|SVR)"
 STATE=re.compile(r"\b(?:(?i:Russian[- ](?:(?:state|government|military|intelligence)[- ])*(?:backed|linked|sponsored|aligned|nexus|supported|hackers?|spies|spy|agents?|operatives?)"
  r"|Russian[- ](?:(?:state|government|military|intelligence)[- ])+(?:actors?|groups?|units?|officers?)"
@@ -40,21 +42,47 @@ MODAL=re.compile(r"\b(?:may|might|could|would|should|whether|weigh(?:s|ed|ing)?|
 RUCLAIM=re.compile(r"\b(?:(?:Russia(?:['’]s)?|Moscow|(?:the )?Kremlin|Putin|Lavrov|FSB|SVR|Russian (?:officials?|authorities|government|ministry|foreign ministry|diplomats?|state media|media|agency|intelligence|lawmakers?))(?: (?:foreign ministry|ministry|officials?|authorities|FSB|SVR|intelligence|media|agency))? (?:claims?|claimed|alleges?|alleged(?! to\b)|says?|said|asserts?|asserted|accuses?|blames?|charges?|(?:accused|blamed|charged|warns? (?:of|that)|warned (?:of|that)) (?:the )?(?:U\.?S\.?|United States|CIA|NSA|FBI|Washington|America|Cyber Command|Pentagon))|according to (?:Russia\w*|Moscow|(?:the )?Kremlin|the FSB))\b",I)
 SPEECH=re.compile(r"[;:]|\b(?:hackers?|hacktivists?|attackers?|outages?)\b|\b(?:says?|said|warns?|warned|reports?|reported|confirms?|confirmed|blames?|accuses?|claims?|alleges?)\b(?! (?:it|they|its)\b)",I)
 VICT=re.compile(r"\b(?:Ukrain\w+|North Korean|Chinese|Iranian|Anonymous) (?:hackers?|hacktivists?)\b(?! (?:hit|targeted|attacked|breached) by\b)([^,;:]*)$",I)   # somebody else's hackers, and Russia only in what they hit
+# Russians as the ones who were robbed or hacked: "North Korean hackers steal tools from Russian hackers".
+ROBBED=re.compile(r"\b(?:steals?|stole|stolen|stealing|cop(?:y|ies|ied)|leak(?:s|ed)?|t(?:akes?|aken|ook)|obtain(?:s|ed)?)\b(?:(?!\b(?:c[ao]mes?|coming|originat\w*|by|says?|said)\b)[^,.;:])* from (?:the |a )?$"
+ r"|\b(?:hackers?|spies|agents|operatives) (?:have |had )?(?:hack(?:ed)?|breach(?:ed)?|attack(?:ed)?|infiltrated?|spied on) (?:into )?(?:the |a )?$",I)
+SPIED=re.compile(r"\b(?:attack\w*|target\w*|interfer\w*|saw|seen|caught|watch\w*|learn\w*)\b",I)   # they hacked the Russian hackers and saw whom those attack
+# Russian news outlets as the only voice for what the US did.
+_RUMEDIA=r"(?:(?-i:TASS|RIA|RT)|Interfax|Sputnik|Izvestia|Russian (?:state )?(?:media|TV|television|news agenc(?:y|ies)|newspapers?))"
+RUMEDIA=re.compile(r"\b"+_RUMEDIA+r"(?: Novosti)?(?::|,? (?:reports?|reported|says?|said|claims?|claimed|writes?|wrote|quotes?|quoted|cites?|cited)\b)|\b(?:according to|told) "+_RUMEDIA+r"\b",I)
+# A later sentence that takes the claim back, or clears Russia. Russia's own denial does not count: that is no answer from whoever made the claim.
+_CLAIM=r"(?:claims?|accusations?|allegations?|attribution|statements?|reports?)"
+_RU=r"(?:Russia\w*|Moscow|Kremlin)"
+BACK=re.compile(r"\b(?:withdr(?:ew|awn)|withdraws|retract(?:s|ed)|t(?:ook|akes|aken) back|walk(?:s|ed) back) (?:the|its|their|that|this|his|her|those) "+_CLAIM+r"(?=\s*(?:[.,;!]|$)|(?: \w+)? on (?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day\b(?!['’])| (?:later|last|this|yesterday|today)\b|[^.;]{0,40}\b"+_RU+r"\b)"
+ r"|(?:^|\b(?:the|its|their|that|this|his|her|those) )"+_CLAIM+r" (?:(?:was|were|is|are|has|have|been|later|since|then) )*(?:withdrawn|retracted|taken back|(?:false|wrong|untrue|incorrect|mistaken)(?=\s*(?:[.,;!]|$)))"
+ r"|\bwrong(?:ly)? (?:about|to (?:blame|accuse)|blamed|accused) (?:the )?"+_RU+r"\b"
+ r"|\b"+_RU+r"(?: (?:state|military|government|intelligence|hackers?|spies|agents|services?)){0,3} (?:(?:was|were|is|are)(?: \w+ly)? not|(?:was|were|is|are)n['’]t|had no|played no|had nothing|has nothing) (?:involved|behind|responsible|to blame|part|role|hand|involvement|to do with)\b"
+ r"|\bno (?:evidence|signs?|indications?|proof)\b[^.;]{0,30}\b"+_RU+r"(?: \w+)? (?:involvement|role|link|hand|was (?:involved|behind|responsible))\b"
+ r"|\b(?:no (?:links?|ties?|connections?)|not (?:linked|tied|connected)) (?:to|with) (?:the )?"+_RU+r"\b"
+ r"|\bruled out (?:the )?"+_RU+r"(?: \w+)? ?(?:involvement|role|link|hand|attack|sabotage)?\b"
+ r"|\bno longer (?:believes?|thinks?|suspects?|blames?|accuses?)\b[^.;]{0,30}\b"+_RU+r"\b",I)
+NOTBACK=re.compile(r"\b(?:Russia\w*|Moscow|Kremlin|Putin|Lavrov|Peskov|Zakharova)(?:['’]s)?(?: [\w-]+){0,3} (?:says?|said|den(?:y|ies|ied)|reject(?:s|ed)|dismiss(?:es|ed)|call(?:s|ed)|claim(?:s|ed)|insist(?:s|ed)|told|repeat(?:s|ed)|maintain(?:s|ed))\b"
+ r"|(?:, (?:said|says)|\baccording to) (?:the )?(?:Russia\w*|Moscow|Kremlin|Putin|Lavrov|Peskov|Zakharova)\b|\b(?:whether|if|earlier (?:attacks?|incidents?|outages?|breach\w*)|(?:another|separate|different|previous) \w+)\b",I)
 BG=re.compile(r"\b(?:ahead of|before|amid (?:fears|concerns|worries|tensions|warnings|talks)|during (?:a |the )?(?:Russia\w*|Moscow|Kremlin) (?:summit|talks|visit|meeting))\b[^,.;]*",I)
 OTHER=re.compile(r"\b(?:ransomware|criminals?|gang|anarchists?|(?:far|extreme|left|right)[- ](?:left|right|wing)[\w-]* (?:extremists?|groups?|activists?|militants?)|Houthis?|Iran\w*[- ](?:state|linked|backed|hackers)|Chin\w+[- ](?:state|linked|backed|hackers)|North Korea\w*|Lazarus)\b",I)
 def sents(t): return re.split(r"(?<!\b[A-Z]\.)(?<=[.!?;])\s+",t)
+def back(s): return BACK.search(s) and not NOTBACK.search(s) and not RUMEDIA.search(s)
+def not_a_doer(s,m,later):
+    """The words name Russians, but as those who were robbed, as a news outlet, or in a claim that is taken back."""
+    return ROBBED.search(s[:m.start()]) and not SPIED.search(s[m.end():]) or re.match(r"\s+"+_RUMEDIA+r"\b",s[m.end():]) or back(s) or any(map(back,later))
 def said(rx,t):
     """The words found, unless the same sentence says it was not that."""
     rx=re.compile(rx,I) if isinstance(rx,str) else rx
-    for s in sents(t):
+    S=sents(t)
+    for i,s in enumerate(S):
         m=rx.search(s)
+        if m and rx is STATE and not_a_doer(s,m,S[i+1:]): continue
         v=VICT.search(s[:m.start()]) if m and rx is STATE else None
         if m and not re.search(NEG,s,I) and not (v and not re.search(r"\b(?:says?|said|warns?|blames?|by|from|after)\b",v.group(1),I)): return m.group(0)
 def us_acts(t,countries):
     ru="RU" in countries; S=sents(t)
     if not (RUS.search(t) or ru): return None
     for i,s in enumerate(S):
-        if re.search(NEG,s,I) or RUCLAIM.search(s): continue
+        if re.search(NEG,s,I) or RUCLAIM.search(s) or RUMEDIA.search(s) or any(map(back,S[i+1:])): continue
         near=ru or any(RUS.search(BG.sub("",o)) for o in S[:i]+S[i+1:])   # Russia as the place, or named in another sentence
         for a in USBODY.finditer(s):
             for b in USACT.finditer(s):

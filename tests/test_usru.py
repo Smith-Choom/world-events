@@ -69,7 +69,35 @@ class Checklist(unittest.TestCase):
     def test_it_is_the_tested_checklist_unchanged(self):
         with open(checklist.__file__, "rb") as f:
             digest = hashlib.sha256(f.read()).hexdigest()
-        self.assertEqual(digest, "fb2466002dae2ef7d8f0fd04128b01bdbd1db809e6e6fe5425bbca2ebb65c1c5")
+        # Version 4 was changed twice without a new number, and its guesses can no longer be told apart. So: never
+        # change a line here. Rules that change get the next number, in guess.py too, and a line of their own.
+        rules = {"4": "fb2466002dae2ef7d8f0fd04128b01bdbd1db809e6e6fe5425bbca2ebb65c1c5",
+                 "5": "3f8ab85e99f28aadd58381113fe565c1bcd1620281992b856c0fcae348766bcd"}
+        self.assertEqual(digest, rules[guess.VERSION])
+        self.assertIn("version %s." % guess.VERSION, checklist.__doc__)
+
+    def test_russians_robbed_russian_media_a_town_and_a_claim_taken_back(self):
+        for text, country, marked in (
+                ("North Korean hackers steal tools from Russian hackers", "RU", False),
+                ("Chinese spies hacked Russian hackers for years, report says", "RU", False),
+                ("Russian hackers steal files from US defense firm", "US", True),
+                ("Russian hackers used tools stolen from Iranian hackers to attack Dutch firms", "NL", True),
+                ("CIA hacked into Russian telecom operator, TASS reports", "RU", False),
+                ("CIA hacked into Russian power company, Kremlin-backed RT reported", "RU", False),
+                ("US hacked into Russian power grid, New York Times reports", "US", True),
+                ("FBI seizes servers after hospital in Moscow, Washington, was hacked", "US", False),
+                ("FBI seizes servers in Moscow, Washington says", "US", True),
+                ("UK says Russian hackers were behind the cyberattack. The government later withdrew the claim.", "GB", False),
+                ("Italy says Russian hackers disrupted trains. Police: Russian hackers were not involved.", "IT", False),
+                ("Sweden blamed Russia for the sabotage. The prosecutor no longer believes Russia was behind it.", "SE", False),
+                ("FBI seized Russian hacking servers, the paper reported. The report was later retracted.", "US", False),
+                # Russia's own denial takes nothing back, nor does a sentence about something else
+                ("Poland accused Russia of sabotage on its railways. The Kremlin said Russia was not involved.", "PL", True),
+                ("Sweden blames Russia for DDoS attack. According to Moscow the claim is false.", "SE", True),
+                ("UK blames Russia for cyberattack. An earlier claim about China was withdrawn.", "GB", True),
+                ("Russian state hackers breached election systems. There is no evidence that Russia changed any votes.", "US", True)):
+            d = checklist.decide({"kind": "outage", "text": text, "countries": [country], "sources": 1})
+            self.assertEqual(d["step"] in ("Possible", "Likely"), marked, text)
 
     def test_who_acted_and_who_was_hit_are_not_mixed_up(self):
         for text, country, step, rule in (
@@ -209,6 +237,8 @@ class Guesses(Folder):
         shown = str(render.Page(data).score())
         self.assertIn(words.T["score.count.new"].format(n=6), shown)
         self.assertIn(words.T["score.count.old"].format(n=56), shown)
+        data["usru"]["tally"] = {"new": 0, "old": 63}
+        self.assertIn(words.T["score.count.none"], str(render.Page(data).score()))
         del data["usru"]["tally"]  # published before this was counted
         self.assertNotIn("First guesses made with", str(render.Page(data).score()))
 
