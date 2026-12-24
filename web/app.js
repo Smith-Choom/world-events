@@ -80,20 +80,25 @@ list.forEach(function(p){if(p.dataset['for']===x.dataset.open)p.classList.add('o
 if(Math.abs(n.X-n.x)>.01)x.style.marginLeft=(n.X-n.x-22)+'px';if(Math.abs(n.Y-n.y)>.01)x.style.marginTop=(n.Y-n.y-22)+'px';ps.push(x)})});
 /* names: flip or hide one that would cover another; the name of a region first */
 var box=m.getBoundingClientRect(),taken=ps.map(function(x){return x.querySelector('i').getBoundingClientRect()});var nameless=[];function rank(x){return (x.classList.contains('many')?2:0)+(x.classList.contains('al')?1:0)}ps.sort(function(x,y){return rank(y)-rank(x)});
-ps.forEach(function(x){var b=x.querySelector('b'),own=x.querySelector('i').getBoundingClientRect(),first=x.classList.contains('lft');b.style.visibility='';
+ps.forEach(function(x){name(x)});
+function name(x,far){var b=x.querySelector('b'),own=x.querySelector('i').getBoundingClientRect(),first=x.classList.contains('lft');b.style.visibility='';
 function ok(g){var r=b.getBoundingClientRect();if(!r.width)return true;return r.left>=box.left&&r.right<=box.right&&r.top>=box.top&&r.bottom<=box.bottom&&!taken.some(function(t){return !(t.left===own.left&&t.top===own.top)&&t.left<r.right+g&&r.left<t.right+g&&t.top<r.bottom&&r.top<t.bottom})}
 /* beside the marker on its own side, then the other, then under it, then over it; if none fits, the same with less room, then slid sideways under or over it; the name of a region also a little farther off */
-function put(w,n,v){x.classList.remove('lft','low','high');if(w)x.classList.add(w);b.style.marginLeft=n?n+'px':'';b.style.marginTop=b.style.marginBottom=v?v+'px':''}
+function put(w,n,v){x.classList.remove('lft','low','high');if(w)x.classList.add(w);b.style.marginLeft=n?n+'px':'';b.style.marginTop=v?v+'px':'';b.style.marginBottom=v?(w==='low'||w==='high'?v:-v)+'px':''}
 var sides=[first?'lft':'',first?'':'lft','low','high'],found=[3,0].some(function(g){return sides.some(function(w){put(w);return ok(g)})})||
 [12,-12,24,-24,36,-36,48,-48].some(function(n){return Math.abs(n)<b.offsetWidth/2&&['low','high'].some(function(w){put(w,n);return ok(0)})});
-if(!found&&x.classList.contains('many'))found=[8,16,24].some(function(v){return [0,12,-12,24,-24,36,-36].some(function(n){return ['low','high'].some(function(w){put(w,n,v);return ok(0)})})});if(!found)put('');
-if(!found){x.classList.remove('low','high');x.classList.toggle('lft',first);b.style.visibility='hidden';nameless.push(x);return}if(b.getClientRects().length)taken.push(b.getBoundingClientRect())})
+if(!found&&far)found=[4,-4,8,-8,12,-12,16,-16].some(function(v){return sides.slice(0,2).some(function(w){put(w,0,v);return ok(0)})});
+if(!found&&(far||x.classList.contains('many')))found=[8,16,24].some(function(v){return [0,12,-12,24,-24,36,-36].some(function(n){return ['low','high'].some(function(w){put(w,n,v);return ok(0)})})});if(!found)put('');
+if(!found){x.classList.remove('low','high');x.classList.toggle('lft',first);b.style.visibility='hidden';if(!far)nameless.push(x);return false}if(b.getClientRects().length)taken.push(b.getBoundingClientRect());return true}
 /* a "!" and a region always show their name: a region with no room for it stands on its next country; when none has room, and for a "!", the next larger region takes them in */
 var next=null;nameless.some(function(x){var many=x.classList.contains('many');if(!many&&!x.classList.contains('al'))return false;var of=(x.dataset.of||x.id).split(' '),n=x.id in at?at[x.id]+1:0;
 if(many&&n<of.length){at[x.id]=n;return next=first}
 at[x.id]=of.length;var more=all('.many',x.parentNode).filter(function(g){var o=g.dataset.of.split(' ');return o.length>of.length&&of.every(function(i){return o.indexOf(i)>=0})}).sort(function(a,b){return a.dataset.of.length-b.dataset.of.length})[0];
 if(more||many&&n===of.length)return next=more?first.concat(more):first});
-if(next)spread(m,next,at)}
+if(next)return spread(m,next,at);
+/* what still has no name: a little higher, lower or farther off; then in words under the map */
+var line=m.parentNode.querySelector('.noroom');if(!line)return;line.textContent=line.dataset.say+' ';nameless.filter(function(x){return !name(x,true)}).forEach(function(x){
+var a=document.createElement('a'),i=x.querySelector('i').cloneNode(true);a.href=x.getAttribute('href');a.dataset.open=x.dataset.open;i.className='k '+(x.classList.contains('al')?'al':x.classList.contains('up')?'up':'q');var u=document.createElement('span');u.textContent=x.querySelector('b').textContent;a.append(i,u);line.append(a,' ')});line.hidden=!line.querySelector('a')}
 labels();var was=wide();function fit(){labels();if(wide()!==was){was=wide();route()}}addEventListener('resize',fit);
 document.addEventListener('click',function(x){var b=x.target.closest('button,a');if(!b)return;
 if(b.dataset.open){x.preventDefault();if(!cur)last=b;open(b.dataset.open);return}

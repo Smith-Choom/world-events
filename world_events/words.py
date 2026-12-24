@@ -199,6 +199,7 @@ T = {
     "map.many.up": "{place}: {n} updates, no outage confirmed",
     "map.many.q": "{place}: {n} internet drops, cause unknown",
     "map.many.open": "{what}. Opens a list by country.",
+    "map.noroom": "No room on the map for the name of:",
     "map.many.drops": "{n} internet drops",
     "map.many.drop": "1 internet drop",
     "big.attacks": "Cyber attacks and threats",

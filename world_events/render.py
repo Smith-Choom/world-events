@@ -1721,7 +1721,8 @@ class Page:
                                           ("q", "?", "Internet drop, cause unknown"))
                   if any(marker[3] == cls for marker in markers)]
         return (m(tag("div", m(*halves), cls="map"),
-                  p(m(*legend) if legend else "Nothing to mark on the map right now.", "legend"), *names),
+                  p(m(*legend) if legend else "Nothing to mark on the map right now.", "legend"),
+                  tag("p", "", cls="noroom", hidden="hidden", data_say=w("map.noroom")), *names),
                 Markup("".join(rules)), lists)
 
     def html(self, shell, land):

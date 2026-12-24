@@ -170,6 +170,18 @@ class Lists(unittest.TestCase):
         names = html.unescape(text(re.search('<p class="names" data-for="map-al-europe">(.*?)</p>', made).group(1)))
         self.assertEqual(names, "Europe: 7 reported: " + ", ".join(sorted(EUROPE)[:-1]) + " and United Kingdom.")
 
+    def test_a_name_with_no_room_on_the_map_stands_under_it(self):
+        made = render.page(places(*EUROPE))
+        self.assertEqual(re.findall(r'<p class="noroom"[^>]*>(.*?)</p>', made), [""])  # nothing there without the script
+        self.assertIn('hidden="hidden" data-say="%s"' % words.T["map.noroom"], made)
+        with open(os.path.join(render.WEB, "app.js"), encoding="utf-8") as f:
+            script = f.read()
+        part = script[script.index("/* what still has no name"):script.index("labels();var was")]
+        self.assertIn("querySelector('i').cloneNode(true)", part)  # with its sign, not by colour alone
+        self.assertIn("u.textContent=x.querySelector('b').textContent", part)  # the name is text, never code
+        self.assertIn("a.dataset.open=x.dataset.open", part)  # it opens what the marker opens
+        self.assertNotIn("innerHTML", part)
+
     def test_one_place_needs_no_list(self):
         self.assertNotIn(" many", re.sub("many [a-z]", "", page(entry(place="Belgium"))))
 
