@@ -74,7 +74,7 @@ def part(page, ident):
 
 
 def status(page):
-    return text(page[page.index('<div class="status">'):page.index('<div class="board">')])
+    return text(page[page.index('<div class="status">'):page.index('<div class="rail">')])
 
 
 def row(page, ident):
