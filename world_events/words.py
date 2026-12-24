@@ -419,6 +419,8 @@ T = {
                   "side. Wrong ones stay.",
     "score.made": "Made on this page",
     "score.made.none": "None of our guesses has an answer that we know of yet.",
+    "score.count.new": "First guesses made with the rules we use now: {n}.",
+    "score.count.old": "First guesses made with our earlier rules: {n}. They stay as they were and are counted apart.",
     "score.tried": "Tried on {n} past cases",
     "score.summary": "{russia} cases were later tied to Russia; our checklist suspected {hit} of them. It also suspected "
                      "{false} of the {others} other cases.",

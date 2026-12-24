@@ -10,7 +10,7 @@ from unittest import mock
 
 from helpers import Internet, at, body, feed, read, run
 
-from world_events import checklist, guess, guesslog
+from world_events import checklist, guess, guesslog, render, words
 from world_events.sources import congress, said
 
 ENV = {"CONGRESS_API_KEY": "made-up-key"}
@@ -193,6 +193,24 @@ class Guesses(Folder):
             row["o"] = said
         rows = guess.made(history)
         self.assertEqual(sorted(r["older"] for r in rows), [False, True, True])
+
+    def test_guesses_are_counted_apart_by_the_rules_that_made_them(self):
+        line = ["2026-12-01", "Possible", 6, ""]
+        history = {"old": {"n": "a", "v": "3", "f": line}, "old, changed later": {"n": "b", "v": guess.VERSION, "b": "3", "f": line},
+                   "new": {"n": "c", "v": guess.VERSION, "f": line}}
+        self.assertEqual(guess.tally(history), {"new": 1, "old": 2})
+        self.assertEqual(guess.tally({}), {"new": 0, "old": 0})
+        with tempfile.TemporaryDirectory() as folder:
+            run(folder, Internet())
+            data = json.loads(read(folder, "data.json"))
+            kept = json.loads(read(folder, "state.json"))["guesses"]
+        self.assertEqual(data["usru"]["tally"], {"new": len(kept), "old": 0})  # a run counts what it keeps
+        data["usru"]["tally"] = {"new": 6, "old": 56}
+        shown = str(render.Page(data).score())
+        self.assertIn(words.T["score.count.new"].format(n=6), shown)
+        self.assertIn(words.T["score.count.old"].format(n=56), shown)
+        del data["usru"]["tally"]  # published before this was counted
+        self.assertNotIn("First guesses made with", str(render.Page(data).score()))
 
     def test_a_lost_or_damaged_record_starts_again(self):
         net = Internet()

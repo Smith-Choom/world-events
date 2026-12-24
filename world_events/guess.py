@@ -347,6 +347,16 @@ def result(step, says):
     return "Right" if up == (says in ("russia", "us")) else "Wrong"
 
 
+def tally(history):
+    """How many guesses are kept, those first made with today's rules apart from the older ones.
+
+    The first guess on an alert is the one that counts, so its rules decide, also when it was changed later."""
+    out = {"new": 0, "old": 0}
+    for v in history.values():
+        out["new" if v.get("b", v["v"]) == VERSION else "old"] += 1
+    return out
+
+
 def made(history):
     """Guesses made on this page that have since had an answer, newest first."""
     out = [{"name": v["n"], "first": v["f"], "latest": v.get("l"), "outcome": v["o"],

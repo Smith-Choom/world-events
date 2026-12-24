@@ -335,3 +335,4 @@ The first screen, the checklist, the guess, the order, the map and the counts ar
 
 ## 17. Small repairs (2026-12-24)
 - The words under "Possible" and in "How to read this page" describe the same rules, checklist version 4 as it is live (section 14a). Both sealed tests were run again with the live file: 75 cases, 31 of them part of the struggle. It marked 12 of the 31 "Possible" or "Likely", called 7 "Unlikely" or "Very unlikely" and could not tell for 12. None of the other 44 was marked "Possible" or "Likely".
+- Guesses are counted apart by the rules that made them (`guess.tally`, `usru.tally` in the data). The first guess on an alert decides, so one first made with version 3 and answered again with version 4 stays among the older ones. The changes made within version 4 kept its number and cannot be told apart.
