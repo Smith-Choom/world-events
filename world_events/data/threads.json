@@ -764,6 +764,18 @@
    "quote": "the estimated losses of D-30 howitzer platform have been amended",
    "who": "CrowdStrike",
    "link": "https://www.crowdstrike.com/en-us/blog/danger-close-fancy-bear-tracking-ukrainian-field-artillery-units/"
+  },
+  {
+   "thread": "sky",
+   "date": "2024-08",
+   "side": "russia",
+   "unit": "GRU, as APT28",
+   "status": "attributed",
+   "text": "A cyberattack on Germany’s air traffic control.",
+   "quote": "Wir können den Cyberangriff gegen die Deutsche Flugsicherung im August 2024 heute klar dem Hacker-Kollektiv APT28, auch bekannt als „Fancy Bear“, zuordnen.",
+   "who": "German Foreign Office, in German",
+   "link": "https://www.bundesregierung.de/breg-de/aktuelles/regierungspressekonferenz-vom-12-dezember-2025-2399440",
+   "by": "the German Foreign Office"
   }
  ],
  "ways": [
