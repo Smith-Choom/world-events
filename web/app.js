@@ -4,7 +4,9 @@
 function all(s,r){return [].slice.call((r||document).querySelectorAll(s))}
 function get(k,ok,v){var s=null;try{s=localStorage.getItem('we-'+k)}catch(x){}s=q.get(k)||s;return ok.indexOf(s)<0?v:s}
 /* before the page is drawn, so that a remembered choice does not flash */
-d.dataset.size=get('size',['1','2','3'],'1');d.dataset.theme=get('theme',['auto','light','dark'],'auto');
+/* iPhone and iPad: start from the text size chosen in Settings, until one is chosen here */
+function device(){if(typeof CSS==='undefined'||!CSS.supports('font','-apple-system-body')||!CSS.supports('-webkit-touch-callout','none'))return '1';var t=document.createElement('i');t.style.font='-apple-system-body';d.appendChild(t);var r=parseFloat(getComputedStyle(t).fontSize)/17;d.removeChild(t);return r>1.6?'3':r>1.2?'2':'1'}
+d.dataset.size=get('size',['1','2','3'],device());d.dataset.theme=get('theme',['auto','light','dark'],'auto');
 function start(){
 function mark(){all('button[data-size],button[data-theme]').forEach(function(b){var k=b.dataset.size?'size':'theme';b.setAttribute('aria-pressed',String(d.dataset[k]===b.dataset[k]))})}mark();
 /* times: the page holds dates, the words "2 days ago" are worked out here, on the Eastern calendar */
@@ -12,8 +14,9 @@ var now,ET=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'nu
 function days(s){return Math.round((Date.parse(ET.format(now))-Date.parse(s.length===10?s:ET.format(new Date(s))))/864e5)}
 function ago(s){var n=days(s),m=Math.floor((now-new Date(s))/6e4);if(s.length>10&&m<60)return m<1?'just now':m===1?'1 minute ago':m+' minutes ago';if(s.length>10&&n===0){var h=Math.round(m/60);return h===1?'1 hour ago':h+' hours ago'}return n<=0?'today':n===1?'yesterday':n+' days ago'}
 function times(){now=new Date();all('[data-ago]').forEach(function(x){x.textContent=ago(x.dataset.ago)+', '});all('[data-after]').forEach(function(x){x.textContent=', '+ago(x.dataset.after)});all('[data-when]').forEach(function(x){x.textContent=ago(x.dataset.when)});
-all('[data-upd]').forEach(function(x){if(days(x.dataset.upd)===0)x.textContent=(x.dataset.pre||'')+'today at '+HM.format(new Date(x.dataset.upd)).replace(/\u202f/g,' ')+' Eastern'});
+all('[data-upd]').forEach(function(x){x.dataset.was=x.dataset.was||x.textContent;x.textContent=days(x.dataset.upd)?x.dataset.was:(x.dataset.pre||'')+'today at '+HM.format(new Date(x.dataset.upd)).replace(/\u202f/g,' ')+' Eastern'});
 all('[data-old]').forEach(function(x){if(now-new Date(x.dataset.old)>x.dataset.hours*36e5){x.hidden=false;d.classList.add('old')}})}
+all('.band[data-old]').forEach(function(x){var b=document.createElement('button');b.type='button';b.textContent='Load the newest page';b.onclick=function(){location.reload()};x.append(' ',b)});
 times();setInterval(times,60000);document.addEventListener('visibilitychange',times);
 /* opened answers: beside the map on wide screens, in a window on narrow ones */
 var store=document.getElementById('store'),dlg=document.querySelector('dialog'),body=dlg.querySelector('.in'),board=document.querySelector('.board'),slot=document.querySelector('.slot .in'),last=null,cur=null;

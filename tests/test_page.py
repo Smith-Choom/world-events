@@ -195,7 +195,7 @@ class Map(unittest.TestCase):
         page = render.page(state("index"))
         self.assertNotIn("Hong Kong, Hong Kong", page)
         self.assertNotIn("Hong Kong in Hong Kong", page)
-        self.assertIn("from Eastern district in Hong Kong.", page)
+        self.assertIn("stopped responding in Eastern district, Hong Kong.", page)
 
 
 class Washington(unittest.TestCase):
@@ -218,7 +218,7 @@ class FirstScreen(unittest.TestCase):
     def test_today(self):
         page = render.page(state("index"))
         self.assertIn("Internet outage reported in Washington state, US", status(page))
-        self.assertIn("unexplained internet dips", strip(page))
+        self.assertIn("internet drops, cause unknown", strip(page))
         self.assertIn("No new alerts", render.page(state("nothing")))
 
     def test_several_outages_a_raised_warning_and_related_news(self):
@@ -256,8 +256,8 @@ class FirstScreen(unittest.TestCase):
         self.assertIn("Every connected source answered.", status(page))
         self.assertIn("None reported", row(page, "outages"))
         self.assertIn("No new ones", row(page, "cyber"))
-        self.assertIn("No unexplained internet dips", strip(page))
-        self.assertIn("What is a dip?", strip(page))
+        self.assertIn("No internet drops with an unknown cause", strip(page))
+        self.assertIn("What is a drop?", strip(page))
 
     def test_a_silent_source(self):
         page = render.page(state("source-down"))
@@ -486,7 +486,7 @@ class Sentences(unittest.TestCase):
         self.assertIn("All of them are over.", strip(render.page(data)))
         data["signals"] = data["signals"][:1]
         page = render.page(data)
-        self.assertIn("1 unexplained internet dip In 1 country.", strip(page))
+        self.assertIn("1 internet drop, cause unknown In 1 country.", strip(page))
         self.assertIn("It began", part(page, "dips"))
         self.assertIn("and lasted about", part(page, "dips"))
         self.assertEqual([render.length("2026-12-23T10:00:00Z", "2026-12-23T%s:00Z" % end)
@@ -498,8 +498,8 @@ class Sentences(unittest.TestCase):
                            {"kind": "ioda_problem", "time": "2026-12-22T02:45:00Z", "countries": 61},
                            {"kind": "stale", "source": "IODA", "time": None}]
         about = part(render.page(data), "about")
-        self.assertIn("The page started over on Dec 23 at 5:00 AM Eastern.", about)
-        self.assertIn("61 countries seemed to dip in the same minute.", about)
+        self.assertIn("This page began collecting on Dec 23 at 5:00 AM Eastern.", about)
+        self.assertIn("61 countries seemed to have a drop in the same minute.", about)
         self.assertIn("IODA has not answered yet.", about)
         page = render.page(data)
         self.assertIn('<p hidden class="band" data-old="%s" data-hours="2">' % data["built_at"], page)
@@ -538,7 +538,7 @@ class ThroughThePipeline(Folder):
         self.assertIn("We could not check 3 of our sources", status(page))
         for ident in ("outages", "cyber", "travel"):
             self.assertIn("Could not check", row(page, ident))
-        self.assertIn("We could not check for internet dips", strip(page))
+        self.assertIn("We could not check for internet drops", strip(page))
 
 
 if __name__ == "__main__":

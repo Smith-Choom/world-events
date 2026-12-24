@@ -727,7 +727,7 @@ class Page:
                                for f in pointed]), cls="lst")
         holes = len(self.flaws)
         things = [count(k, one) for k, one in ((len(self.outages), "internet outage"), (holes, "security hole"),
-                                               (len(self.dips), "unexplained dip")) if k]
+                                               (len(self.dips), "internet drop")) if k]
         records = self.usru.get("statements", [])
         company_lost = [p(w("all.down", org=u["label"], date=dd(u["since"])) if u.get("since")
                           else w("row.unsure.never", org=u["label"]), "soft") for u in self.usru.get("unread", [])]
@@ -828,7 +828,7 @@ class Page:
                     else p(m(strong("None reported."), " ", self.no_outage(), self.missed("netblocks", "cloudflare")), "lead"))
         aside = ""
         if self.dips:
-            aside = p(go(w("dip.see", n=count(len(self.dips), "internet dip")), "dips"), "aside")
+            aside = p(go(w("dip.see", n=count(len(self.dips), "internet drop")), "dips"), "aside")
         return self.panel("outages", "Internet outages", m(
             lead, *[self.outage(x) for x in self.outages + self.long], *[self.update(x) for x in self.updates],
             self.every("outages-all", words.TOPICS["outages"],
@@ -857,7 +857,7 @@ class Page:
             place = (r.get("places") or x["places"])[0]
             name = (self.regions({"places": [place]}) or [country_of(place)])[0]
             seen[name] = seen.get(name, 0) + 1
-            links.append(out("%s %d" % (name, seen[name]) if seen[name] > 1 else name, r["link"]))
+            links.append(out("%s (drop %d)" % (name, seen[name]) if seen[name] > 1 else name, r["link"]))
         if not links:
             return Markup("")
         return m(tag("span", w("link.charts", org=org), cls="lead2"), " ", *links)
@@ -889,7 +889,7 @@ class Page:
         state = w("dip.going" if x["open"] else "dip.over")
         if len(group) > 1:
             state = m(state, " · ", w("dip.count", n=len(group)))
-        lead = w("dip.what", regions=m(regions, " in ", country) if regions else country)
+        lead = w("dip.what", regions=m(regions, ", ", country) if regions else country)
         body = m(p(lead, "lead"), self.rows(rows), p(self.charts(x), "links"), self.guess(x["id"]),
                  self.details(m(p(w("dip.measured")), tag("ul", m(*spans)))), self.back("dips"))
         head = m(tag("span", w("dip.title", country=country), cls="t"), tag("span", state, cls="st"))
@@ -1263,7 +1263,7 @@ class Page:
         how.append(p(m("Map outlines: ", out("Natural Earth", NATURAL_EARTH), ", public domain.")))
         if self.source("cloudflare")["enabled"]:
             how.append(p(m("Outage records: Cloudflare Radar, ", out("CC BY-NC 4.0", CLOUDFLARE_LICENCE), ".")))
-        how.append(p(tag("a", "The same information as data", href="data.json")))
+        how.append(p(tag("a", "For programmers: this page as a data file", href="data.json")))
         return self.panel("about", "About this page", m(
             article("Notes about today", m(*notes)) if notes else "",
             article("Where this comes from", tag("ul", m(*listed), cls="lst")),
@@ -1468,7 +1468,7 @@ class Page:
             unsure = self.down("ioda")
             first = w("strip.dips.unsure" if unsure else "strip.dips.none")
             second = self.silent("ioda") if unsure else m(w("strip.dips.quiet"), self.missed("ioda"))
-            mark, link = "", "What is a dip?"
+            mark, link = "", "What is a drop?"
         return tag("a", m(mark, tag("span", m(strong(first), tag("span", second, cls="soft"))),
                           tag("span", link, cls="go")), cls="strip", href="#dips", data_open="dips")
 
@@ -1528,7 +1528,7 @@ class Page:
         legend = [tag("span", m(tag("i", sign, cls="k " + cls, aria_hidden="true"), " ", text))
                   for cls, sign, text in (("al", "!", "Someone reported it"),
                                           ("up", "i", "Update, no outage confirmed"),
-                                          ("q", "?", "Unexplained dip"))
+                                          ("q", "?", "Internet drop, cause unknown"))
                   if any(marker[3] == cls for marker in markers)]
         return (m(tag("div", m(*halves), cls="map"),
                   p(m(*legend) if legend else "Nothing to mark on the map right now.", "legend")),

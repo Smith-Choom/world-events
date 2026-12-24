@@ -114,7 +114,7 @@ class Burst(Folder):
         internet.ioda = fixture("ioda_burst.json")["data"]
         data = run(self.folder, internet, "2026-12-21T19:00:00Z")
         self.assertEqual(data["signals"], [])
-        self.assertIn("countries seemed to dip in the same minute.", read(self.folder, "index.html"))
+        self.assertIn("countries seemed to have a drop in the same minute.", read(self.folder, "index.html"))
         first = ioda_records([alert("country", "PY", "2026-12-21T10:00:00Z", 10, 200)], "2026-12-21T12:00:00Z")
         faulty = [alert("country", c, "2026-12-21T17:00:00Z", 300, 307) for c in ("PY", "AD", "LK", "NG", "KZ")]
         self.assertEqual([r["open"] for r in ioda_records(faulty, "2026-12-21T18:00:00Z", first)["records"]], [True])

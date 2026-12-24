@@ -210,7 +210,7 @@ class Bills(Folder):
         self.assertTrue(status(data)["congress"]["partial"])
         self.assertTrue(of_kind(data, "congress"))
         page = read(self.folder, "index.html")
-        self.assertIn("We have not read every bill yet", page)
+        self.assertIn("This page has not yet checked every new bill", page)
         self.assertNotIn("We cannot check Congress right now", page)
         self.assertNotIn("Congress.gov has not answered yet", page)
 
@@ -345,7 +345,7 @@ class RepeatsByCountry(Folder):
         self.assertEqual(len(data["signals"]), 3)
         page = read(self.folder, "index.html")
         self.assertEqual(page.count('class="item dip"'), 1)
-        self.assertIn("There were 3 dips here since Dec 22.", page)
+        self.assertIn("There were 3 drops here since Dec 22.", page)
         self.assertEqual(page.count("IODA chart: Nigeria"), 0)
         self.assertEqual(page.count("Dip in "), 0)
         log = json.loads(read(self.folder, "filter-log.json"))

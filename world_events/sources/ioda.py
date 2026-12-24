@@ -25,7 +25,7 @@ KEEP_DAYS = 8
 # Alerts only come when something changes. In two days of saved data the longest quiet was under 3 hours.
 OLD_HOURS = 6
 
-FEEDS = {"bgp": "routed networks", "ping-slash24": "networks answering checks"}
+FEEDS = {"bgp": "of the usual networks could be reached", "ping-slash24": "of the usual networks answered"}
 
 
 def enabled(env):
@@ -103,8 +103,8 @@ def _record(key, drop, end):
     page = "%s%s/%s?from=%d&until=%d" % (HOME, kind, code, drop["start"] - 86400,
                                           (end or drop["start"] + 86400) + 3600)
     return report(NAME, NAME, "ioda:%s:%s:%s:%d" % (kind, code, feed, drop["start"]), page, iso(start), [place],
-                  "%s: %s at %d%% of normal" % (place["name"], FEEDS.get(feed, clean(feed, 30) + " signal"),
-                                                round(drop["ratio"] * 100)),
+                  "%s: %d%% %s" % (place["name"], round(drop["ratio"] * 100),
+                                   FEEDS.get(feed, "of the usual " + clean(feed, 30) + " signal")),
                   end=iso(from_unix(end)) if end else None, open_=end is None,
                   extent="nationwide" if kind == "country" else None,
                   values={"feed": feed, "ratio": drop["ratio"], "value": drop["value"], "normal": drop["normal"]})

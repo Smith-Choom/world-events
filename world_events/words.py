@@ -60,13 +60,13 @@ T = {
     "row.wash.bill": "A security bill {step}: {title}.",
     "row.wash.none": "No new security order in the Federal Register.",
     "row.wash.congress": "We cannot check Congress right now.",
-    "strip.dips": "{n} unexplained internet dips",
-    "strip.dips.one": "1 unexplained internet dip",
+    "strip.dips": "{n} internet drops, cause unknown",
+    "strip.dips.one": "1 internet drop, cause unknown",
     "strip.dips.open": "In {c}. {open} still going when we last checked.",
     "strip.dips.over": "In {c}. All of them are over.",
-    "strip.dips.none": "No unexplained internet dips",
+    "strip.dips.none": "No internet drops with an unknown cause",
     "strip.dips.quiet": "None big and long enough to list in the last few days.",
-    "strip.dips.unsure": "We could not check for internet dips",
+    "strip.dips.unsure": "We could not check for internet drops",
     # Opened outage and update
     "outage.title": "Internet outage in {place}",
     "outage.title.noplace": "Internet outage",
@@ -102,7 +102,7 @@ T = {
     "outage.do": "No. There is nothing to install or change.",
     "sure.one": "One organization has reported it: {org}.",
     "sure.many": "{n} organizations have reported it: {orgs}.",
-    "sure.machine": "Only computers have measured it. We have no report that confirms it or says why.",
+    "sure.machine": "This comes from automatic measurements. We have no report that confirms it or says why.",
     "update.title": "{org} posted an update about internet service in {place}",
     "update.title.noplace": "{org} posted an update about internet service",
     "update.what": "We could not tell whether this post reports an outage, so we do not count it as one.",
@@ -111,19 +111,19 @@ T = {
     "update.when": "Posted {ago}on {date}.",
     "update.sure": "{org} posted it. No outage is confirmed.",
     # Dips
-    "dips.heading": "Internet dips",
+    "dips.heading": "Internet drops",
     "dips.lead": "Computers that test the internet noticed these. We have matched no report to them that says why, or that anything happened.",
     "dips.lead.none": "Computers test the internet all day and note when fewer networks answer. There is nothing to show right now.",
-    "dip.title": "Internet dip in {country}",
+    "dip.title": "Internet drop in {country}",
     "dip.going": "Still going",
     "dip.over": "Over",
-    "dip.count": "{n} dips",
-    "dip.what": "Computers that test the internet got fewer answers than usual from {regions}.",
+    "dip.count": "{n} drops",
+    "dip.what": "Part of the internet stopped responding in {regions}.",
     "dip.size": "At the worst point, about {k} in 10 networks there could not be reached.",
     "dip.people": "We do not know how many people noticed, or whether anyone did.",
     "dip.when.open": "{It} began {ago}on {date}, and was still going when we last checked.",
     "dip.when.over": "{It} began {ago}on {date}, and lasted about {length}.",
-    "dip.more": "There were {n} dips here since {date}.",
+    "dip.more": "There were {n} drops here since {date}.",
     "dip.measured": "Measured by IODA, Georgia Tech’s internet monitor.",
     "dip.span": "{title}. {start} to {end}.",
     "dip.days": "IODA marked a drop on {n} of the past 30 days.",
@@ -151,7 +151,7 @@ T = {
     "cyber.rest.other": "{n} in other software",
     "cyber.words": "CISA’s own words",
     "cyber.words.these": "CISA’s own words for these {n}",
-    "cyber.fixby": "CISA’s fix-by date: {date}. Use in ransomware: {known}, says CISA.",
+    "cyber.fixby": "CVE numbers are the official file numbers of these holes. CISA’s fix-by date: {date}. Use in ransomware: {known}, says CISA.",
     "cyber.none": "No new ones.",
     # Travel
     "travel.title": "Travel warning raised for {country}",
@@ -217,8 +217,8 @@ T = {
     "rel.lead": "These stories match by place, time and topic only. We have not confirmed a connection.",
     "rel.item": "{date}. Published by {outlet}. Matched to: {entry}.",
     # About
-    "about.reset": "The page started over on {date}. Older events may be missing.",
-    "about.ioda": "On {date}, {n} countries seemed to dip in the same minute. That looks like a fault in the measuring, "
+    "about.reset": "This page began collecting on {date}. Older events may be missing.",
+    "about.ioda": "On {date}, {n} countries seemed to have a drop in the same minute. That looks like a fault in the measuring, "
                   "so we left it out.",
     "about.off": "Not connected yet.",
     "about.down": "Has not answered since {date}.",
@@ -227,21 +227,21 @@ T = {
     "about.missed": "Did not answer on the last try. Last answered on {time}.",
     "about.how.1": "It shows what others report, with links. If no report we match gives a cause, it says “No explanation found yet”.",
     "about.how.2": "The most important alert comes first. Points are given for the kind of alert, how recent it is and how "
-                   "widespread. The points are under “Details”.",
+                   "widespread.",
     "about.how.3": "Times are Eastern. World time (UTC) is under “Details”.",
     "about.owners": "Headlines, short quotes and links belong to their publishers.",
     "about.how.guess": "There is one exception: our own guess about the US and Russia. It is made by a fixed checklist, "
                        "not by AI or a person. It always stands in its own box, and it never changes the headline, the "
                        "map, the order or the numbers.",
-    "about.left": "Not read, because they refuse automated readers or do not open: the US State Department’s press "
+    "about.left": "Not read, because their websites block programs like this one or do not open: the US State Department’s press "
                   "releases, US Cyber Command, NORAD, the Coast Guard Navigation Center, the US Maritime "
                   "Administration, the US Director of National Intelligence and the Russian government’s own sites.",
     # Congress
-    "row.wash.partial": "We have not read every bill yet.",
+    "row.wash.partial": "This page has not yet checked every new bill.",
     "row.wash.bills": "{n} security bills {step}.",
     "row.wash.bills.one": "1 security bill {step}.",
-    "all.naming.one": "1 naming or honoring bill left out of this list",
-    "all.naming": "{n} naming or honoring bills left out of this list",
+    "all.naming.one": "1 bill that only names a building or honors someone is left out of this list",
+    "all.naming": "{n} bills that only name a building or honor someone are left out of this list",
     "bill.official": "Official title: “{title}”",
     "bill.next": "The President has ten days, not counting Sundays, to sign a bill or send it back.",
     "bill.next.link": "The Constitution, Article 1, Section 7",
@@ -261,28 +261,28 @@ T = {
     "bill.vote.final": " on the final text",
     "bill.sponsor": "Introduced by {title}. {name}, {party}, {state}.",
     # Our own guess
-    "guess.title": "Could this be part of the contest between the US and Russia?",
-    "guess.label": "Our guess, made by a fixed checklist. Nobody has confirmed it.",
-    "guess.cannot": "Cannot tell if this is part of the contest between the US and Russia.",
-    "guess.answer": "{step} that this is part of the contest between the US and Russia.",
-    "guess.have": "What we have to go on",
-    "guess.to": "Points to it",
-    "guess.against": "Points against it",
+    "guess.title": "Could this be part of the struggle between the US and Russia?",
+    "guess.label": "Our guess, made by asking the same list of questions every time. Nobody has confirmed it.",
+    "guess.cannot": "Cannot tell if this is part of the struggle between the US and Russia.",
+    "guess.answer": "{step} that this is part of the struggle between the US and Russia.",
+    "guess.have": "How much we know",
+    "guess.to": "What suggests it is",
+    "guess.against": "What suggests it is not",
     "guess.change": "What would change this",
     "guess.nothing": "Nothing we have read.",
     "guess.possible": "“Possible” only means somebody seems to have done it on purpose. In our test, half the cases "
                       "marked “Possible” or “Likely” turned out to be something else, or were never tied to either "
                       "country.",
-    "guess.basis.one": "Some. One named source, {org}.",
-    "guess.basis.cause": "Some. One named source, {org}, gives a cause.",
-    "guess.basis.many": "Solid. {n} named sources, {orgs}.",
-    "guess.basis.quiet": "Thin. We found no cause from a named source.",
-    "guess.basis.dip": "Thin. Only a computer’s measurement.",
-    "guess.basis.hole": "Thin. CISA’s list does not say who is using this hole.",
-    "guess.basis.holes": "Thin. CISA’s list does not say who is using these holes.",
-    "guess.basis.ransom": "Some. CISA says criminals use it for ransom.",
-    "guess.basis.title": "Thin. We only compare the title with a list of words.",
-    "guess.basis.warning": "Thin. We only compare the warning’s words with a list.",
+    "guess.basis.one": "Something. One named source, {org}.",
+    "guess.basis.cause": "Something. One named source, {org}, gives a cause.",
+    "guess.basis.many": "A good deal. {n} named sources, {orgs}.",
+    "guess.basis.quiet": "Very little. We found no cause from a named source.",
+    "guess.basis.dip": "Very little. Only an automatic measurement.",
+    "guess.basis.hole": "Very little. CISA’s list does not say who is using this hole.",
+    "guess.basis.holes": "Very little. CISA’s list does not say who is using these holes.",
+    "guess.basis.ransom": "Something. CISA says criminals use it for ransom.",
+    "guess.basis.title": "Very little. We only compare the title with a list of words.",
+    "guess.basis.warning": "Very little. We only compare the warning’s words with a list.",
     "guess.war": "{org} mentions open fighting: “{words}”.",
     "guess.noattack": "{org} says it was not an attack: “{words}”.",
     "guess.ordinary": "{org} gives an ordinary cause: “{words}”.",
@@ -320,14 +320,14 @@ T = {
     "link.document": "The document",
     # US and Russia
     "usru.row.maybe": "One may be about today",
-    "usru.row.maybe.line": "A government statement may be about an outage or dip. Read it.",
-    "usru.row.none": "No statement we know of",
+    "usru.row.maybe.line": "A government statement may be about an outage or drop. Read it.",
+    "usru.row.none": "No official blame that we know of",
     "usru.row.some": "A statement on {n} of today’s alerts",
     "usru.row.unsure": "Could not check",
     "usru.row.line": "See what others have said, and how good our own guesses are.",
-    "usru.lead.maybe": "A government statement may be about one of today’s outages or dips. We have not tied it to any; read it:",
+    "usru.lead.maybe": "A government statement may be about one of today’s outages or drops. We have not tied it to any; read it:",
     "usru.maybe.item": "Country named: {country}. {who}, {date}",
-    "usru.how": "Security holes are looked up by their number in CISA’s advisories. An advisory counts as a statement only when a person has read there that Russian hackers used the hole. For outages and dips we only look for the country’s name and words such as “internet”, “power grid” or “cable”; tying a statement to one is done by hand.",
+    "usru.how": "Security holes are looked up by their number in CISA’s advisories. An advisory counts as a statement only when a person has read there that Russian hackers used the hole. For outages and drops we only look for the country’s name and words such as “internet”, “power grid” or “cable”; tying a statement to one is done by hand.",
     "usru.also": "The same news on a second page",
     "usru.lead.none": "We know of no government or court that has blamed today’s alerts on either country.",
     "usru.lead.some": "A government or court has spoken about {n} of today’s alerts. Its words are shown with the alert.",
@@ -355,9 +355,9 @@ T = {
     "score.made": "Made on this page",
     "score.made.none": "None of our guesses has an answer that we know of yet.",
     "score.tried": "Tried on {n} past cases",
-    "score.summary": "Of {russia} cases later tied to Russia, the checklist marked {hit} “Possible” or “Likely”. It also "
-                     "marked {false} of {others} others that way.",
-    "score.first": "These are the first answers, before the checklist was corrected.",
+    "score.summary": "{russia} cases were later tied to Russia; our checklist suspected {hit} of them. It also suspected "
+                     "{false} of the {others} other cases.",
+    "score.first": "We improved the checklist afterwards. These are its answers from before that.",
     "score.said": "Checklist said",
     "score.later": "What came out later",
     "score.result": "Result",
@@ -466,7 +466,7 @@ ORGS = {"NetBlocks": "NetBlocks, a group that watches the internet worldwide",
         "CISA": "CISA, the US cybersecurity agency", "State Department": "the State Department"}
 LEVELS = {1: "Exercise Normal Precautions", 2: "Exercise Increased Caution", 3: "Reconsider Travel", 4: "Do Not Travel"}
 KEV = "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
-STEPS = {"law": "became law", "sent": "went to the President", "passed": "passed one chamber",
+STEPS = {"law": "became law", "sent": "went to the President", "passed": "passed the House or the Senate, not yet both",
          "vetoed": "was vetoed by the President", "override_passed": "passed one chamber over the veto",
          "override_failed": "failed to pass over the veto"}
 STEPS_MANY = dict(STEPS, vetoed="were vetoed by the President")
@@ -475,20 +475,20 @@ REGIONS = {("US", "Washington"): "Washington state, US", ("HK", "Eastern"): "Eas
 COMPASS = {"central", "eastern", "northern", "southern", "western", "north", "south", "east", "west",
            "north eastern", "north western", "south eastern", "south western", "north central", "south central"}
 TOPICS = {"outages": "internet outages", "cyber": "cyber threats", "travel": "travel warnings",
-          "washington": "the White House and Congress", "dips": "internet dips", "military": "the military"}
+          "washington": "the White House and Congress", "dips": "internet drops", "military": "the military"}
 CONSTITUTION = "https://www.archives.gov/founding-docs/constitution-transcript"
 PAGES = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten"}
 
-SOURCE_TOPICS = {"cloudflare": "Internet outages", "netblocks": "Internet outages", "ioda": "Internet dips",
+SOURCE_TOPICS = {"cloudflare": "Internet outages", "netblocks": "Internet outages", "ioda": "Internet drops",
                  "gdelt": "Matching news headlines", "cisa": "Security holes", "advisories": "Travel warnings",
                  "fedreg": "Presidential orders", "congress": "Bills in Congress", "usni": "Military news",
                  "navy": "Military news", "airforce": "Military news", "ukgov": "US and Russia", "doj": "US and Russia",
                  "cisaadv": "US and Russia", "microsoft": "US and Russia", "google": "US and Russia",
-                 "eset": "US and Russia", "iodapast": "Internet dips", "makers": "Security holes",
+                 "eset": "US and Russia", "iodapast": "Internet drops", "makers": "Security holes",
                  "billfiles": "Bills in Congress", "ordertext": "Presidential orders"}
 # What may be missing from the page when a source has not answered. The military feeds and the news
 # matching are told under their own lists and in "About this page", not in the top lines.
 MISSING = {"netblocks": "internet outages", "cloudflare": "internet outages", "cisa": "new security holes",
-           "advisories": "travel warnings", "ioda": "internet dips", "fedreg": "presidential orders",
+           "advisories": "travel warnings", "ioda": "internet drops", "fedreg": "presidential orders",
            "congress": "bills in Congress"}
 TOP_SOURCES = ("netblocks", "cisa", "advisories")  # without one of these the top line says so

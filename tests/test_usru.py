@@ -95,7 +95,7 @@ class Guesses(Folder):
         for part in self.page().split('class="guess"')[1:]:
             box = part.split("</dl>")[0]
             if 'data-step="statement"' not in box[:40]:
-                self.assertIn("Our guess, made by a fixed checklist. Nobody has confirmed it.", box)
+                self.assertIn("Our guess, made by asking the same list of questions every time. Nobody has confirmed it.", box)
 
     def test_a_statement_that_arrives_after_a_guess_replaces_it_and_both_are_kept(self):
         net = Internet()
@@ -233,7 +233,7 @@ class Congress(Folder):
     def test_naming_bills_are_left_out_counted_and_open_below(self):
         self.go(made_up(NAMING[:2] + SECURITY[:1]), env=ENV)
         page = self.page()
-        self.assertIn("2 naming or honoring bills left out of this list", page)
+        self.assertIn("2 bills that only name a building or honor someone are left out of this list", page)
         self.assertIn("Las Cruces Bataan Memorial Clinic Act", page)
         self.assertIn("1 bill", self.washington())
 
