@@ -182,8 +182,9 @@ class Room(unittest.TestCase):
                         self.assertFalse(crosses(o.get("line") or (0, 0, 0, 0), box))
                         self.assertFalse(crosses(m["line"], (o["x"] - o["s"], o["y"] - o["s"],
                                                              o["x"] + o["s"], o["y"] + o["s"])))
-                    for o, other in named:
-                        self.assertFalse(o is not m and crosses(m["line"], other))
+                    for o, other in named:  # a line stays well clear, or it reads as that name's line too
+                        wider = (other[0] - 4, other[1] - 4, other[2] + 4, other[3] + 4)
+                        self.assertFalse(o is not m and crosses(m["line"], wider))
         self.assertGreater(given, 900)
         self.assertGreater(lines, 0)
 

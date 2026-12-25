@@ -85,6 +85,7 @@ function room(M,W,H){
 function box(m,p){return {l:p.x,t:p.y,r:p.x+m.w,b:p.y+m.h}}
 function mark(m,g){return {l:m.x-m.s-g,t:m.y-m.s-g,r:m.x+m.s+g,b:m.y+m.s+g}}
 function hit(a,b){return a.l<b.r&&b.l<a.r&&a.t<b.b&&b.t<a.b}
+function pad(b){return {l:b.l-5,t:b.t-5,r:b.r+5,b:b.b+5}}
 function near(b,x,y){return {x:Math.max(b.l,Math.min(b.r,x)),y:Math.max(b.t,Math.min(b.b,y))}}
 function far(b,m){var p=near(b,m.x,m.y);return Math.hypot(Math.max(0,Math.abs(p.x-m.x)-m.s),Math.max(0,Math.abs(p.y-m.y)-m.s))}
 function cuts(l,b){for(var i=0;i<=24;i++){var x=l[0]+(l[2]-l[0])*i/24,y=l[1]+(l[3]-l[1])*i/24;if(x>b.l&&x<b.r&&y>b.t&&y<b.b)return true}return false}
@@ -102,7 +103,7 @@ if(len*(1-from)>=8){p.l=[m.x+(e.x-m.x)*from,m.y+(e.y-m.y)*from,e.x,e.y];a.push(p
 /* what stands in the way of this name here: false if a marker, the edge or a line does (no move cures that), else the markers whose names do */
 function way(m,p){var b=box(m,p),l=p.l,by=[];if(b.l<0||b.t<0||b.r>W||b.b>H)return false;
 for(var i=0;i<M.length;i++){var o=M[i];if(hit(b,mark(o,o===m?0:2)))return false;if(o===m)continue;
-if(o.line&&(cuts(o.line,b)||l&&cross(l,o.line))||l&&cuts(l,mark(o,3)))return false;if(o.at&&(hit(b,box(o,o.at))||l&&cuts(l,box(o,o.at))))by.push(o)}return by}
+if(o.line&&(cuts(o.line,pad(b))||l&&cross(l,o.line))||l&&cuts(l,mark(o,3)))return false;if(o.at&&(hit(b,box(o,o.at))||l&&cuts(l,pad(box(o,o.at)))))by.push(o)}return by}
 function set(m,p){m.at=p&&{x:p.x,y:p.y};m.line=p&&p.l||null}
 function free(m,list){var p=list.find(function(p){var by=way(m,p);return by&&!by.length});if(p)set(m,p);return !!p}
 /* one neighbour's name moves to another place so that this one fits */
