@@ -216,6 +216,43 @@
    ]
   },
   {
+   "id": "canadian-blood-services-2026-12",
+   "found": "search",
+   "area": "cyber",
+   "date": "2026-12-22",
+   "place": "Canada",
+   "names": [
+    "Canadian Blood Services"
+   ],
+   "sources": [
+    {
+     "outlet": "CKOM",
+     "headline": "Canadian Blood Services responding to cybersecurity breach; donor centres still open",
+     "link": "https://www.ckom.com/2026/12/22/canadian-blood-services-responding-to-cybersecurity-breach-donor-centres-still-open/",
+     "date": "2026-12-22"
+    },
+    {
+     "outlet": "Canadian Blood Services",
+     "headline": "Our online services are temporarily unavailable",
+     "link": "https://at.blood.ca/updates/",
+     "date": null
+    }
+   ],
+   "quotes": [
+    {
+     "text": "On December 21, Canadian Blood Services became aware of technical issues, which we have since determined were the result of a cybersecurity incident involving unauthorized access to our network.",
+     "who": "Canadian Blood Services, on its website",
+     "side": "victim",
+     "link": "https://at.blood.ca/updates/"
+    }
+   ],
+   "not_known": [
+    "who",
+    "taken",
+    "back"
+   ]
+  },
+  {
    "id": "wyoming-websites-2026-12",
    "found": "hand",
    "area": "cyber",
