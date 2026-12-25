@@ -115,6 +115,11 @@ def everything():
 
 
 class Headline(unittest.TestCase):
+    def test_an_outage_row_says_its_day(self):
+        self.assertIn("Dec 21: Iraq.", row(render.page(only(outage(started="2026-12-21T16:22:00Z"))), "outages"))
+        two = only(outage(started="2026-12-21T16:22:00Z"), outage(2, started="2026-12-23T03:00:00Z"))
+        self.assertIn("The newest is from Dec 22.", row(render.page(two), "outages"))  # 10 PM Eastern
+
     def test_a_click_on_it_opens_what_it_is_about(self):
         def first(name, data=None):
             page = render.page(data or state(name))

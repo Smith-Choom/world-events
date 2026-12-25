@@ -41,6 +41,8 @@ T = {
     "row.outage.noplace": "Place not given",
     "row.outage.many": "{places}.",
     "row.outage.more": "{n} more",
+    "row.outage.day": "{date}:",
+    "row.outage.days": "The newest is from {date}.",
     "row.outage.none.one": "{org} has reported none in the last 7 days.",
     "row.outage.none": "NetBlocks and Cloudflare have reported none in the last 7 days.",
     "row.outage.long": "{place}. Going on for more than a week.",

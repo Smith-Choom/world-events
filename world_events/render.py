@@ -1469,6 +1469,9 @@ class Page:
                 if len(shown) > 3:
                     shown = shown[:3] + [w("row.outage.more", n=len(shown) - 3)]
                 line = w("row.outage.many", places=join(shown))
+            newest = max(outages, key=lambda x: parse_time(x["started"]))
+            day = self.day_of(newest)
+            line = m(w("row.outage.day", date=day), " ", line) if len(outages) == 1 else m(line, " ", w("row.outage.days", date=day))
             if self.same_count():
                 line = m(line, " ", self.same_words())
             if updates:
@@ -1485,6 +1488,10 @@ class Page:
         if self.down("netblocks"):
             return "Could not check", "even", self.silent("netblocks")
         return self.quiet("None reported", self.no_outage(), "netblocks", "cloudflare")
+
+    def day_of(self, x):
+        """Only the day it was reported or began, in Eastern time; a date without a time is not converted."""
+        return dd(x["started"], True) if precise(x) else _day(parse_time(x["started"]).astimezone(EASTERN))
 
     def no_outage(self):
         """Names only the sources that were in fact read."""
