@@ -66,7 +66,14 @@
      "date": "2026-12-22"
     }
    ],
-   "quotes": [],
+   "quotes": [
+    {
+     "text": "We accept the ICO’s findings and recognise the seriousness of this incident we reported in 2024.",
+     "who": "John-Paul Marks, HMRC's Permanent Secretary",
+     "side": "victim",
+     "link": "https://therecord.media/british-tax-agency-hacked-and-never-told-victims"
+    }
+   ],
    "not_known": [
     "who"
    ]
@@ -92,11 +99,25 @@
      "headline": "Australia's Home Affairs Department hit in latest cyberattack",
      "link": "https://www.dw.com/en/australia-cyberattacks-hacking-home-affairs/a-80267318",
      "date": "2026-12-20"
+    },
+    {
+     "outlet": "Australian Cyber Security Magazine",
+     "headline": "Home Affairs Cyber Incident Forces Government Services Offline",
+     "link": "https://australiancybersecuritymagazine.com.au/home-affairs-cyber-incident-forces-government-services-offline/",
+     "date": "2026-12-21"
     }
    ],
-   "quotes": [],
+   "quotes": [
+    {
+     "text": "The department identified and contained the incident through its own monitoring",
+     "who": "the Department of Home Affairs, in an updated statement",
+     "side": "victim",
+     "link": "https://australiancybersecuritymagazine.com.au/home-affairs-cyber-incident-forces-government-services-offline/"
+    }
+   ],
    "not_known": [
     "who",
+    "taken",
     "back"
    ]
   },
@@ -121,9 +142,22 @@
      "headline": "City of Omaha confirms ransomware attack as states declare cyber emergencies",
      "link": "https://therecord.media/omaha-cyberattack-ransomware-nebraska",
      "date": "2026-12-23"
+    },
+    {
+     "outlet": "State of Kansas",
+     "headline": "Media Release: Governor Laura Kelly Issues Disaster Declaration, Executive Order in Response to Cyberattack, KDOL Provides Update On AI Cyberattack Impacts",
+     "link": "https://content.govdelivery.com/accounts/KSOG/bulletins/4373616",
+     "date": "2026-12-21"
     }
    ],
-   "quotes": [],
+   "quotes": [
+    {
+     "text": "KDOL has now confirmed that an AI agent had accessed and obtained some degree of personal information from the system.",
+     "who": "the Kansas Department of Labor, in the state's release",
+     "side": "victim",
+     "link": "https://content.govdelivery.com/accounts/KSOG/bulletins/4373616"
+    }
+   ],
    "not_known": [
     "who"
    ]
@@ -143,9 +177,28 @@
      "headline": "Wyoming takes state websites offline amid additional cyberattack",
      "link": "https://wyofile.com/wyoming-takes-state-websites-offline-amid-additional-cyberattack/",
      "date": "2026-12-21"
+    },
+    {
+     "outlet": "State of Wyoming",
+     "headline": "Gov. Gordon Releases the Following Information About CyberAttack Impacting State Government Servers",
+     "link": "https://content.govdelivery.com/accounts/WYGOV/bulletins/43719bf",
+     "date": "2026-12-20"
     }
    ],
-   "quotes": [],
+   "quotes": [
+    {
+     "text": "Early Sunday morning, December 20, the State of Wyoming detected unauthorized activity on a group of state web servers.",
+     "who": "Governor Mark Gordon's office",
+     "side": "victim",
+     "link": "https://content.govdelivery.com/accounts/WYGOV/bulletins/43719bf"
+    },
+    {
+     "text": "At this time, there is no indication that personal information was taken.",
+     "who": "Governor Mark Gordon's office, December 20",
+     "side": "victim",
+     "link": "https://content.govdelivery.com/accounts/WYGOV/bulletins/43719bf"
+    }
+   ],
    "not_known": [
     "who",
     "back"
@@ -167,9 +220,40 @@
      "headline": "Cyberattacks hit 12 banks, one non-bank and an MFS: Bangladesh Bank",
      "link": "https://www.thedailystar.net/business/news/cyberattacks-hit-12-banks-one-non-bank-and-mfs-bangladesh-bank-4367051",
      "date": "2026-12-22"
+    },
+    {
+     "outlet": "United News of Bangladesh",
+     "headline": "No need to worry about bank deposits amid cyberattacks: BB",
+     "link": "https://unb.com.bd/category/Business/no-need-to-worry-about-bank-deposits-amid-cyberattacks-bb/203361",
+     "date": "2026-12-22"
+    },
+    {
+     "outlet": "Prothom Alo",
+     "headline": "Bangladesh Bank launches probe into 12 banks to determine whether customers’ money stolen",
+     "link": "https://en.prothomalo.com/amp/story/business/local/7yef4hlol9",
+     "date": "2026-12-22"
+    },
+    {
+     "outlet": "Prothom Alo",
+     "headline": "Tk 4.8m stolen from 3 banks, money still in the country: ICT minister",
+     "link": "https://en.prothomalo.com/bangladesh/ydk42qrl9v",
+     "date": "2026-12-22"
     }
    ],
-   "quotes": [],
+   "quotes": [
+    {
+     "text": "The banks have reported to us that they have been affected.",
+     "who": "Arif Hossain Khan, spokesperson of Bangladesh Bank, the central bank",
+     "side": "other",
+     "link": "https://en.prothomalo.com/amp/story/business/local/7yef4hlol9"
+    },
+    {
+     "text": "To my knowledge, three banks have experienced cyber attacks. Of these, Tk 4.8 million have been stolen. However, I have heard that the money has not gone abroad.",
+     "who": "Fakir Mahbub Anam, Bangladesh’s information technology minister, December 22",
+     "side": "other",
+     "link": "https://en.prothomalo.com/bangladesh/ydk42qrl9v"
+    }
+   ],
    "not_known": [
     "who"
    ]
@@ -190,12 +274,26 @@
      "headline": "DC Water Update on Nationwide Billing Services Disruption",
      "link": "https://www.dcwater.com/about-dc-water/media/news/dc-water-update-nationwide-billing-services-disruption",
      "date": "2026-12-18"
+    },
+    {
+     "outlet": "ForeThreat",
+     "headline": "CSG says services are coming back online in stages after cyberattack",
+     "link": "https://forethreat.com/news/csg-forte-security-outage-dec-2026/",
+     "date": "2026-12-19"
     }
    ],
-   "quotes": [],
+   "quotes": [
+    {
+     "text": "CSG was recently the subject of what we believe to be a sophisticated, AI-assisted cyberattack. Given the nature and speed of the attack, we made the difficult decision to immediately take our systems offline to protect the interests of our customers and their customers.",
+     "who": "CSG, in a statement of December 18",
+     "side": "victim",
+     "link": "https://forethreat.com/news/csg-forte-security-outage-dec-2026/"
+    }
+   ],
    "not_known": [
     "who",
     "when",
+    "taken",
     "back"
    ]
   },
@@ -230,7 +328,14 @@
      "date": "2026-12-22"
     }
    ],
-   "quotes": [],
+   "quotes": [
+    {
+     "text": "We are continuing a detailed investigation into the cause and scope of the unauthorized access while working at full capacity toward an early recovery,",
+     "who": "Japan's Digital Minister Furukawa",
+     "side": "victim",
+     "link": "https://www.tokyoreporter.com/japan-news/digital-agency-halts-myna-portal-services-following-suspected-cyberattack/"
+    }
+   ],
    "not_known": [
     "who",
     "taken",
@@ -266,12 +371,30 @@
      "headline": "Caixa Geral de Depósitos alvo de ciberataque. Governador do Banco de Portugal fala em \"ataques sem precedentes\"",
      "link": "https://observador.pt/2026/12/21/caixa-geral-de-depositos-alvo-de-ciberataque-banco-suspende-site-e-aplicacao/",
      "date": "2026-12-21"
+    },
+    {
+     "outlet": "ECO",
+     "headline": "App e homebanking da Caixa já estão disponíveis após ciberataque",
+     "link": "https://eco.sapo.pt/2026/12/24/app-e-homebanking-da-caixa-ja-estao-disponiveis-apos-ciberataque/",
+     "date": "2026-12-24"
+    },
+    {
+     "outlet": "The Edge Malaysia",
+     "headline": "Portugal's Caixa Geral de Depositos targeted by cyberattack",
+     "link": "https://theedgemalaysia.com/node/830609",
+     "date": "2026-12-21"
     }
    ],
-   "quotes": [],
+   "quotes": [
+    {
+     "text": "No evidence of a breach of our customers' data or accounts has been identified",
+     "who": "Caixa Geral de Depósitos, in a statement",
+     "side": "victim",
+     "link": "https://theedgemalaysia.com/node/830609"
+    }
+   ],
    "not_known": [
-    "who",
-    "back"
+    "who"
    ]
   },
   {
@@ -303,9 +426,22 @@
      "headline": "El ciberataque a la DGT tumba miDGT y la Sede electrónica en plena ola de hackeos en España",
      "link": "https://www.que.es/2026/12/22/ciberataque-dgt-midgt-sede-electronica/",
      "date": "2026-12-22"
+    },
+    {
+     "outlet": "Prensa Mercosur",
+     "headline": "La DGT sufre un ciberataque: todos sus servicios interrumpidos",
+     "link": "https://prensamercosur.org/2026/12/21/la-dgt-sufre-un-ciberataque-todos-sus-servicios-interrumpidos/",
+     "date": "2026-12-21"
     }
    ],
-   "quotes": [],
+   "quotes": [
+    {
+     "text": "La Dirección General de Tráfico (DGT) informa que, debido a un incidente de ciberseguridad, determinados servicios del organismo podrán experimentar limitaciones temporales durante los próximos días.",
+     "who": "the traffic directorate (DGT), in a statement, in Spanish",
+     "side": "victim",
+     "link": "https://prensamercosur.org/2026/12/21/la-dgt-sufre-un-ciberataque-todos-sus-servicios-interrumpidos/"
+    }
+   ],
    "not_known": [
     "who",
     "taken",
@@ -349,7 +485,14 @@
      "date": "2026-12-21"
     }
    ],
-   "quotes": [],
+   "quotes": [
+    {
+     "text": "malicious act",
+     "who": "the Luxembourg government, on the break-in at its land registry’s servers",
+     "side": "victim",
+     "link": "https://en.paperjam.lu/article/cadastre-services-suspended-after-malicious-act"
+    }
+   ],
    "not_known": [
     "who",
     "taken",
@@ -381,7 +524,14 @@
      "date": "2026-12-19"
     }
    ],
-   "quotes": [],
+   "quotes": [
+    {
+     "text": "Our federal government service deeply regrets this attack. After all, the protection of personal data is a top priority for our organization,",
+     "who": "the Federal Public Service Finance, in a statement",
+     "side": "victim",
+     "link": "https://aa.com.tr/en/europe/data-of-600-000-belgians-stolen-in-cyberattack-on-federal-finance-department/4164125"
+    }
+   ],
    "not_known": [
     "who"
    ]
@@ -575,7 +725,9 @@
    "names": [
     "Lithuanian Defence Ministry",
     "Lithuania’s Defense Ministry",
-    "Lithuanian Ministry of Defence"
+    "Lithuanian Ministry of Defence",
+    "Lithuanian Defense Ministry",
+    "Lithuania defence ministry"
    ],
    "sources": [
     {
@@ -657,7 +809,9 @@
    "place": "Venezuela",
    "names": [
     "INTT",
-    "Instituto Nacional de Transporte Terrestre"
+    "Instituto Nacional de Transporte Terrestre",
+    "Venezuela transport institute",
+    "National Institute of Land Transport"
    ],
    "sources": [
     {
