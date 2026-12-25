@@ -444,7 +444,8 @@ class Page:
         return Markup(" ".join(w("big.%s.%s" % (which, how)) for how in x["found_by"]))
 
     def big_line(self, x):
-        return w("big.row", org=x["publisher"], headline=x["title"], found=self.found(x))
+        return w("big.row", org=x["publisher"], headline=x["title"], stop="" if x["title"][-1:] in ".!?" else ".",
+                 found=self.found(x))
 
     def big_links(self, x):
         return [out(w("link.read", org=r["publisher"]), r["link"]) for r in x["reports"]]
@@ -1502,7 +1503,8 @@ class Page:
         rest = w("big.also", things=join(more)) if more else ""
         unread = self.silent("cisa") if self.down("cisa") else self.missed("cisa")
         return (w("big.attacks"), w("big.new", date=dd(self.attacks[0]["started"], True)), "",
-                m(self.big_line(self.attacks[0]), " " if rest else "", rest, " " if unread else "", unread))
+                m(w("big.row.top") if self.lead() else self.big_line(self.attacks[0]), " " if rest else "", rest,
+                  " " if unread else "", unread))
 
     def forces_row(self):
         """The newest large military event, then what the White House and Congress have."""

@@ -74,6 +74,14 @@ class FirstScreen(unittest.TestCase):
         self.assertIn("Also here: 1 more large attack.", row(made, "cyber"))
         self.assertIn("Found by our search, approved by us.", status(page(entry())))
 
+    def test_the_row_does_not_say_the_big_line_again(self):
+        first = row(page(entry(), data=built("2026-12-22")), "cyber")
+        self.assertIn("The newest is the headline at the top of this page.", first)
+        self.assertNotIn("Madeup 1", first)
+        later = row(page(entry(), data=built("2026-12-24")), "cyber")
+        self.assertIn("Example Times: “Madeup 1 hit by a cyberattack”. Found by our search", later)
+        self.assertNotIn("at the top", later)
+
     def test_a_silent_source_is_still_said(self):
         plain = status(render.page(state("source-down")))
         self.assertIn("NetBlocks has not answered since", plain)
