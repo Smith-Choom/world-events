@@ -278,6 +278,8 @@ T = {
     "about.reset": "This page began collecting on {date}. Older events may be missing.",
     "about.ioda": "On {date}, {n} countries seemed to have a drop in the same minute. That looks like a fault in the measuring, "
                   "so we left it out.",
+    "about.all": "All {total} sources answered on the last try.",
+    "about.some": "{n} of {total} sources answered on the last try. The list says more about the others.",
     "about.off": "Not connected yet.",
     "about.down": "Has not answered since {date}.",
     "about.never": "Has not answered yet.",

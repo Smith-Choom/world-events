@@ -136,6 +136,14 @@ class Headline(unittest.TestCase):
 
 
 class TopLine(unittest.TestCase):
+    def test_the_sources_in_one_sentence(self):
+        data = state("nothing")  # two of the eleven are not connected in this one
+        self.assertIn("9 of 11 sources answered on the last try. The list says more about the others.", part(render.page(data), "about"))
+        data["sources"] = [s for s in data["sources"] if s["enabled"]]
+        self.assertIn("All 9 sources answered on the last try.", part(render.page(data), "about"))
+        data["sources"][0]["error"] = "timeout"
+        self.assertIn("8 of 9 sources answered on the last try.", part(render.page(data), "about"))
+
     def test_the_order_the_about_text_gives(self):
         """Take away what leads, one kind after the other."""
         self.assertIn("then an internet outage, a raised travel warning, security holes, a presidential order",

@@ -1354,6 +1354,13 @@ class Page:
         t = parse_time(s["last_success"])
         return w("about.working", time=clock(t) if t else "an unknown time")
 
+    def working(self):
+        """The whole list in one sentence, by the same test as the line of each source."""
+        sources = self.data["sources"]
+        good = sum(1 for s in sources
+                   if s["enabled"] and s["last_success"] and not s["error"] and not self.down(s["name"]))
+        return w("about.all" if good == len(sources) else "about.some", n=good, total=len(sources))
+
     def notice(self, n):
         if n["kind"] == "reset":
             return w("about.reset", date=dd(n["time"]))
@@ -1386,7 +1393,7 @@ class Page:
         how.append(p(tag("a", "For programmers: this page as a data file", href="data.json")))
         return self.panel("about", "About this page", m(
             article("Notes about today", m(*notes)) if notes else "",
-            article("Where this comes from", tag("ul", m(*listed), cls="lst")),
+            article("Where this comes from", m(p(self.working(), "lead"), tag("ul", m(*listed), cls="lst"))),
             article("How this page works", m(*how))))
 
     # ---- the first screen
