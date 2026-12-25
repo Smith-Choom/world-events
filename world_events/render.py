@@ -448,7 +448,12 @@ class Page:
                  found=self.found(x))
 
     def big_links(self, x):
-        return [out(w("link.read", org=r["publisher"]), r["link"]) for r in x["reports"]]
+        """Two reports of one publisher get a number, so that no two links have the same name."""
+        seen, links = {}, []
+        for r in x["reports"]:
+            n = seen[r["publisher"]] = seen.get(r["publisher"], 0) + 1
+            links.append(out(w("link.read" if n == 1 else "link.read.again", org=r["publisher"], n=n), r["link"]))
+        return links
 
     def big_all(self, entries, topic):
         """One entry stands open. Several are a closed list, newest first, so that all of them are seen at once."""

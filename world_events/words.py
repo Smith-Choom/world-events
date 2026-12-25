@@ -266,6 +266,7 @@ T = {
     "link.evidence": "See what {org} cites",
     "link.back": "{org} posted that service is back",
     "link.read": "Read it at {org}",
+    "link.read.again": "Read it at {org} (report {n})",
     "link.cisa": "Find it in CISA’s list",
     "link.chart": "See the chart at {org}",
     "link.charts": "Charts at {org}:",

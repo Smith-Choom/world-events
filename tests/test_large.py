@@ -127,6 +127,13 @@ class Opened(unittest.TestCase):
         self.assertNotIn("What the victim says", made)
         self.assertIn('href="https://news.example.com/1"', page(entry()))
 
+    def test_no_two_links_of_an_entry_have_the_same_name(self):
+        data = data_with(entry())
+        first = data["big"]["events"][0]["reports"][0]
+        data["big"]["events"][0]["reports"] = [first, dict(first, link="https://news.example.com/2")]
+        made = part(render.page(data), "cyber")
+        self.assertIn("Read it at Example Times Read it at Example Times (report 2)", made.replace(" ↗", "").replace(" (opens in a new tab)", ""))
+
     def test_confirmed_apart_from_claimed(self):
         made = part(page(entry(quotes=QUOTES)), "cyber")
         self.assertRegex(made, "What the victim says “We shut it down.” Said by Madeup, in a notice")
