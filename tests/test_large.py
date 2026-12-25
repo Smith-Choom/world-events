@@ -2,6 +2,7 @@
 import copy
 import json
 import os
+import re
 import tempfile
 import unittest
 from unittest import mock
@@ -88,6 +89,23 @@ class FirstScreen(unittest.TestCase):
         self.assertIn("White House, Congress, military New Dec 22 Example Times: “Madeup 1", row(made, "washington"))
         self.assertIn("Madeup 1", part(made, "washington"))
         self.assertNotIn("Madeup 1", status(made) + row(made, "cyber"))
+
+
+class Several(unittest.TestCase):
+    def test_a_closed_list_newest_first(self):
+        made = page(entry(1, "2026-12-21"), entry(2, "2026-12-22"), entry(3, area="military"), entry(4, area="military"))
+        cyber = part(made, "cyber")
+        self.assertIn("2 large attacks, newest first. Choose one to open it.", cyber)
+        self.assertIn("2 large military events, newest first.", part(made, "washington"))
+        self.assertLess(cyber.index("Madeup 2 hit"), cyber.index("Madeup 1 hit"))
+        self.assertEqual(made.count('<details class="item dip big" id="b-'), 4)
+        for ident in re.findall('<a href="#(b-[0-9a-f]+)"', made):  # the big line and the map still find their entry
+            self.assertIn('id="%s"' % ident, made)
+
+    def test_one_alone_stands_open(self):
+        made = page(entry())
+        self.assertNotIn("item dip big", made)
+        self.assertNotIn("newest first. Choose one", made)
 
 
 class Opened(unittest.TestCase):

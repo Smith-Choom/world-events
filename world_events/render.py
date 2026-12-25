@@ -449,7 +449,13 @@ class Page:
     def big_links(self, x):
         return [out(w("link.read", org=r["publisher"]), r["link"]) for r in x["reports"]]
 
-    def big_article(self, x, topic):
+    def big_all(self, entries, topic):
+        """One entry stands open. Several are a closed list, newest first, so that all of them are seen at once."""
+        if len(entries) < 2:
+            return [self.big_article(x, topic) for x in entries]
+        return [p(w("big.list." + topic, n=len(entries)), "lead"), *[self.big_article(x, topic, True) for x in entries]]
+
+    def big_article(self, x, topic, fold=False):
         """The headline and its links at once; quotes when somebody added them, confirmed apart from claimed."""
         rows = [("Where", x.get("place_text") or join(places(x)) or w("big.where.none")),
                 ("When", w("big.when", ago=ago(x["started"], True), date=dd(x["started"], True)))]
@@ -467,8 +473,12 @@ class Page:
         if x["standing"] and not x["standing"]["confirmed"]:
             sure = m(sure, " ", w("big.unconfirmed"))
         rows.append(("How do we know?", sure))
-        return self.article(self.ids[x["id"]], w("big.title", headline=x["title"]), self.found(x, "lead"), rows,
-                            self.big_links(x), m(self.guess(x["id"]), self.back(topic)))
+        ident, heading, extra = self.ids[x["id"]], w("big.title", headline=x["title"]), m(self.guess(x["id"]), self.back(topic))
+        if not fold:
+            return self.article(ident, heading, self.found(x, "lead"), rows, self.big_links(x), extra)
+        head = m(tag("h3", heading, cls="t"), tag("span", w("big.fold", place=rows[0][1], date=dd(x["started"], True)), cls="st"))
+        body = m(p(self.found(x, "lead"), "lead"), self.rows(rows), p(m(*self.big_links(x)), "links"), extra)
+        return tag("details", m(tag("summary", head), tag("div", body)), cls="item dip big", id=ident)
 
     def outlet(self, x, link):
         return next((r["publisher"] for r in x["reports"] if r["link"] == link), "the source")
@@ -1136,7 +1146,7 @@ class Page:
             lines.append((f["row"][1] if f["row"] else _named(f), line, self.links_line([link])))
         head = p(w("cyber.intro"), "lead")
         if self.attacks:  # the security holes stand below them, under a heading of their own
-            head = m(*[self.big_article(x, "cyber") for x in self.attacks],
+            head = m(*self.big_all(self.attacks, "cyber"),
                      tag("div", m(tag("h3", w("big.holes")), p(w("cyber.intro"))), cls="lead holes"))
         return self.panel("cyber", w("big.attacks") if self.attacks else "Cyber threats", m(
             head, *articles,
@@ -1317,7 +1327,7 @@ class Page:
         if self.bills:
             top.append(self.bill_guess())
         return self.panel("washington", "White House, Congress, military", m(
-            *[self.big_article(x, "washington") for x in self.forces], *top,
+            *self.big_all(self.forces, "washington"), *top,
             self.every("washington-all", words.TOPICS["washington"],
                        m(listed, p(w("order.delay"), "soft")), ["fedreg", "congress"],
                        [("fedreg", "All presidential documents at the Federal Register"),

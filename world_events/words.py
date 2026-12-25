@@ -167,6 +167,9 @@ T = {
     "big.lead.search": "Our search found this story, and we approved it. The headline is the publisher’s own, word for word.",
     "big.lead.hand": "We chose this story ourselves. The headline is the publisher’s own, word for word.",
     "big.lead.rule": "Our fixed rule found this in news headlines. Nobody has checked it.",
+    "big.list.cyber": "{n} large attacks, newest first. Choose one to open it.",
+    "big.list.washington": "{n} large military events, newest first. Choose one to open it.",
+    "big.fold": "{place}, {date}",
     "big.when": "It became known {ago}on {date}.",
     "big.where.none": "The headlines do not say where.",
     # What is not known, by the word in the list of entries; joined to one sentence

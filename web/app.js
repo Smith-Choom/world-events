@@ -35,7 +35,7 @@ function shut(){if(location.hash)history.pushState(null,'',location.pathname+loc
 function dates(on){if(!on)return times();all('[data-upd],[data-when]').forEach(function(x){if(x.dataset.was)x.textContent=x.dataset.was});all('[data-ago],[data-after]').forEach(function(x){x.textContent=''})}
 /* the map on paper has a width of its own, whatever the screen was */
 function paper(on){all('.map').forEach(function(m){m.classList.toggle('paper',!!on)});labels()}
-addEventListener('beforeprint',function(){dates(1);paper(1);/* on paper nothing can be unfolded */all('.guess .det').forEach(function(x){x.dataset.shut=x.open?'':'1';x.open=true});if(dlg.open&&cur){dlg.close();slot.appendChild(cur);board.classList.add('on')}});addEventListener('afterprint',function(){dates(0);paper(0);all('.guess .det').forEach(function(x){if(x.dataset.shut)x.open=false});if(cur&&!wide())route()});
+addEventListener('beforeprint',function(){dates(1);paper(1);/* on paper nothing can be unfolded */all('.guess .det,.big').forEach(function(x){x.dataset.shut=x.open?'':'1';x.open=true});if(dlg.open&&cur){dlg.close();slot.appendChild(cur);board.classList.add('on')}});addEventListener('afterprint',function(){dates(0);paper(0);all('.guess .det,.big').forEach(function(x){if(x.dataset.shut)x.open=false});if(cur&&!wide())route()});
 addEventListener('popstate',route);dlg.addEventListener('cancel',function(x){x.preventDefault();shut()});dlg.addEventListener('click',function(x){if(x.target===dlg)shut()});
 addEventListener('keydown',function(x){if(x.key==='Escape'&&board.classList.contains('on'))shut()});
 /* where the map's markers stand (tests/test_map.py reads from here to "arranged").
