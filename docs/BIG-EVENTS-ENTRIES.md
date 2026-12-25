@@ -49,7 +49,7 @@ All fields must be there. (Only `language` and `english`, below, may be missing.
 
 The original stays word for word. The translation is ours, made by a person beforehand; nothing on the page translates, and headlines from feeds get none. Translate literally: "amenaza" is "threat", "intento" is "attempt". **No translation may say more than its original;** where two readings are honest, take the weaker one. Have it checked by somebody who has not been told what you think it says. A translation belongs to its own headline: when a source is dropped, its translation goes too.
 
-The page shows our English for the headline first, without quotation marks, and right under it: "Our translation. In Spanish: “…”". For a quote the original comes first. With a `language` and no `english` it says "The headline is in Spanish."
+The page shows our English for the headline first, without quotation marks, and right under it: "Our translation. In Spanish: “…”". For a quote the original comes first. With a `language` and no `english` it says "The headline is in Spanish." A test (`tests/test_english.py`) fails when a headline or quote in the file looks foreign and has no `english`; the page itself is still built. The test knows a foreign line by its letters and small words, so it can miss a very short one.
 
 **`not_known`:** `who` (who did it), `when` (when it happened), `taken` (what was taken), `claim` (whether the attackers' claim is true), `back` (when service returns). The page has one fixed sentence for each. With `who` and `claim` together, "Who did it?" says that somebody claims to have done it and that we know of nobody who has confirmed the claim. It gives a name only when the entry has a quote with the side `attacker`.
 

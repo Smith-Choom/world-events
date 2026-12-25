@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from test_big import example, only as hosts
+from test_big import ROOT, example, only as hosts
 from test_large import QUIET, T, built, entry, page, data_with
 from world_events import render, words
 from world_events.big import listed, run as rounds
@@ -15,6 +15,32 @@ ES = "Madeup admite un intento de ciberataque"
 EN = "Madeup admits an attempted cyberattack"
 SAID, SAID_EN = "Detectamos una amenaza.", "We detected a threat."
 
+# Small words that stand in nearly every sentence of a language and in no English one.
+OTHER = set("""el la los las un una del que por para con sus se y en su lo al o os um uma do dos das da na no em ao pelo mais já
+    le les des du une et est dans pour sur aux ses qui il het een van zijn dat voor met bij niet werd ook op der die das und ist
+    nicht mit dem den von für auf ein eine wir wird och att är inte som för av det en til af ikke og på med ble di che gli della
+    per sono nel ir į iš su kad dėl jest się nie na z w do ve bir ile için v je se ze și în cu""".split())
+ENGLISH = set("""the of and to a an in is are was were be been for on with by from at it its as that this after before has have had
+    not no over into their his her our we they says said will may or but against about amid during more than all who what how
+    when its new still out off under up down""".split())
+
+
+def foreign(text):
+    """A plain guess at whether a line is not English. It asks nobody. It can miss a short one without small words."""
+    if len(re.findall("[^\\W\\d_a-zA-Z\u00c0-\u024f]", text)) > 2:
+        return True
+    found = re.findall(r"[^\W\d_]+", text.lower())
+    shared = OTHER & ENGLISH
+    return (sum(t in OTHER - shared for t in found) + len({t for t in found if re.search("[ąčęėįšųūžßłżřěőűğışțæøå]", t)})
+            > 1.5 * sum(t in ENGLISH - shared for t in found))
+
+
+def originals(entries):
+    for one in entries:
+        for row, text in [(s, s["headline"]) for s in one["sources"]] + [(q, q["text"]) for q in one["quotes"]]:
+            yield one["id"], row, text
+
+
 def spanish(english=True, **values):
     one = entry(**values)
     one["sources"][0].update(headline=ES, language="es")
@@ -22,6 +48,32 @@ def spanish(english=True, **values):
     if english:
         one["sources"][0]["english"], one["quotes"][0]["english"] = EN, SAID_EN
     return one
+
+
+class RealFile(unittest.TestCase):
+    def rows(self):
+        for path in (os.path.join(listed.DATA, "big_entries.json"), os.path.join(ROOT, "docs", "big-entries-drafts.json")):
+            with open(path, encoding="utf-8") as f:
+                yield from originals(json.load(f)["entries"])
+
+    def test_every_foreign_headline_and_quote_has_our_english(self):
+        """If this fails: write "language" and "english" beside the original (docs/BIG-EVENTS-ENTRIES.md).
+        If the line is English after all: "language": "en"."""
+        missing = ["%s: %s" % (i, text) for i, row, text in self.rows()
+                   if row.get("language") != "en" and "english" not in row and ("language" in row or foreign(text))]
+        self.assertEqual(missing, [], "in another language, without our English")
+
+    def test_our_english_is_english(self):
+        for i, row, _ in self.rows():
+            self.assertFalse("english" in row and foreign(row["english"]), i)
+
+    def test_the_guess_at_a_language(self):
+        for text in (ES, SAID, "Cyberaanval Bpost: gegevens van 292.000 burgers ontvreemd", "全13行がアプリを停止", "Кібератака на банк",
+                     "Programišiai įsilaužė į serverius", "Hackerangriff auf die Stadt", "Bpost victime d’une cyberattaque"):
+            self.assertTrue(foreign(text), text)
+        for text in ("Leonardo da Vinci museum hit by a cyberattack", "Caixa Geral de Depósitos targeted by cyberattack",
+                     "Cyber attack knocks CT’s jobless system off line", "Myna Portal halts services", "No service in São Paulo"):
+            self.assertFalse(foreign(text), text)
 
 
 class Loader(unittest.TestCase):

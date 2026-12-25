@@ -469,6 +469,8 @@
     {
      "outlet": "Impress Watch",
      "headline": "マイナポータル連携サービスに不正アクセス 引越しやパスポート申請など停止",
+     "language": "ja",
+     "english": "Unauthorized access to service linked with Myna Portal; moving procedures, passport applications and more suspended",
      "link": "https://www.watch.impress.co.jp/docs/news/2167000.html",
      "date": "2026-12-22"
     }
@@ -555,18 +557,24 @@
     {
      "outlet": "ECO",
      "headline": "Ciberataque à Caixa Geral de Depósitos: O que já se sabe e o que ainda falta saber",
+     "language": "pt",
+     "english": "Cyberattack on Caixa Geral de Depósitos: What is already known and what is still not known",
      "link": "https://eco.sapo.pt/2026/12/22/ciberataque-a-caixa-geral-de-depositos-o-que-ja-se-sabe-e-o-que-ainda-falta-saber/",
      "date": "2026-12-22"
     },
     {
      "outlet": "Observador",
      "headline": "Caixa Geral de Depósitos alvo de ciberataque. Governador do Banco de Portugal fala em \"ataques sem precedentes\"",
+     "language": "pt",
+     "english": "Caixa Geral de Depósitos target of cyberattack. Governor of the Bank of Portugal speaks of “unprecedented attacks”",
      "link": "https://observador.pt/2026/12/21/caixa-geral-de-depositos-alvo-de-ciberataque-banco-suspende-site-e-aplicacao/",
      "date": "2026-12-21"
     },
     {
      "outlet": "ECO",
      "headline": "App e homebanking da Caixa já estão disponíveis após ciberataque",
+     "language": "pt",
+     "english": "Caixa’s app and home banking are now available after cyberattack",
      "link": "https://eco.sapo.pt/2026/12/24/app-e-homebanking-da-caixa-ja-estao-disponiveis-apos-ciberataque/",
      "date": "2026-12-24"
     },
@@ -610,18 +618,24 @@
     {
      "outlet": "Xataka",
      "headline": "La DGT sufre un ciberataque y tumba varios de sus servicios online: miDGT y Sede electrónica no funcionan",
+     "language": "es",
+     "english": "The DGT suffers a cyberattack and it takes down several of its online services: miDGT and the online office (Sede electrónica) are not working",
      "link": "https://www.xataka.com/seguridad/dgt-sufre-ciberataque-que-tumba-varios-sus-servicios-online-midgt-sede-electronica-no-funcionan",
      "date": "2026-12-21"
     },
     {
      "outlet": "Qué!",
      "headline": "El ciberataque a la DGT tumba miDGT y la Sede electrónica en plena ola de hackeos en España",
+     "language": "es",
+     "english": "The cyberattack on the DGT takes down miDGT and the online office (Sede electrónica) in the middle of a wave of hacks in Spain",
      "link": "https://www.que.es/2026/12/22/ciberataque-dgt-midgt-sede-electronica/",
      "date": "2026-12-22"
     },
     {
      "outlet": "Prensa Mercosur",
      "headline": "La DGT sufre un ciberataque: todos sus servicios interrumpidos",
+     "language": "es",
+     "english": "The DGT suffers a cyberattack: all its services interrupted",
      "link": "https://prensamercosur.org/2026/12/21/la-dgt-sufre-un-ciberataque-todos-sus-servicios-interrumpidos/",
      "date": "2026-12-21"
     }
@@ -629,6 +643,8 @@
    "quotes": [
     {
      "text": "La Dirección General de Tráfico (DGT) informa que, debido a un incidente de ciberseguridad, determinados servicios del organismo podrán experimentar limitaciones temporales durante los próximos días.",
+     "language": "es",
+     "english": "The Directorate-General for Traffic (DGT) reports that, due to a cybersecurity incident, certain services of the agency may experience temporary limitations during the coming days.",
      "who": "the traffic directorate (DGT), in a statement, in Spanish",
      "side": "victim",
      "link": "https://prensamercosur.org/2026/12/21/la-dgt-sufre-un-ciberataque-todos-sus-servicios-interrumpidos/"
@@ -715,6 +731,8 @@
     {
      "outlet": "Luxembourg government",
      "headline": "Réunion de la Cellule d'évaluation du risque cyber (CERC)",
+     "language": "fr",
+     "english": "Meeting of the Cyber Risk Assessment Unit (CERC)",
      "link": "https://gouvernement.lu/fr/actualites/toutes_actualites/communiques/2026/12-decembre/21-cerc-attaque.html",
      "date": "2026-12-21"
     }
@@ -1116,6 +1134,8 @@
     {
      "outlet": "tv3.lt",
      "headline": "TV3 Žinios. Programišiai įsilaužė į KAM ir kariuomenės serverius; Seimas galutinai patvirtino valstybės biudžetą",
+     "language": "lt",
+     "english": "TV3 News. Hackers broke into servers of the Defense Ministry (KAM) and the armed forces; parliament (the Seimas) gave final approval to the state budget",
      "link": "https://www.tv3.lt/naujiena/lietuva/tv3-zinios-programisiai-isilauze-i-kam-ir-kariuomenes-serverius-seimas-galutinai-patvirtino-valstybes-biudzeta-n1579287",
      "date": "2026-12-22"
     }
@@ -1188,18 +1208,24 @@
     {
      "outlet": "elDiario",
      "headline": "INTT denunció un ciberataque contra su plataforma: aseguró que los datos de los usuarios están protegidos",
+     "language": "es",
+     "english": "INTT reported a cyberattack against its platform: it gave assurance that the users’ data are protected",
      "link": "https://eldiario.com/2026/12/23/ciberataque-intt-datos-protegidos/",
      "date": "2026-12-23"
     },
     {
      "outlet": "Últimas Noticias",
      "headline": "Intt reporta ataque cibernético y descarta daños a su base de datos",
+     "language": "es",
+     "english": "INTT reports cyberattack and rules out damage to its database",
      "link": "https://ultimasnoticias.com.ve/actualidad/intt-reporta-ataque-cibernetico-y-descarta-danos-a-su-base-de-datos/",
      "date": "2026-12-23"
     },
     {
      "outlet": "Noticia al Día",
      "headline": "INTT reporta ataque cibernético en su plataforma, pero garantiza la seguridad de los datos",
+     "language": "es",
+     "english": "INTT reports cyberattack on its platform, but guarantees the security of the data",
      "link": "https://noticialdia.com/al-dia/intt-reporta-ataque-cibernetico-en-su-plataforma-pero-garantiza-la-seguridad-de-los-datos/",
      "date": "2026-12-23"
     }
@@ -1207,6 +1233,8 @@
    "quotes": [
     {
      "text": "Nuestro equipo técnico se encuentra trabajando de forma continua para restablecer los sistemas y reactivar el servicio",
+     "language": "es",
+     "english": "Our technical team is working continuously to restore the systems and reactivate the service",
      "who": "INTT, Venezuela’s land transport institute, in Spanish",
      "side": "victim",
      "link": "https://eldiario.com/2026/12/23/ciberataque-intt-datos-protegidos/"
