@@ -3,7 +3,7 @@ import datetime as dt
 import json
 import re
 import tempfile
-import time
+import threading
 import unittest
 from unittest import mock
 
@@ -100,19 +100,27 @@ class EachPlace(Folder):
         self.assertEqual(len(self.asked(net, "entityCode=")), 1)  # two places have a dip
 
     def test_a_slow_one_is_left_behind(self):
+        """Not timed with a clock: a busy computer is slow everywhere. The slow place stays silent until the run is
+        over, so a run that waited for it shows in what it did, however long the rest took."""
         net = internet()
+        release, asked, gave_up = threading.Event(), [], []
+        self.addCleanup(release.set)
 
         def slow(url, **kw):
             if "govinfo.gov" in url:
-                time.sleep(5)
+                asked.append(url)
+                if not release.wait(60):  # only a run that waits gets this far
+                    gave_up.append(url)
+                raise FetchError("too late")
             return net(url, **kw)
 
         net.now = at(NOW)
-        started = time.monotonic()
-        with mock.patch.object(facts, "EACH_SECONDS", 0.5):
+        # Long enough for the places that do answer, also on a busy computer.
+        with mock.patch.object(facts, "EACH_SECONDS", 5):
             data = pipeline.run(self.folder + "/out", self.folder + "/state.json", None, env=ENV, now=at(NOW),
                                 fetch=slow, log=lambda *a: None)
-        self.assertLess(time.monotonic() - started, 4)
+        self.assertTrue(asked)
+        self.assertEqual(gave_up, [])  # the run came back while the slow place was still silent
         status = {s["name"]: s for s in data["sources"]}
         self.assertIn("time budget", status[FILES]["error"])
         self.assertIn("Its parts are headed", read(self.folder, "index.html"))
