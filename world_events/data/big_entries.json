@@ -925,6 +925,55 @@
    "not_known": []
   },
   {
+   "id": "orlando-health-2026-12",
+   "found": "search",
+   "area": "cyber",
+   "date": "2026-12-21",
+   "place": "Florida",
+   "names": [
+    "Orlando Health"
+   ],
+   "sources": [
+    {
+     "outlet": "WFTV",
+     "headline": "Cyber incident disables Orlando Health network, forcing manual record keeping",
+     "link": "https://www.wftv.com/news/local/cyber-incident-disables-orlando-health-network-forcing-manual-record-keeping/7T4JAMP22RGVDEIOSFGAZ7IP6A/",
+     "date": "2026-12-22"
+    },
+    {
+     "outlet": "WFTV",
+     "headline": "Orlando Health MyChart portal back online, but patients say problems persist",
+     "link": "https://www.wftv.com/news/local/orlando-health-mychart-portal-back-online-patients-say-problems-persist/RN3YIEHWH5BILMFELW7ZB5EKUM/",
+     "date": "2026-12-24"
+    },
+    {
+     "outlet": "WFTV",
+     "headline": "Orlando Health reports ‘cyber event’ impacting systems",
+     "link": "https://www.wftv.com/news/local/cyber-event-orlando-health-disrupted-electronic-systems-phones/5NFQGOAD4ZDGJCN25DBYTBBIAY/",
+     "date": "2026-12-21"
+    },
+    {
+     "outlet": "Central Florida Public Media",
+     "headline": "Orlando Health hit with system outage in ‘cyber event’",
+     "link": "https://www.cfpublic.org/health/2026-12-21/orlando-health-hit-with-system-outage-in-cyber-event",
+     "date": "2026-12-21"
+    }
+   ],
+   "quotes": [
+    {
+     "text": "A cyber incident has occurred at Orlando Health, and the organization is putting forth significant effort to bring impacted systems back online",
+     "who": "Orlando Health, in a statement",
+     "side": "victim",
+     "link": "https://www.wftv.com/news/local/cyber-incident-disables-orlando-health-network-forcing-manual-record-keeping/7T4JAMP22RGVDEIOSFGAZ7IP6A/"
+    }
+   ],
+   "not_known": [
+    "who",
+    "taken",
+    "back"
+   ]
+  },
+  {
    "id": "sulina-ships-2026-12",
    "found": "hand",
    "area": "military",
