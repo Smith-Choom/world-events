@@ -54,7 +54,11 @@ def cases(sets, widths):
 
 
 def drawn(made):
-    done = subprocess.run(["node", "-e", PROGRAM, os.path.join(render.WEB, "app.js")], input=json.dumps(made),
+    return node(PROGRAM, made)
+
+
+def node(program, sent):
+    done = subprocess.run(["node", "-e", program, os.path.join(render.WEB, "app.js")], input=json.dumps(sent),
                           capture_output=True, text=True, timeout=100)
     if done.returncode:
         raise AssertionError(done.stderr[-600:])
@@ -117,6 +121,18 @@ class Where(unittest.TestCase):
         for map_, now in zip(few, drawn(few)):
             for i, mark in enumerate(now["on"]):
                 self.assertEqual((mark["of"], mark["g"], mark["X"], mark["Y"]), ([i], False, map_["P"][i]["x"], map_["P"][i]["y"]))
+
+
+class Stuck(unittest.TestCase):
+    def test_two_that_pushing_leaves_on_top_of_each_other_are_moved_apart(self):
+        """A "!" and a "?" never become one. Here one stands at the edge of a map 187 wide, the other just beside it."""
+        marks = [{"x": 18.5, "y": 73.7, "s": 13, "al": False}, {"x": 10.4, "y": 68.5, "s": 15, "al": True}]
+        now = drawn([{"w": 187, "h": 144, "G": [], "P": marks}])[0]["on"]
+        a, b = now
+        self.assertLessEqual(a["s"] + b["s"] - max(abs(a["X"] - b["X"]), abs(a["Y"] - b["Y"])), 1)
+        for mark in now:
+            point = marks[mark["of"][0]]
+            self.assertLessEqual(((mark["X"] - point["x"]) ** 2 + (mark["Y"] - point["y"]) ** 2) ** .5, mark["s"])
 
 
 class Lists(unittest.TestCase):

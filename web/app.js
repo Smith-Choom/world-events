@@ -68,7 +68,14 @@ var bad=worst(1);if(!bad)return {on:N,small:small};
 var a=bad[0].of,b=bad[1].of,one=G.find(function(g){return has(g,a)&&g.of.length>a.length||has(g,b)&&g.of.length>b.length});
 if(one)join(one);
 else if(!small){small=true;N.forEach(function(x){x.s=12})}
-else return {on:N,small:small}}}
+else{apart();return {on:N,small:small}}}
+/* two that cannot become one and still cover each other (pushing settles there): the two try every pair of places within their reach, and take the one where they cover least */
+function apart(){function cover(a,b){return Math.max(0,a.s+b.s-1-Math.max(Math.abs(a.X-b.X),Math.abs(a.Y-b.Y)))}
+function places(a,o){var r=a.s-.5,out=[{X:a.X,Y:a.Y,s:a.s}];for(var i=-r;i<=r;i+=r/6)for(var j=-r;j<=r;j+=r/6){var X=a.x+i,Y=a.y+j;if(i*i+j*j<=r*r+.01&&X>=a.s&&Y>=a.s&&X<=w-a.s&&Y<=h-a.s)out.push({X:X,Y:Y,s:a.s})}
+out.forEach(function(p){p.c=N.reduce(function(t,b){return b===a||b===o?t:t+cover(p,b)},0);p.g=Math.hypot(p.X-a.X,p.Y-a.Y)});return out}
+for(var t=0,moved=true;moved&&t<8;t++){moved=false;N.forEach(function(a,i){N.slice(0,i).forEach(function(b){if(!cover(a,b))return;var P=places(a,b),Q=places(b,a),best=null,now=cover(a,b)+P[0].c+Q[0].c;
+P.forEach(function(p){Q.forEach(function(q){var o=cover(p,q)+p.c+q.c;if(o<now-.01&&(!best||o<best[0]||o===best[0]&&p.g+q.g<best[1]))best=[o,p.g+q.g,p,q]})});
+if(best){a.X=best[2].X;a.Y=best[2].Y;b.X=best[3].X;b.Y=best[3].Y;moved=true}})})}}}
 /* arranged */
 function labels(){all('.map').forEach(function(m){spread(m,[],{})})}
 function spread(m,first,at){var ps=[],list=all('.names',m.parentNode);list.forEach(function(x){x.classList.remove('on')});
