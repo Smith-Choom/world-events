@@ -214,6 +214,53 @@ class Room(unittest.TestCase):
                     self.assertTrue(all(gap(m, m) < gap(m, o) for o in marks if o is not m), m)
 
 
+READS = r"""
+const s=require('fs').readFileSync(process.argv[1],'utf8'),a=s.indexOf('function reads('),b=s.indexOf('/* read so */');
+const make=new Function('marks',s.slice(a,b)+';return reads');
+console.log(JSON.stringify(JSON.parse(require('fs').readFileSync(0,'utf8')).map(t=>!!make(t.marks)(t.name,t.marks[0]))))"""
+
+
+def area(left, top, width, height):
+    return {"left": left, "top": top, "right": left + width, "bottom": top + height}
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class Reads(unittest.TestCase):
+    """A name without a line reads as its own marker's: reads() in app.js. The first marker is its own."""
+    OWN = area(100, 100, 26, 26)
+    BESIDE = area(128, 101, 60, 22)  # a name 2 pixels right of its marker
+
+    def reads(self, name, *others):
+        return node(READS, [{"name": name, "marks": [self.OWN, *others]}])[0]
+
+    def test_alone_beside_its_marker(self):
+        self.assertTrue(self.reads(self.BESIDE))
+        self.assertTrue(self.reads(self.BESIDE, area(230, 100, 26, 26)))
+
+    def test_another_marker_as_near_or_nearly_as_near(self):
+        self.assertFalse(self.reads(self.BESIDE, area(140, 125, 26, 26)))  # 2 pixels under the name
+        self.assertFalse(self.reads(self.BESIDE, area(140, 129, 26, 26)))  # 6 under: not clearly farther
+        self.assertFalse(self.reads(self.BESIDE, area(188, 100, 26, 26)))  # touching its end
+        self.assertTrue(self.reads(self.BESIDE, area(140, 131, 26, 26)))  # 8 under
+
+    def test_corner_to_corner_loses_to_a_marker_the_name_is_lined_up_with(self):
+        corner = area(20, 128, 78, 22)  # below and left of its marker, touching only at the corner
+        self.assertTrue(self.reads(corner))
+        self.assertFalse(self.reads(corner, area(46, 89, 26, 26)))  # squarely over the name, 13 pixels up
+        self.assertTrue(self.reads(corner, area(46, 82, 26, 26)))  # 20 up: far enough
+
+    def test_far_from_its_marker_needs_a_line_even_with_nothing_near(self):
+        self.assertTrue(self.reads(area(100, 136, 60, 22)))  # 10 under
+        self.assertFalse(self.reads(area(100, 150, 60, 22)))  # 24 under
+
+    def test_every_name_is_asked_after_the_markers_have_settled(self):
+        with open(os.path.join(render.WEB, "app.js"), encoding="utf-8") as f:
+            script = f.read()
+        part = script[script.index("if(next)return spread(m,next,at);"):script.index("labels();var was")]
+        self.assertIn("strict=true;", part)  # asked only now: which markers merge is decided as before
+        self.assertIn("(!strict||reads(r,own))", script)
+
+
 class Lists(unittest.TestCase):
     def test_every_country_has_a_region(self):
         without = {c for c in worldmap.POINTS["countries"] if c not in worldmap.AREAS}

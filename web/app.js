@@ -88,8 +88,8 @@ if(t%500===499)step*=.8}}}
 /* arranged */
 /* room for a name that has none (tests/test_map.py reads from here to "placed").
 M: every marker shown {x,y: its middle, s: half its size, w,h: the size of its name, at: where the name stands {x,y}, or null}, W and H: the map.
-First touching its own marker, at a corner or slid along a side; then the same after one neighbour's name has moved to another such place; then a little farther off, joined by a line.
-No name covers a name, a marker or a line. A name without a line is nearer to its own marker than to any other. Changes "at" and sets "line": the two ends of it. */
+First touching its own marker, at a corner or slid along a side; then the same after one or two neighbours' names have moved to other such places; then a little farther off, joined by a line.
+No name covers a name, a marker or a line. A name without a line is nearer to its own marker than to any other, and clearly so where only another one is lined up with it. Changes "at" and sets "line": the two ends of it. */
 function room(M,W,H){
 function box(m,p){return {l:p.x,t:p.y,r:p.x+m.w,b:p.y+m.h}}
 function mark(m,g){return {l:m.x-m.s-g,t:m.y-m.s-g,r:m.x+m.s+g,b:m.y+m.s+g}}
@@ -104,20 +104,22 @@ function close(m){var a=[],w=m.w,h=m.h,s=m.s,x=m.x,y=m.y;function add(l,t){a.pus
 [0,-4,4,-8,8,-12,12].forEach(function(v){if(Math.abs(v)<h/2){add(x+s+4,y-h/2+v);add(x-s-4-w,y-h/2+v)}});
 for(var n=0;n<w/2+s-6;n+=6){[n,-n].forEach(function(v){add(x-w/2+v,y+s+2);add(x-w/2+v,y-s-2-h)})}
 [s,s-6].forEach(function(v){add(x+v,y-s-h+4);add(x+v,y+s-4);add(x-v-w,y-s-h+4);add(x-v-w,y+s-4)});
-return a.filter(function(p){var b=box(m,p),d=far(b,m);return M.every(function(o){return o===m||far(b,o)>d+4})})}
-function off(m){var a=[];[12,18,24,32,40,50,60].forEach(function(d){[0,180,-30,30,-150,150,-60,60,-120,120,-90,90].forEach(function(deg){
+return a.filter(function(p){var b=box(m,p),d=far(b,m);return M.every(function(o){return o===m||far(b,o)>d+(!lined(b,m)&&lined(b,o)?12:4)})})}
+/* lined up with a marker: beside, over or under it, not just corner to corner */
+function lined(b,o){return Math.max(Math.min(b.r,o.x+o.s)-Math.max(b.l,o.x-o.s),Math.min(b.b,o.y+o.s)-Math.max(b.t,o.y-o.s))>=6}
+function off(m){var a=[];[12,18,24,32,40,50,60].forEach(function(d){[0,180,-30,30,-150,150,-60,60,-120,120,-90,90,-15,15,-165,165,-45,45,-135,135,-75,75,-105,105].forEach(function(deg){
 var c=Math.cos(deg*Math.PI/180),n=Math.sin(deg*Math.PI/180),x=m.x+(m.s+d)*c,y=m.y+(m.s+d)*n,p={x:c>.3?x:c<-.3?x-m.w:x-m.w/2,y:y-m.h*(n>.6?0:n<-.6?1:.5)};
 var e=near(box(m,p),m.x,m.y),len=Math.hypot(e.x-m.x,e.y-m.y),from=m.s/Math.max(Math.abs(e.x-m.x),Math.abs(e.y-m.y));
-if(len*(1-from)>=8){p.l=[m.x+(e.x-m.x)*from,m.y+(e.y-m.y)*from,e.x,e.y];a.push(p)}})});return a}
+if(len*(1-from)>=8){var f=m.round?m.s/len:from;p.l=[m.x+(e.x-m.x)*f,m.y+(e.y-m.y)*f,e.x,e.y];a.push(p)}})});return a}
 /* what stands in the way of this name here: false if a marker, the edge or a line does (no move cures that), else the markers whose names do */
 function way(m,p){var b=box(m,p),l=p.l,by=[];if(b.l<0||b.t<0||b.r>W||b.b>H)return false;
 for(var i=0;i<M.length;i++){var o=M[i];if(hit(b,mark(o,o===m?0:2)))return false;if(o===m)continue;
 if(o.line&&(cuts(o.line,pad(b))||l&&cross(l,o.line))||l&&cuts(l,mark(o,3)))return false;if(o.at&&(hit(b,box(o,o.at))||l&&cuts(l,pad(box(o,o.at)))))by.push(o)}return by}
 function set(m,p){m.at=p&&{x:p.x,y:p.y};m.line=p&&p.l||null}
 function free(m,list){var p=list.find(function(p){var by=way(m,p);return by&&!by.length});if(p)set(m,p);return !!p}
-/* one neighbour's name moves to another place so that this one fits */
-function swap(m,list){return list.some(function(p){var by=way(m,p);if(!by||by.length!==1)return false;var o=by[0],at=o.at,line=o.line;set(m,p);o.at=o.line=null;
-if(free(o,o.near)||free(o,o.off))return true;o.at=at;o.line=line;set(m,null);return false})}
+/* one or two neighbours' names move to other places so that this one fits */
+function swap(m,list){return list.some(function(p){var by=way(m,p);if(!by||!by.length||by.length>2)return false;var was=by.map(function(o){return [o,o.at,o.line]});set(m,p);by.forEach(function(o){o.at=o.line=null});
+if(by.every(function(o){return free(o,o.near)||free(o,o.off)}))return true;was.forEach(function(w){w[0].at=w[1];w[0].line=w[2]});set(m,null);return false})}
 var left=M.filter(function(m){return !m.at});if(!left.length)return left;M.forEach(function(m){m.near=close(m);m.off=off(m)});
 [function(m){return free(m,m.near)},function(m){return swap(m,m.near)},function(m){return free(m,m.off)},function(m){return swap(m,m.off)}]
 .forEach(function(step){left=left.filter(function(m){return !step(m)})});
@@ -132,10 +134,16 @@ f.classList.toggle('tight',made.small);made.on.forEach(function(n){var x=n.g?n.g
 list.forEach(function(p){if(p.dataset['for']===x.dataset.open)p.classList.add('on')})}
 if(Math.abs(n.X-n.x)>.01)x.style.marginLeft=(n.X-n.x-22)+'px';if(Math.abs(n.Y-n.y)>.01)x.style.marginTop=(n.Y-n.y-22)+'px';ps.push(x)})});
 /* names: flip or hide one that would cover another; the name of a region first */
-var box=m.getBoundingClientRect(),taken=ps.map(function(x){return x.querySelector('i').getBoundingClientRect()});var nameless=[];function rank(x){return (x.classList.contains('many')?2:0)+(x.classList.contains('al')?1:0)}ps.sort(function(x,y){return rank(y)-rank(x)});
+var box=m.getBoundingClientRect(),marks=ps.map(function(x){return x.querySelector('i').getBoundingClientRect()}),taken=marks.slice(),strict=false;var nameless=[];function rank(x){return (x.classList.contains('many')?2:0)+(x.classList.contains('al')?1:0)}ps.sort(function(x,y){return rank(y)-rank(x)});
 ps.forEach(function(x){name(x)});
+/* without a line a name is its marker's: close to it, and clearly nearer to it than to any other (from reads to "read so" in tests/test_map.py) */
+function reads(r,own){var d=gap(r,own);return d<=12&&marks.every(function(t){return t.left===own.left&&t.top===own.top||gap(r,t)>d+(!lined(r,own)&&lined(r,t)?12:4)})}
+/* lined up: beside, over or under, not just corner to corner */
+function lined(r,t){return Math.max(Math.min(r.right,t.right)-Math.max(r.left,t.left),Math.min(r.bottom,t.bottom)-Math.max(r.top,t.top))>=6}
+function gap(r,t){return Math.hypot(Math.max(0,t.left-r.right,r.left-t.right),Math.max(0,t.top-r.bottom,r.top-t.bottom))}
+/* read so */
 function name(x,far){var b=x.querySelector('b'),own=x.querySelector('i').getBoundingClientRect(),first=x.classList.contains('lft');b.style.visibility='';
-function ok(g){var r=b.getBoundingClientRect();if(!r.width)return true;return r.left>=box.left&&r.right<=box.right&&r.top>=box.top&&r.bottom<=box.bottom&&!taken.some(function(t){return !(t.left===own.left&&t.top===own.top)&&t.left<r.right+g&&r.left<t.right+g&&t.top<r.bottom&&r.top<t.bottom})}
+function ok(g){var r=b.getBoundingClientRect();if(!r.width)return true;return r.left>=box.left&&r.right<=box.right&&r.top>=box.top&&r.bottom<=box.bottom&&(!strict||reads(r,own))&&!taken.some(function(t){return !(t.left===own.left&&t.top===own.top)&&t.left<r.right+g&&r.left<t.right+g&&t.top<r.bottom&&r.top<t.bottom})}
 /* beside the marker on its own side, then the other, then under it, then over it; if none fits, the same with less room, then slid sideways under or over it; the name of a region also a little farther off */
 function put(w,n,v){x.classList.remove('lft','low','high');if(w)x.classList.add(w);b.style.marginLeft=n?n+'px':'';b.style.marginTop=v?v+'px':'';b.style.marginBottom=v?(w==='low'||w==='high'?v:-v)+'px':''}
 var sides=[first?'lft':'',first?'':'lft','low','high'],found=[3,0].some(function(g){return sides.some(function(w){put(w);return ok(g)})})||
@@ -150,9 +158,12 @@ at[x.id]=of.length;var more=all('.many',x.parentNode).filter(function(g){var o=g
 if(more||many&&n===of.length)return next=more?first.concat(more):first});
 if(next)return spread(m,next,at);
 /* what still has no name: a little higher, lower or farther off; then in words under the map */
-var line=m.parentNode.querySelector('.noroom');if(!line)return;line.textContent=line.dataset.say+' ';var left=nameless.filter(function(x){return !name(x,true)});
+var line=m.parentNode.querySelector('.noroom');if(!line)return;line.textContent=line.dataset.say+' ';
+/* the markers are settled now. A name that would read as another marker's is taken off and placed again with those that have none */
+strict=true;taken=marks.slice();nameless=ps.filter(function(x){var b=x.querySelector('b'),r=b.getBoundingClientRect();if(b.style.visibility!=='hidden'&&(!r.width||reads(r,x.querySelector('i').getBoundingClientRect()))){if(r.width)taken.push(r);return false}b.style.visibility='hidden';return true});
+var left=nameless.filter(function(x){return !name(x,true)});
 if(left.length){var M=ps.map(function(x){var b=x.querySelector('b'),i=x.querySelector('i').getBoundingClientRect(),r=b.getBoundingClientRect(),hidden=left.indexOf(x)>=0;
-return {el:x,x:i.left-box.left+i.width/2,y:i.top-box.top+i.height/2,s:i.width/2,w:Math.ceil(b.offsetWidth),h:Math.ceil(b.offsetHeight),at:hidden||!r.width?null:{x:r.left-box.left,y:r.top-box.top}}}).filter(function(m){return m.w});
+return {el:x,round:x.classList.contains('q'),x:i.left-box.left+i.width/2,y:i.top-box.top+i.height/2,s:i.width/2,w:Math.ceil(b.offsetWidth),h:Math.ceil(b.offsetHeight),at:hidden||!r.width?null:{x:r.left-box.left,y:r.top-box.top}}}).filter(function(m){return m.w});
 M.forEach(function(m){m.was=m.at});room(M,box.width,box.height);M.forEach(function(m){if(m.at!==m.was)stand(m,box)});left=left.filter(function(x){return !M.some(function(m){return m.el===x&&m.at})})}
 left.forEach(function(x){
 var a=document.createElement('a'),i=x.querySelector('i').cloneNode(true);a.href=x.getAttribute('href');a.dataset.open=x.dataset.open;i.className='k '+(x.classList.contains('al')?'al':x.classList.contains('up')?'up':'q');var u=document.createElement('span');u.textContent=x.querySelector('b').textContent;a.append(i,u);line.append(a,' ')});line.hidden=!line.querySelector('a')}
