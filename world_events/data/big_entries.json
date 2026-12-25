@@ -349,6 +349,61 @@
    ]
   },
   {
+   "id": "connecticut-unemployment-2026-12",
+   "found": "search",
+   "area": "cyber",
+   "date": "2026-12-14",
+   "place": "Connecticut",
+   "names": [
+    "ReEmployCT",
+    "Connecticut unemployment"
+   ],
+   "sources": [
+    {
+     "outlet": "Hartford Business Journal",
+     "headline": "Cyber attack knocks CT’s jobless system off line",
+     "link": "https://hartfordbusiness.com/article/cyber-attack-knocks-cts-jobless-system-off-line/",
+     "date": "2026-12-15"
+    },
+    {
+     "outlet": "CT Mirror",
+     "headline": "CT delays relaunch of unemployment system, citing ‘critical issues’",
+     "link": "https://ctmirror.org/2026/12/22/reemployct-delay-security-unemployment-ai/",
+     "date": "2026-12-22"
+    },
+    {
+     "outlet": "Connecticut Department of Labor",
+     "headline": "CT Dept. of Labor ReEmployCT Cyberattack Update: Claimant Pay Dates Determined",
+     "link": "https://portal.ct.gov/dol/communications/press-room/2026/ct-dept-of-labor-reemployct-cyberattack-update-claimant-pay-dates",
+     "date": "2026-12-24"
+    },
+    {
+     "outlet": "Connecticut Department of Labor",
+     "headline": "CT Dept. of Labor Update on ReEmployCT Cyberattack",
+     "link": "https://portal.ct.gov/dol/communications/press-room/2026/ct-dept-of-labor-update-on-reemployct-cyberattack",
+     "date": "2026-12-15"
+    },
+    {
+     "outlet": "Connecticut Department of Labor",
+     "headline": "CT Dept. of Labor Shuts Down ReEmployCT Due to Suspicious Activity in the System",
+     "link": "https://portal.ct.gov/dol/communications/press-room/2026/ct-dept-of-labor-shuts-down-reemployct",
+     "date": "2026-12-14"
+    }
+   ],
+   "quotes": [
+    {
+     "text": "Commissioner Bartolomeo directed the system shutdown on Sunday, December 13, 2026, to prevent theft of funds and protect claimant accounts.",
+     "who": "the Connecticut Department of Labor, in its release of December 15",
+     "side": "victim",
+     "link": "https://portal.ct.gov/dol/communications/press-room/2026/ct-dept-of-labor-update-on-reemployct-cyberattack"
+    }
+   ],
+   "not_known": [
+    "who",
+    "back"
+   ]
+  },
+  {
    "id": "csg-billing-2026-12",
    "found": "hand",
    "area": "cyber",
