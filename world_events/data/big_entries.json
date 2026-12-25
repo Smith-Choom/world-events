@@ -641,6 +641,48 @@
    ]
   },
   {
+   "id": "advancedmd-2026-12",
+   "found": "search",
+   "area": "cyber",
+   "date": "2026-12-17",
+   "place": "United States",
+   "names": [
+    "AdvancedMD"
+   ],
+   "sources": [
+    {
+     "outlet": "Computing.net",
+     "headline": "AdvancedMD Begins Restoring Services After Cyberattack as Lawsuit Targets Backup Plans",
+     "link": "https://computing.net/advancedmd-begins-restoring-services-after-cyberattack-as-lawsuit-targets-backup-plans/",
+     "date": "2026-12-23"
+    },
+    {
+     "outlet": "AdvancedMD",
+     "headline": "AdvancedMD security incident update",
+     "link": "https://info.advancedmd.com/security-incident-response-resource-center.html",
+     "date": null
+    },
+    {
+     "outlet": "AdvancedMD",
+     "headline": "Users Unable to Access AdvancedMD Services",
+     "link": "https://status.advancedmd.com/incidents/nssrqblm2jqv",
+     "date": null
+    }
+   ],
+   "quotes": [
+    {
+     "text": "Upon identifying unauthorized activity within our environment, AdvancedMD made the decision to temporarily take its platform offline as a precaution to protect our customers, their patients and the information entrusted to us.",
+     "who": "AdvancedMD, on its website",
+     "side": "victim",
+     "link": "https://info.advancedmd.com/security-incident-response-resource-center.html"
+    }
+   ],
+   "not_known": [
+    "who",
+    "back"
+   ]
+  },
+  {
    "id": "luxembourg-land-registry-2026-12",
    "found": "hand",
    "area": "cyber",
