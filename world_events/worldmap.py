@@ -38,10 +38,15 @@ def _points():
 POINTS = _points()
 
 
+# Regions our names spell another way than the map's file does.
+_SPELLED = {("PS", "gaza"): "gaza strip", ("UA", "kyiv"): "kiev city"}
+
+
 def point(place):
     """(longitude, latitude) or None. A region we cannot find is not moved to the middle of its country."""
     if place.get("region"):
-        found = POINTS["regions"].get(place["country"], {}).get(fold(place["region"]))
+        region = fold(place["region"])
+        found = POINTS["regions"].get(place["country"], {}).get(_SPELLED.get((place["country"], region), region))
     else:
         found = POINTS["countries"].get(place["country"])
     if found and WEST <= found[0] <= EAST and BOTTOM <= found[1] <= TOP:

@@ -7,7 +7,7 @@ import datetime as dt
 import hashlib
 import re
 
-from ..places import find_places
+from ..places import find_places, spellings
 from ..sources.policy import midnight
 from ..util import iso
 
@@ -72,8 +72,8 @@ def _places(heads):
     for h in (r["headline"] for r in heads):
         for p in find_places(h):
             named.setdefault(p["name"], p)
-            spot = h.find(p["region"] or p["name"])
-            if spot > 0 and _WHERE.search(h[max(0, spot - 60):spot]):
+            spots = [h.replace("’", "'").find(words) for words in spellings(h, p)]
+            if any(spot > 0 and _WHERE.search(h[max(0, spot - 60):spot]) for spot in spots):
                 where[p["name"]] = where.get(p["name"], 0) + 1
     most = max(where.values(), default=0)
     return [named[n] for n, c in where.items() if c * 2 > most], list(named.values())

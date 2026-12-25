@@ -1,6 +1,7 @@
 """NetBlocks posts on Mastodon. Their own words, a short quote and a link."""
 import datetime as dt
 import email.utils
+import functools
 import html.parser
 import re
 import xml.etree.ElementTree as ET
@@ -8,8 +9,11 @@ import xml.etree.ElementTree as ET
 from . import SourceError, chart
 from .common import clean_reports, load_json, report
 from ..net import FetchError
-from ..places import _NAMES, COUNTRIES, find_places, fold
+from .. import places as _places
+from ..places import _NAMES, COUNTRIES, fold
 from ..util import clean, iso, make_cause, parse_time, safe_url
+
+find_places = functools.partial(_places.find_places, netblocks=True)
 
 NAME, LABEL, KIND, STALE_HOURS = "netblocks", "NetBlocks", "outage", 3
 HOME = "https://netblocks.org/"
