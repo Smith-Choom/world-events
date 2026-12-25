@@ -85,6 +85,47 @@
    ]
   },
   {
+   "id": "interbank-peru-2026-12",
+   "found": "search",
+   "area": "cyber",
+   "date": "2026-12-23",
+   "place": "Peru",
+   "names": [
+    "Interbank"
+   ],
+   "sources": [
+    {
+     "outlet": "Forbes Perú",
+     "headline": "Interbank admite que recibió un intento de ciberataque: decidió apagar sus canales para «reforzar sus sistemas»",
+     "link": "https://forbes.pe/negocios/2026-12-23/interbank-admite-que-recibio-un-intento-de-ciberataque-decidio-apagar-sus-canales-para-reforzar-sus-sistemas/",
+     "date": "2026-12-23"
+    },
+    {
+     "outlet": "Primicias",
+     "headline": "Banco de Perú apagó dos días sus canales digitales por ciberataque con Inteligencia Artificial",
+     "link": "https://www.primicias.ec/internacional/banco-peru-ciberataques-ia-interbank-clientes-dinero-140155/",
+     "date": "2026-12-23"
+    },
+    {
+     "outlet": "Altavoz",
+     "headline": "Interbank admite ciberataque con IA: apagón del 20 de diciembre no fue por ‘trabajos preventivos’",
+     "link": "https://altavoz.pe/economia/interbank-admite-ciberataque-con-ia-apagon-del-20-de-diciembre-no-fue-por-trabajos-preventivos/",
+     "date": "2026-12-23"
+    }
+   ],
+   "quotes": [
+    {
+     "text": "El domingo 20 de diciembre detectamos una amenaza a nuestros sistemas, potenciada por inteligencia artificial.",
+     "who": "Interbank, in a message to its customers, in Spanish",
+     "side": "victim",
+     "link": "https://forbes.pe/negocios/2026-12-23/interbank-admite-que-recibio-un-intento-de-ciberataque-decidio-apagar-sus-canales-para-reforzar-sus-sistemas/"
+    }
+   ],
+   "not_known": [
+    "who"
+   ]
+  },
+  {
    "id": "australia-home-affairs-2026-12",
    "found": "hand",
    "area": "cyber",
