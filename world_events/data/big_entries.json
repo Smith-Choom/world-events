@@ -97,18 +97,24 @@
     {
      "outlet": "Forbes Perú",
      "headline": "Interbank admite que recibió un intento de ciberataque: decidió apagar sus canales para «reforzar sus sistemas»",
+     "language": "es",
+     "english": "Interbank admits that it faced an attempted cyberattack: it decided to switch off its channels to “strengthen its systems”",
      "link": "https://forbes.pe/negocios/2026-12-23/interbank-admite-que-recibio-un-intento-de-ciberataque-decidio-apagar-sus-canales-para-reforzar-sus-sistemas/",
      "date": "2026-12-23"
     },
     {
      "outlet": "Primicias",
      "headline": "Banco de Perú apagó dos días sus canales digitales por ciberataque con Inteligencia Artificial",
+     "language": "es",
+     "english": "Bank in Peru switched off its digital channels for two days because of a cyberattack with artificial intelligence",
      "link": "https://www.primicias.ec/internacional/banco-peru-ciberataques-ia-interbank-clientes-dinero-140155/",
      "date": "2026-12-23"
     },
     {
      "outlet": "Altavoz",
      "headline": "Interbank admite ciberataque con IA: apagón del 20 de diciembre no fue por ‘trabajos preventivos’",
+     "language": "es",
+     "english": "Interbank admits a cyberattack with AI: December 20 shutdown was not because of ‘preventive work’",
      "link": "https://altavoz.pe/economia/interbank-admite-ciberataque-con-ia-apagon-del-20-de-diciembre-no-fue-por-trabajos-preventivos/",
      "date": "2026-12-23"
     }
@@ -116,6 +122,8 @@
    "quotes": [
     {
      "text": "El domingo 20 de diciembre detectamos una amenaza a nuestros sistemas, potenciada por inteligencia artificial.",
+     "language": "es",
+     "english": "On Sunday, December 20, we detected a threat to our systems, enhanced by artificial intelligence.",
      "who": "Interbank, in a message to its customers, in Spanish",
      "side": "victim",
      "link": "https://forbes.pe/negocios/2026-12-23/interbank-admite-que-recibio-un-intento-de-ciberataque-decidio-apagar-sus-canales-para-reforzar-sus-sistemas/"
@@ -508,18 +516,24 @@
     {
      "outlet": "bpost",
      "headline": "Cyberaanval: Bpost bevestigt dat persoonsgegevens onrechtmatig zijn ontvreemd",
+     "language": "nl",
+     "english": "Cyberattack: Bpost confirms that personal data were unlawfully taken",
      "link": "https://press.bnode.com/cyberaanval-bpost-bevestigt-dat-persoonsgegevens-onrechtmatig-zijn-ontvreemd",
      "date": "2026-12-22"
     },
     {
      "outlet": "BRUZZ",
      "headline": "Cyberaanval Bpost: Identiteitskaartgegevens van 292.000 burgers ontvreemd",
+     "language": "nl",
+     "english": "Bpost cyberattack: Identity card data of 292,000 citizens unlawfully taken",
      "link": "https://www.bruzz.be/actua/samenleving/cyberaanval-bpost-identiteitskaart-gegevens-van-292000-burgers-ontvreemd-2026-12-23",
      "date": "2026-12-23"
     },
     {
      "outlet": "Econostrum",
      "headline": "Bpost victime d’une cyberattaque à quelques jours de Noël : vos colis arriveront-ils à temps ?",
+     "language": "fr",
+     "english": "Bpost victim of a cyberattack a few days before Christmas: will your parcels arrive on time?",
      "link": "https://econostrum.info/belgique/bpost-victime-dune-cyberattaque/",
      "date": "2026-12-20"
     }
@@ -527,6 +541,8 @@
    "quotes": [
     {
      "text": "Naar aanleiding van de cyberaanval die op 18 december 2026 werd ontdekt, bevestigt Bpost dat er tijdens het incident persoonsgegevens zijn ontvreemd.",
+     "language": "nl",
+     "english": "Following the cyberattack that was discovered on December 18, 2026, Bpost confirms that personal data were unlawfully taken during the incident.",
      "who": "bpost, Belgium’s postal service, in Dutch",
      "side": "victim",
      "link": "https://press.bnode.com/cyberaanval-bpost-bevestigt-dat-persoonsgegevens-onrechtmatig-zijn-ontvreemd"
@@ -809,24 +825,32 @@
     {
      "outlet": "ITmedia NEWS",
      "headline": "SBI系銀行アプリへの不正アクセス、全13行がアプリを停止 開発基盤「Volt MX」に脆弱性",
+     "language": "ja",
+     "english": "Unauthorized access to SBI-affiliated banking apps, all 13 banks suspend apps; vulnerability in development platform “Volt MX”",
      "link": "https://www.itmedia.co.jp/news/article/2612/21/2000004225/",
      "date": "2026-12-21"
     },
     {
      "outlet": "Nikkin Online",
      "headline": "SBIネオバンキングシステム、金融機関13社のアプリ停止 不正アクセスで情報漏えい",
+     "language": "ja",
+     "english": "SBI Neobanking System: apps of 13 financial institutions suspended; information leaked through unauthorized access",
      "link": "https://www.nikkinonline.com/article/449680",
      "date": "2026-12-21"
     },
     {
      "outlet": "SBI Neobanking System",
      "headline": "当社が提供する金融機関向けアプリへの不正アクセスの原因判明について（第2報）",
+     "language": "ja",
+     "english": "About the finding of the cause of the unauthorized access to the apps we provide for financial institutions (second report)",
      "link": "https://www.sbineobanking.co.jp/news/20261218",
      "date": "2026-12-18"
     },
     {
      "outlet": "SBI Neobanking System",
      "headline": "当社が金融機関向けに提供しているシステムへの不正アクセスによるお客さま情報の漏えいについて",
+     "language": "ja",
+     "english": "About the leak of customer information through unauthorized access to the system we provide for financial institutions",
      "link": "https://www.sbineobanking.co.jp/news/20261217",
      "date": "2026-12-17"
     }
@@ -834,6 +858,8 @@
    "quotes": [
     {
      "text": "本日12月18日8時頃より、当社がサービスを提供している13行の提供先金融機関様すべてのバンキングアプリを停止しております。",
+     "language": "ja",
+     "english": "Since around 8 o’clock today, December 18, we have suspended the banking apps of all 13 banks to which we provide our service.",
      "who": "SBI Neobanking System, in its notice of December 18, in Japanese",
      "side": "victim",
      "link": "https://www.sbineobanking.co.jp/news/20261218"
