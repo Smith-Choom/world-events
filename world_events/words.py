@@ -453,7 +453,8 @@ T = {
     "thr.lead": "What governments, courts and companies have tied to either side, with a source for each.",
     "thr.rule": "Picked one at a time and checked against the sources. Not a full list. Charged is not convicted.",
     "thr.thin": "Most US cases here are sanctions and court orders, which are public. The US rarely speaks about "
-                "its secret actions, so we cannot tell how much it does. We do not read Russia’s own government sites or channels.",
+                "its secret actions, so we cannot tell how much it does. This page does not read Russia’s own government "
+                "sites or channels by itself. Where one is quoted here, we added it by hand.",
     "thr.how": "How they get in",
     "thr.how.n": "{n} ways",
     "thr.how.lead": "All three Russian services have used known holes.",

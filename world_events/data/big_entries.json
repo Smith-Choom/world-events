@@ -46,7 +46,7 @@
    "id": "uk-tax-agency-2026-12",
    "found": "hand",
    "area": "cyber",
-   "date": "2026-12-22",
+   "date": "2026-12-18",
    "place": "United Kingdom",
    "names": [
     "HMRC",
@@ -64,6 +64,12 @@
      "headline": "HMRC denies 'covering up' hack stealing 8.5 million people's data",
      "link": "https://www.bbc.co.uk/news/articles/cjlyy6wxwpkxo",
      "date": "2026-12-22"
+    },
+    {
+     "outlet": "City AM",
+     "headline": "HMRC reprimanded by data watchdog over cyberattack affecting 8.5m people",
+     "link": "https://www.cityam.com/hmrc-reprimanded-by-data-watchdog-over-cyberattack-affecting-8-5m-people/",
+     "date": "2026-12-18"
     }
    ],
    "quotes": [
@@ -125,7 +131,7 @@
    "id": "kansas-unemployment-2026-12",
    "found": "hand",
    "area": "cyber",
-   "date": "2026-12-21",
+   "date": "2026-12-10",
    "place": "Kansas",
    "names": [
     "Kansas"
@@ -148,6 +154,12 @@
      "headline": "Media Release: Governor Laura Kelly Issues Disaster Declaration, Executive Order in Response to Cyberattack, KDOL Provides Update On AI Cyberattack Impacts",
      "link": "https://content.govdelivery.com/accounts/KSOG/bulletins/4373616",
      "date": "2026-12-21"
+    },
+    {
+     "outlet": "KCUR",
+     "headline": "Kansas unemployment portal down after cyberattack, delaying applications and appeals",
+     "link": "https://www.kcur.org/2026-12-10/kansas-unemployment-portal-down-after-cyberattack-delaying-applications-and-appeals",
+     "date": "2026-12-10"
     }
    ],
    "quotes": [
@@ -591,7 +603,7 @@
    "id": "christmas-truce-ukraine-2026-12",
    "found": "hand",
    "area": "military",
-   "date": "2026-12-23",
+   "date": "2026-12-24",
    "place": "Ukraine and Russia",
    "names": [
     "Christmas truce",
@@ -600,31 +612,38 @@
    ],
    "sources": [
     {
-     "outlet": "SBS News",
-     "headline": "Ukraine and Russia Enter 48-Hour Christmas Truce",
-     "link": "https://news.sbs.co.kr/english/article.do?news_id=N1008907845",
-     "date": "2026-12-24"
-    },
-    {
-     "outlet": "Xinhua",
-     "headline": "Moscow starts Christmas truce along entire Ukrainian conflict frontline: defense ministry",
-     "link": "https://english.news.cn/europe/20261224/f2b75925ef664461befe01ea10c042e6/c.html",
+     "outlet": "PBS News",
+     "headline": "Russia and Ukraine accuse each other of violating 2-day Christmas ceasefire",
+     "link": "https://www.pbs.org/newshour/world/russia-and-ukraine-accuse-each-other-of-violating-2-day-christmas-ceasefire",
      "date": "2026-12-24"
     },
     {
      "outlet": "The Kyiv Independent",
-     "headline": "Christmas ceasefire to begin at 11:01 p.m. Kyiv time as Russia's mass attack continues",
-     "link": "https://kyivindependent.com/christmas-ceasefire-to-begin-at-11-01-p-m-kyiv-time-as-russias-mass-attack-continues/",
-     "date": "2026-12-23"
+     "headline": "Trump's Christmas ceasefire faces 1st-day violations as Ukraine reports Russian attacks",
+     "link": "https://kyivindependent.com/trumps-christmas-ceasefire-faces-1st-day-violations-as-ukraine-reports-russian-attacks/",
+     "date": "2026-12-24"
     },
     {
-     "outlet": "South China Morning Post",
-     "headline": "Ukraine and Russia agree to pause fighting over Christmas and New Year",
-     "link": "https://www.scmp.com/news/world/russia-central-asia/article/3378061/russia-announces-3-holiday-ceasefires-ukraine-warns-it-will-respond-if-kyiv-fights",
-     "date": "2026-12-15"
+     "outlet": "TASS",
+     "headline": "Russia registers 346 Christmas ceasefire breaches by Ukrainian army",
+     "link": "https://tass.com/politics/2240457",
+     "date": "2026-12-24"
     }
    ],
-   "quotes": [],
+   "quotes": [
+    {
+     "text": "Unfortunately, however, violations by the Russian side are also being recorded.",
+     "who": "Volodymyr Zelensky, Ukraine's president",
+     "side": "other",
+     "link": "https://kyivindependent.com/trumps-christmas-ceasefire-faces-1st-day-violations-as-ukraine-reports-russian-attacks/"
+    },
+    {
+     "text": "A total of 346 ceasefire breaches have been registered",
+     "who": "Russia's Defense Ministry about Ukraine, quoted by state agency TASS",
+     "side": "other",
+     "link": "https://tass.com/politics/2240457"
+    }
+   ],
    "not_known": []
   },
   {
@@ -711,9 +730,34 @@
      "headline": "Nepal brings home 4 peacekeepers killed by Israeli attack on UN facility",
      "link": "https://www.arabnews.pk/world/nepal-brings-home-4-peacekeepers-killed-by-israeli-attack-on-un-facility-3010877",
      "date": "2026-12-23"
+    },
+    {
+     "outlet": "The Kathmandu Post",
+     "headline": "Israel admits ‘serious error’ in attack on Nepali peacekeepers",
+     "link": "https://kathmandupost.com/national/2026/12/22/israel-admits-serious-error-in-attack-on-nepali-peacekeepers",
+     "date": "2026-12-22"
+    },
+    {
+     "outlet": "The Kathmandu Post",
+     "headline": "Israeli president expresses regret over deaths of Nepali peacekeepers",
+     "link": "https://kathmandupost.com/national/2026/12/22/israeli-president-expresses-regret-over-deaths-of-nepali-peacekeepers",
+     "date": "2026-12-22"
     }
    ],
-   "quotes": [],
+   "quotes": [
+    {
+     "text": "erroneous IDF fire",
+     "who": "Isaac Herzog, Israel's president, in a post on X",
+     "side": "other",
+     "link": "https://kathmandupost.com/national/2026/12/22/israeli-president-expresses-regret-over-deaths-of-nepali-peacekeepers"
+    },
+    {
+     "text": "We will investigate this incident transparently, without hiding anything.",
+     "who": "Yair Lapid, Israel's foreign minister, according to the Nepali side",
+     "side": "other",
+     "link": "https://kathmandupost.com/national/2026/12/22/israel-admits-serious-error-in-attack-on-nepali-peacekeepers"
+    }
+   ],
    "not_known": []
   },
   {

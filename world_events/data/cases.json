@@ -74,8 +74,8 @@
   "year": "2026",
   "first": "https://www.rte.ie/news/2026/0805/1586583-leipzig-halle-airport-alarm/",
   "said": "Unlikely",
-  "later": "UK blamed Russia, Sep 2026; Russia denies it",
-  "link": "https://www.gov.uk/government/news/uk-summons-russian-charge-daffaires-after-reckless-attack-on-leipzig-airport",
+  "later": "Germany blamed Russia, Sep 2026; Russia denies it",
+  "link": "https://www.aljazeera.com/news/2026/9/2/what-to-know-about-germanys-drone-attack-accusations-against-russia",
   "result": "Wrong",
   "russia": true
  },
@@ -95,7 +95,7 @@
   "first": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
   "said": "Unlikely",
   "later": "Ukraine tied it to a Russian group, Feb 2026",
-  "link": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-21509",
+  "link": "https://www.theregister.com/security/2026/02/02/russia-linked-attackers-abuse-new-microsoft-office-zero-day/4775596",
   "result": "Wrong",
   "russia": true
  },
@@ -104,7 +104,7 @@
   "year": "2026",
   "first": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
   "said": "Possible",
-  "later": "US and allies had tied it to a Russian unit five days before",
+  "later": "US and allies tied it to a Russian unit, Jul 2026",
   "link": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-194a",
   "result": "Right",
   "russia": true
@@ -124,7 +124,7 @@
   "year": "2016",
   "first": "https://vtdigger.org/2016/12/30/russians-penetrated-computer-burlington-electric-dept/",
   "said": "Possible",
-  "later": "Story withdrawn within days",
+  "later": "Story corrected within days",
   "link": "https://vtdigger.org/2017/01/05/russian-link-malware-burlington-electric-department-computer-now-question/",
   "result": "Wrong",
   "russia": false
@@ -222,7 +222,7 @@
  {
   "name": "Amazon's cloud down",
   "year": "2025",
-  "first": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+  "first": "https://www.engadget.com/big-tech/amazons-aws-outage-has-knocked-services-like-alexa-snapchat-fortnite-venmo-and-more-offline-142935812.html",
   "said": "Cannot tell",
   "later": "Technical fault",
   "link": "https://siliconangle.com/2025/10/20/hours-long-aws-outage-takes-numerous-services-offline/",
@@ -244,8 +244,8 @@
   "year": "2025",
   "first": "https://www.aljazeera.com/news/2025/12/31/police-investigating-damage-to-undersea-telecom-cable-in-gulf-of-finland",
   "said": "Possible",
-  "later": "Captain convicted, no state named; appeal running",
-  "link": "https://www.euronews.com/2026/11/05/finnish-court-jails-russian-captain-over-baltic-sea-cable-sabotage",
+  "later": "Captain convicted, no state named; the verdict was not final",
+  "link": "https://www.kyivpost.com/post/89234",
   "result": "Not proven",
   "russia": false
  },
@@ -304,8 +304,8 @@
   "year": "2023",
   "first": "https://www.cyberdaily.au/security/9792-optus-outage-not-related-to-cyber-incident-according-to-telco-s-ceo",
   "said": "Cannot tell",
-  "later": "A network fault",
-  "link": "https://www.cyberdaily.au/security/9792-optus-outage-not-related-to-cyber-incident-according-to-telco-s-ceo",
+  "later": "Its routers shut themselves off after a routing change",
+  "link": "https://www.itnews.com.au/news/optus-outage-blamed-on-edge-router-default-settings-602442",
   "result": "No answer given",
   "russia": false
  },
