@@ -16,7 +16,7 @@ EUROPE = ["Belgium", "Luxembourg", "Spain", "Portugal", "Romania", "Ukraine", "U
 PROGRAM = r"""
 const s=require('fs').readFileSync(process.argv[1],'utf8'),a=s.indexOf('function arrange('),b=s.indexOf('/* arranged */');
 const arrange=new Function(s.slice(a,b)+';return arrange')();
-const out=JSON.parse(require('fs').readFileSync(0,'utf8')).map(t=>{const m=arrange(t.P,t.G.map(of=>({of})),t.w,t.h,[]);
+const out=JSON.parse(require('fs').readFileSync(0,'utf8')).map(t=>{const m=arrange(t.P,t.G.map(g=>Array.isArray(g)?{of:g}:g),t.w,t.h,[]);
 return {small:m.small,on:m.on.map(n=>({X:n.X,Y:n.Y,s:n.s,of:n.of,al:n.al,g:!!n.g}))}});console.log(JSON.stringify(out))"""
 
 
@@ -139,6 +139,20 @@ class Stuck(unittest.TestCase):
         for mark in now:
             point = marks[mark["of"][0]]
             self.assertLessEqual(((mark["X"] - point["x"]) ** 2 + (mark["Y"] - point["y"]) ** 2) ** .5, mark["s"])
+
+    def test_a_crowd_that_two_at_a_time_cannot_untangle(self):
+        """Europe on a map 148 wide (a small phone zoomed to 200%): 19 countries, x, y, half a marker, 1 for "!"."""
+        crowd = ("13.1 19.3 15 1,44 37.8 15 1,42.3 64.2 15 1,25.2 16.8 15 1,39.1 18.7 15 1,31 83.9 15 1,32.3 8.1 13 0,"
+                 "39.1 24.3 13 0,10.2 58.3 13 0,41.8 22.3 13 0,17.2 22.7 13 0,95.1 37.4 13 0,101 62 13 0,50.8 45 13 0,"
+                 "25.2 36.3 13 0,138.6 66.3 13 0,83.1 44.7 13 0,25.5 24.6 13 0,28.8 24.2 13 0")
+        marks = [{"x": float(x), "y": float(y), "s": int(s), "al": al == "1"}
+                 for x, y, s, al in (one.split() for one in crowd.split(","))]
+        groups = [[0, 3], [6, 10], [7, 9], [17, 18], [2, 5], [8, 14], [0, 3, 4], [11, 12, 16], [6, 7, 9, 10, 17, 18],
+                  [11, 12, 15, 16], [0, 2, 3, 4, 5], [6, 7, 8, 9, 10, 14, 17, 18]]
+        now = drawn([{"w": 148, "h": 115, "G": groups[:4] + [{"of": [2, 5], "at": 0}] + groups[5:], "P": marks}])[0]["on"]
+        for i, a in enumerate(now):
+            for b in now[:i]:
+                self.assertLessEqual(a["s"] + b["s"] - max(abs(a["X"] - b["X"]), abs(a["Y"] - b["Y"])), 3, (a, b))
 
 
 def crosses(line, box):
