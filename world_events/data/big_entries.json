@@ -771,6 +771,62 @@
    ]
   },
   {
+   "id": "sbi-neobanking-2026-12",
+   "found": "search",
+   "area": "cyber",
+   "date": "2026-12-17",
+   "place": "Japan",
+   "names": [
+    "SBI Neobanking",
+    "SBI Neo Banking",
+    "SBIネオバンキングシステム"
+   ],
+   "sources": [
+    {
+     "outlet": "eSecurity Planet",
+     "headline": "Supplier Breach Halts Banking Apps at 13 Japanese Institutions",
+     "link": "https://www.esecurityplanet.com/threats/news-sbi-neo-banking-japan-app-suspensions-apac/",
+     "date": "2026-12-18"
+    },
+    {
+     "outlet": "ITmedia NEWS",
+     "headline": "SBI系銀行アプリへの不正アクセス、全13行がアプリを停止 開発基盤「Volt MX」に脆弱性",
+     "link": "https://www.itmedia.co.jp/news/article/2612/21/2000004225/",
+     "date": "2026-12-21"
+    },
+    {
+     "outlet": "Nikkin Online",
+     "headline": "SBIネオバンキングシステム、金融機関13社のアプリ停止 不正アクセスで情報漏えい",
+     "link": "https://www.nikkinonline.com/article/449680",
+     "date": "2026-12-21"
+    },
+    {
+     "outlet": "SBI Neobanking System",
+     "headline": "当社が提供する金融機関向けアプリへの不正アクセスの原因判明について（第2報）",
+     "link": "https://www.sbineobanking.co.jp/news/20261218",
+     "date": "2026-12-18"
+    },
+    {
+     "outlet": "SBI Neobanking System",
+     "headline": "当社が金融機関向けに提供しているシステムへの不正アクセスによるお客さま情報の漏えいについて",
+     "link": "https://www.sbineobanking.co.jp/news/20261217",
+     "date": "2026-12-17"
+    }
+   ],
+   "quotes": [
+    {
+     "text": "本日12月18日8時頃より、当社がサービスを提供している13行の提供先金融機関様すべてのバンキングアプリを停止しております。",
+     "who": "SBI Neobanking System, in its notice of December 18, in Japanese",
+     "side": "victim",
+     "link": "https://www.sbineobanking.co.jp/news/20261218"
+    }
+   ],
+   "not_known": [
+    "who",
+    "back"
+   ]
+  },
+  {
    "id": "omaha-2026-12",
    "found": "hand",
    "area": "cyber",
