@@ -37,7 +37,7 @@ summary{cursor:pointer;min-height:2.3rem;display:flex;align-items:center;list-st
 .lv li{display:flex;flex-wrap:wrap;gap:0 1rem;padding:.3rem 0}.lv span{color:var(--soft)}
 .more,.close{min-height:2.5rem;padding:.2rem 1.2rem;border:.08rem solid var(--ctl);border-radius:1.3rem;background:none;font-weight:700}.more{margin:.4rem 0 .8rem}
 /* one alert on its own */
-.solo .item:not(.on),.solo>.lead,.solo>.all,.solo>.rel,.solo>.aside{display:none}.solo .item.on{margin-top:0;padding-top:0;border:0}.solo .dip>div{padding-left:0}.solo .dip>summary{pointer-events:none}.solo .dip>summary::before{display:none}.solo .dip>summary .t{font-size:1.6rem}
+.solo>:is(p,ul,.det){display:none}.solo .item:not(.on),.solo>.lead,.solo>.all,.solo>.rel,.solo>.aside{display:none}.solo .item.on{margin-top:0;padding-top:0;border:0}.solo .dip>div{padding-left:0}.solo .dip>summary{pointer-events:none}.solo .dip>summary::before{display:none}.solo .dip>summary .t{font-size:1.6rem}
 .bar{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;gap:.3rem 1.4rem;align-items:center;padding:.9rem 2rem .6rem;background:var(--panel)}.topic{display:inline-flex;align-items:center;min-height:2.3rem;font-weight:700}
 dialog{width:min(46rem,94vw);max-height:90vh;border:0;border-radius:1rem;padding:0;background:var(--panel);color:var(--ink);overflow:auto}dialog::backdrop{background:var(--shade)}dialog .panel{margin:0;padding-top:.4rem}.slot{display:none}html.shut{overflow:hidden}
 .pin b{display:block}

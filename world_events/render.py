@@ -709,7 +709,7 @@ class Page:
             return value, "even", self.unread_words(missing)
         if self.pointed():
             return w("usru.row.maybe"), "even", w("usru.row.maybe.line")
-        return w("usru.row.none"), "even", w("usru.row.line")
+        return w("usru.row.none"), "even", w("usru.lead.none")
 
     def statement_item(self, r):
         note = ""
@@ -859,9 +859,9 @@ class Page:
         cases = self.usru.get("threads")
         return self.panel("usru", "US and Russia", m(
             p(strong(lead), "lead"),
-            p(go(w("thr.link", n=len(cases["cases"])), "threads"), "links") if cases else "", look, p(w("usru.how"), "soft"),
+            p(go(w("thr.link", n=len(cases["cases"])), "threads"), "links") if cases else "", look,
             p(w("usru.checked", things=join(things)), "soft") if things else "",
-            p(w("usru.side")), said_so, self.threads_article() if cases else "", self.score(), zone, timeline, limits))
+            p(w("usru.side")), self.details(p(w("usru.how")), w("usru.how.title")), said_so, self.threads_article() if cases else "", self.score(), zone, timeline, limits))
 
     # ---- "Everything on ..."
 

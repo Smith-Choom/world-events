@@ -170,6 +170,19 @@ class Late(unittest.TestCase):
             self.assertIn("We could not read the US Justice Department", made)
 
 
+class UsRussia(unittest.TestCase):
+    def test_the_row_says_what_nobody_is_blamed_for(self):
+        made = render.page(only(usru={"statements": []}))
+        self.assertIn("No official blame We know of no government or court that has blamed today’s alerts", row(made, "usru"))
+
+    def test_the_news_comes_before_how_we_look(self):
+        made = render.page(only(usru={"statements": []}))
+        self.assertIn('<details class="det"><summary>How we look for statements</summary>', made)
+        said = part(made, "usru")
+        self.assertLess(said.index("We know of no government"), said.index("How we look for statements"))
+        self.assertLess(said.index("Russia’s own side is left out"), said.index("Security holes are looked up"))
+
+
 class Escaping(unittest.TestCase):
     def test_hostile_values_everywhere_stay_text(self):
         bad = spoil(everything())
