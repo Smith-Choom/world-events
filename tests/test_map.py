@@ -57,6 +57,12 @@ def drawn(made):
     return node(PROGRAM, made)
 
 
+ROOM = r"""
+const s=require('fs').readFileSync(process.argv[1],'utf8'),a=s.indexOf('function room('),b=s.indexOf('/* placed */');
+const room=new Function(s.slice(a,b)+';return room')();
+console.log(JSON.stringify(JSON.parse(require('fs').readFileSync(0,'utf8')).map(t=>{room(t.M,t.w,t.h);return t.M})))"""
+
+
 def node(program, sent):
     done = subprocess.run(["node", "-e", program, os.path.join(render.WEB, "app.js")], input=json.dumps(sent),
                           capture_output=True, text=True, timeout=100)
@@ -133,6 +139,64 @@ class Stuck(unittest.TestCase):
         for mark in now:
             point = marks[mark["of"][0]]
             self.assertLessEqual(((mark["X"] - point["x"]) ** 2 + (mark["Y"] - point["y"]) ** 2) ** .5, mark["s"])
+
+
+def crosses(line, box):
+    return any(box[0] < line[0] + (line[2] - line[0]) * i / 200 < box[2]
+               and box[1] < line[1] + (line[3] - line[1]) * i / 200 < box[3] for i in range(201))
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class Room(unittest.TestCase):
+    """Names that have no room beside their markers: room() in app.js, on made-up crowds."""
+    @classmethod
+    def setUpClass(cls):
+        chance = random.Random(24)
+        cls.made = []
+        for _ in range(150):
+            w, h = chance.choice((335, 390, 550)), chance.choice((230, 320))
+            marks = []
+            while len(marks) < chance.randint(4, 14):
+                m = {"x": chance.uniform(20, w - 20), "y": chance.uniform(20, h - 20), "s": 13,
+                     "w": chance.randint(40, 140), "h": 24, "at": None}
+                if all(max(abs(m["x"] - o["x"]), abs(m["y"] - o["y"])) >= 27 for o in marks):
+                    marks.append(m)
+            cls.made.append({"w": w, "h": h, "M": marks})
+        cls.done = node(ROOM, cls.made)
+
+    def test_no_name_covers_a_name_a_marker_or_a_line(self):
+        given = lines = 0
+        for one, marks in zip(self.made, self.done):
+            named = [(m, (m["at"]["x"], m["at"]["y"], m["at"]["x"] + m["w"], m["at"]["y"] + m["h"]))
+                     for m in marks if m["at"]]
+            given += len(named)
+            for m, box in named:
+                self.assertTrue(box[0] >= 0 and box[1] >= 0 and box[2] <= one["w"] and box[3] <= one["h"], box)
+                others = [(o["x"] - o["s"], o["y"] - o["s"], o["x"] + o["s"], o["y"] + o["s"]) for o in marks]
+                others += [other for o, other in named if o is not m]
+                for o in others:
+                    self.assertFalse(box[0] < o[2] and o[0] < box[2] and box[1] < o[3] and o[1] < box[3], (box, o))
+                if m.get("line"):
+                    lines += 1
+                    for o in [o for o in marks if o is not m]:
+                        self.assertFalse(crosses(o.get("line") or (0, 0, 0, 0), box))
+                        self.assertFalse(crosses(m["line"], (o["x"] - o["s"], o["y"] - o["s"],
+                                                             o["x"] + o["s"], o["y"] + o["s"])))
+                    for o, other in named:
+                        self.assertFalse(o is not m and crosses(m["line"], other))
+        self.assertGreater(given, 900)
+        self.assertGreater(lines, 0)
+
+    def test_without_a_line_a_name_is_nearest_to_its_own_marker(self):
+        def gap(m, o):
+            x, y = m["at"]["x"], m["at"]["y"]
+            px, py = min(max(o["x"], x), x + m["w"]), min(max(o["y"], y), y + m["h"])
+            return (max(0, abs(px - o["x"]) - o["s"]) ** 2 + max(0, abs(py - o["y"]) - o["s"]) ** 2) ** .5
+
+        for marks in self.done:
+            for m in marks:
+                if m["at"] and not m.get("line"):
+                    self.assertTrue(all(gap(m, m) < gap(m, o) for o in marks if o is not m), m)
 
 
 class Lists(unittest.TestCase):
