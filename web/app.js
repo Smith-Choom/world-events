@@ -89,23 +89,29 @@ function near(b,x,y){return {x:Math.max(b.l,Math.min(b.r,x)),y:Math.max(b.t,Math
 function far(b,m){var p=near(b,m.x,m.y);return Math.hypot(Math.max(0,Math.abs(p.x-m.x)-m.s),Math.max(0,Math.abs(p.y-m.y)-m.s))}
 function cuts(l,b){for(var i=0;i<=24;i++){var x=l[0]+(l[2]-l[0])*i/24,y=l[1]+(l[3]-l[1])*i/24;if(x>b.l&&x<b.r&&y>b.t&&y<b.b)return true}return false}
 function cross(a,b){function s(px,py,qx,qy,x,y){return (qx-px)*(y-py)-(qy-py)*(x-px)}return s(a[0],a[1],a[2],a[3],b[0],b[1])*s(a[0],a[1],a[2],a[3],b[2],b[3])<0&&s(b[0],b[1],b[2],b[3],a[0],a[1])*s(b[0],b[1],b[2],b[3],a[2],a[3])<0}
-/* what stands in the way of this name here: false if a marker, a line or the edge does, else the markers whose names do */
-function way(m,p){var b=box(m,p),by=[];if(b.l<0||b.t<0||b.r>W||b.b>H)return false;
-for(var i=0;i<M.length;i++){var o=M[i];if(hit(b,mark(o,o===m?0:2))||o!==m&&o.line&&cuts(o.line,b))return false;if(o!==m&&o.at&&hit(b,box(o,o.at)))by.push(o)}return by}
+/* the places for a name: touching its marker, then off it with a line "l" */
 function close(m){var a=[],w=m.w,h=m.h,s=m.s,x=m.x,y=m.y;function add(l,t){a.push({x:l,y:t})}
 [0,-4,4,-8,8,-12,12].forEach(function(v){if(Math.abs(v)<h/2){add(x+s+4,y-h/2+v);add(x-s-4-w,y-h/2+v)}});
 for(var n=0;n<w/2+s-6;n+=6){[n,-n].forEach(function(v){add(x-w/2+v,y+s+2);add(x-w/2+v,y-s-2-h)})}
 [s,s-6].forEach(function(v){add(x+v,y-s-h+4);add(x+v,y+s-4);add(x-v-w,y-s-h+4);add(x-v-w,y+s-4)});
 return a.filter(function(p){var b=box(m,p),d=far(b,m);return M.every(function(o){return o===m||far(b,o)>d+4})})}
-function free(m){return close(m).find(function(p){var by=way(m,p);return by&&!by.length})}
-var left=M.filter(function(m){return !m.at});
-left=left.filter(function(m){var p=free(m);if(p)m.at=p;return !p});
-left=left.filter(function(m){return !close(m).some(function(p){var by=way(m,p);if(!by||by.length!==1||by[0].line)return false;var o=by[0],was=o.at;m.at=p;o.at=null;var q=free(o);if(q){o.at=q;return true}o.at=was;m.at=null;return false})});
-return left.filter(function(m){return ![12,18,24,32,40].some(function(d){return [0,180,-30,30,-150,150,-60,60,-120,120,-90,90].some(function(deg){
-var c=Math.cos(deg*Math.PI/180),n=Math.sin(deg*Math.PI/180),x=m.x+(m.s+d)*c,y=m.y+(m.s+d)*n,p={x:c>.3?x:c<-.3?x-m.w:x-m.w/2,y:y-m.h*(n>.6?0:n<-.6?1:.5)},by=way(m,p);if(!by||by.length)return false;
-var e=near(box(m,p),m.x,m.y),len=Math.hypot(e.x-m.x,e.y-m.y),from=m.s/Math.max(Math.abs(e.x-m.x),Math.abs(e.y-m.y)),l=[m.x+(e.x-m.x)*from,m.y+(e.y-m.y)*from,e.x,e.y];
-if(len*(1-from)<8||M.some(function(o){return o!==m&&(cuts(l,mark(o,3))||o.at&&cuts(l,box(o,o.at))||o.line&&cross(l,o.line))}))return false;
-m.at=p;m.line=l;return true})})})}
+function off(m){var a=[];[12,18,24,32,40,50,60].forEach(function(d){[0,180,-30,30,-150,150,-60,60,-120,120,-90,90].forEach(function(deg){
+var c=Math.cos(deg*Math.PI/180),n=Math.sin(deg*Math.PI/180),x=m.x+(m.s+d)*c,y=m.y+(m.s+d)*n,p={x:c>.3?x:c<-.3?x-m.w:x-m.w/2,y:y-m.h*(n>.6?0:n<-.6?1:.5)};
+var e=near(box(m,p),m.x,m.y),len=Math.hypot(e.x-m.x,e.y-m.y),from=m.s/Math.max(Math.abs(e.x-m.x),Math.abs(e.y-m.y));
+if(len*(1-from)>=8){p.l=[m.x+(e.x-m.x)*from,m.y+(e.y-m.y)*from,e.x,e.y];a.push(p)}})});return a}
+/* what stands in the way of this name here: false if a marker, the edge or a line does (no move cures that), else the markers whose names do */
+function way(m,p){var b=box(m,p),l=p.l,by=[];if(b.l<0||b.t<0||b.r>W||b.b>H)return false;
+for(var i=0;i<M.length;i++){var o=M[i];if(hit(b,mark(o,o===m?0:2)))return false;if(o===m)continue;
+if(o.line&&(cuts(o.line,b)||l&&cross(l,o.line))||l&&cuts(l,mark(o,3)))return false;if(o.at&&(hit(b,box(o,o.at))||l&&cuts(l,box(o,o.at))))by.push(o)}return by}
+function set(m,p){m.at=p&&{x:p.x,y:p.y};m.line=p&&p.l||null}
+function free(m,list){var p=list.find(function(p){var by=way(m,p);return by&&!by.length});if(p)set(m,p);return !!p}
+/* one neighbour's name moves to another place so that this one fits */
+function swap(m,list){return list.some(function(p){var by=way(m,p);if(!by||by.length!==1)return false;var o=by[0],at=o.at,line=o.line;set(m,p);o.at=o.line=null;
+if(free(o,o.near)||free(o,o.off))return true;o.at=at;o.line=line;set(m,null);return false})}
+var left=M.filter(function(m){return !m.at});if(!left.length)return left;M.forEach(function(m){m.near=close(m);m.off=off(m)});
+[function(m){return free(m,m.near)},function(m){return swap(m,m.near)},function(m){return free(m,m.off)},function(m){return swap(m,m.off)}]
+.forEach(function(step){left=left.filter(function(m){return !step(m)})});
+M.forEach(function(m){delete m.near;delete m.off});return left}
 /* placed */
 function labels(){all('.map').forEach(function(m){spread(m,[],{})})}
 function spread(m,first,at){var ps=[],list=all('.names',m.parentNode);list.forEach(function(x){x.classList.remove('on')});
