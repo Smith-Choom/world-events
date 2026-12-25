@@ -21,7 +21,9 @@
     },
     {
      "outlet": "Example Water (made up)",
-     "headline": "MADE UP: Notice to our customers",
+     "headline": "INVENTADO (MADE UP): Aviso a nuestros clientes",
+     "language": "es",
+     "english": "MADE UP: Notice to our customers",
      "link": "https://water.example.com/notice",
      "date": null
     }

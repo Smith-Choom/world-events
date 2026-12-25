@@ -159,6 +159,14 @@ T = {
     "cyber.none": "No new ones.",
     # Large attacks and large military events
     "big.title": "“{headline}”",
+    # Another language: our own English beside the original, never in the publisher's quotation marks
+    "big.ours": "Our translation. In {language}: “{headline}”",
+    "big.ours.row": "{org}, in our translation: {english}{stop} In {language}: “{headline}”{stop} {found}",
+    "big.ours.said": "{english} (our translation)",
+    "big.ours.quote": "In English (our translation): {english}",
+    "big.foreign": "The headline is in {language}.",
+    "big.foreign.said": "a headline in {language}",
+    "big.foreign.quote": "The quote is in {language}.",
     "big.top": "Reported {when} by {orgs}. {found}",
     "big.many": "{org} and {n} others",
     "big.row": "{org}: “{headline}”{stop} {found}",
@@ -169,6 +177,8 @@ T = {
     "big.found.rule": "Found by our fixed rule.",
     "big.lead.search": "Our search found this story, and we approved it. The headline is the publisher’s own, word for word.",
     "big.lead.hand": "We chose this story ourselves. The headline is the publisher’s own, word for word.",
+    "big.lead.search.ours": "Our search found this story, and we approved it. The {language} headline is the publisher’s own, word for word. The English is ours.",
+    "big.lead.hand.ours": "We chose this story ourselves. The {language} headline is the publisher’s own, word for word. The English is ours.",
     "big.lead.rule": "Our fixed rule found this in news headlines. Nobody has checked it.",
     "big.list.cyber": "{n} large attacks, newest first. Choose one to open it.",
     "big.list.washington": "{n} large military events, newest first. Choose one to open it.",

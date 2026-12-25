@@ -163,7 +163,8 @@ def _shown(event, log):
     event = dict(event, reports=reports, quotes=[q for q in event["quotes"] if not refuses(q["link"])])
     if refuses(event["link"]):
         r = reports[0]
-        event.update(title=r["title"], link=r["link"], publisher=r["publisher"])
+        event = {k: v for k, v in event.items() if k not in listed.TONGUE}  # those belonged to the headline that left
+        event.update(title=r["title"], link=r["link"], publisher=r["publisher"], **listed.tongue(r))
     outlets = list(dict.fromkeys(r["publisher"] for r in reports))
     event.update(reported_by=outlets, outlets=len(outlets), headlines=len(reports))
     try:

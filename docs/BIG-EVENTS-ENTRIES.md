@@ -22,7 +22,7 @@ Write the whole file each time, to a new name first, then rename it. A search ch
 
 ## One entry
 
-All fields must be there.
+All fields must be there. (Only `language` and `english`, below, may be missing.)
 
 | Field | What | Limit |
 |---|---|---|
@@ -40,13 +40,24 @@ All fields must be there.
 
 **A quote:** `text` (400, word for word), `who` (80: who says it), `side`, `link` (one of the entry's own source links). `side` is `victim` (the one attacked), `attacker` (the one who says they did it), or `other`. What an attacker claims never goes under `victim`: the page keeps "claimed" and "confirmed" apart by this field alone.
 
+**Another language:** a source and a quote may also have
+
+| Field | What | Limit |
+|---|---|---|
+| `language` | the language of the original, by its code: `es`, `nl`, `ja` … (the list is `LANGUAGES` in `world_events/big/listed.py`). `en` says that somebody looked and it is English | one of the list |
+| `english` | our own translation of the `headline` or the `text` | only with a `language` other than `en`; a headline 300, a quote 600; at most four times the original and 40 letters more |
+
+The original stays word for word. The translation is ours, made by a person beforehand; nothing on the page translates, and headlines from feeds get none. Translate literally: "amenaza" is "threat", "intento" is "attempt". **No translation may say more than its original;** where two readings are honest, take the weaker one. Have it checked by somebody who has not been told what you think it says. A translation belongs to its own headline: when a source is dropped, its translation goes too.
+
+The page shows our English for the headline first, without quotation marks, and right under it: "Our translation. In Spanish: “…”". For a quote the original comes first. With a `language` and no `english` it says "The headline is in Spanish."
+
 **`not_known`:** `who` (who did it), `when` (when it happened), `taken` (what was taken), `claim` (whether the attackers' claim is true), `back` (when service returns). The page has one fixed sentence for each. With `who` and `claim` together, "Who did it?" says that somebody claims to have done it and that we know of nobody who has confirmed the claim. It gives a name only when the entry has a quote with the side `attacker`.
 
 **Links:** `https` only, no name or password in them, no spaces, 1000 letters at most, each only once in an entry.
 
 **Text:** one line, no `<` or `>`, no hidden characters, no spaces at the ends.
 
-There is no field for a summary, a cause or a note, on purpose. The page shows only an outlet's own headline, links, a date, a place, and quotes with their link.
+There is no field for a summary, a cause or a note, on purpose. The page shows only an outlet's own headline, links, a date, a place, and quotes with their link; and our marked translation where these are not in English.
 
 ## Which outlets
 

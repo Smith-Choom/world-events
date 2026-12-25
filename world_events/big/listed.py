@@ -33,6 +33,15 @@ SIDES = ("victim", "attacker", "other")
 FIELDS = {"id", "found", "area", "date", "place", "names", "sources", "quotes", "not_known"}
 SOURCE = {"outlet", "headline", "link", "date"}
 QUOTE = {"text", "who", "side", "link"}
+TONGUE = {"language", "english"}  # may be missing: the original's language, and our own translation beside it
+LANGUAGES = {
+    "ar": "Arabic", "bg": "Bulgarian", "bn": "Bengali", "cs": "Czech", "da": "Danish", "de": "German", "el": "Greek",
+    "es": "Spanish", "et": "Estonian", "fa": "Persian", "fi": "Finnish", "fr": "French", "he": "Hebrew", "hi": "Hindi",
+    "hr": "Croatian", "hu": "Hungarian", "id": "Indonesian", "it": "Italian", "ja": "Japanese", "ko": "Korean",
+    "lt": "Lithuanian", "lv": "Latvian", "nl": "Dutch", "no": "Norwegian", "pl": "Polish", "pt": "Portuguese",
+    "ro": "Romanian", "ru": "Russian", "sk": "Slovak", "sl": "Slovenian", "sr": "Serbian", "sv": "Swedish", "th": "Thai",
+    "tr": "Turkish", "uk": "Ukrainian", "ur": "Urdu", "vi": "Vietnamese", "zh": "Chinese"}
+RIGHT_TO_LEFT = ("ar", "fa", "he", "ur")
 BEFORE, AFTER = 3, 14     # days between the date in the list and the first headline of the rule's entry
 TWICE = 7                 # two listed entries with a name in common and at most this many days apart are one event
 
@@ -46,14 +55,33 @@ def _need(ok, what):
         raise Bad(what)
 
 
-def _fields(value, names, what):
+def _fields(value, names, what, may=frozenset()):
     _need(isinstance(value, dict), "%s is not an object" % what)
-    _need(set(value) == names, "%s has a missing or unknown field" % what)
+    _need(names <= set(value) <= names | may, "%s has a missing or unknown field" % what)
 
 
 def _text(value, most, what, least=1):
     _need(isinstance(value, str) and least <= len(value) <= most, "%s is missing or too long" % what)
     _need(clean(value, most) == value and not set(value) & set("<>"), "%s is not plain one-line text" % what)
+
+
+def _tongue(value, original, most, what):
+    """The language of an original and our English beside it. "en" says: we looked, it is English."""
+    code = value.get("language", "en")
+    _need(isinstance(code, str) and (code == "en" or code in LANGUAGES), "the language of %s is not on the list" % what)
+    if "english" in value:
+        ours = "the translation of %s" % what
+        _need(code != "en", "%s has no other language beside it" % ours)
+        _text(value["english"], most, ours)
+        _need(len(value["english"]) <= 40 + 4 * len(original), "%s is far longer than the original" % ours)
+        _need(value["english"].casefold() != original.casefold(), "%s is the original again" % ours)
+
+
+def tongue(row):
+    """{"language", "english"} of a headline or quote, as far as it has them. Nothing for an English one."""
+    if row.get("language", "en") == "en":
+        return {}
+    return {k: row[k] for k in ("language", "english") if row.get(k)}
 
 
 def _day(value, now, what):
@@ -86,9 +114,10 @@ def check(entry, now):
         _text(name, 60, "a name", 3)
     _list(entry["sources"], MOST["sources"], "sources", 1)
     for n, s in enumerate(entry["sources"]):
-        _fields(s, SOURCE, "a source")
+        _fields(s, SOURCE, "a source", TONGUE)
         _text(s["outlet"], 80, "outlet")
         _text(s["headline"], 220, "headline")
+        _tongue(s, s["headline"], 300, "a headline")
         _link(s["link"], "a source link")
         if n == 0 or s["date"] is not None:
             _day(s["date"], now, "a source date")
@@ -96,8 +125,9 @@ def check(entry, now):
     _need(len(set(links)) == len(links), "a source link is there twice")
     _list(entry["quotes"], MOST["quotes"], "quotes")
     for q in entry["quotes"]:
-        _fields(q, QUOTE, "a quote")
+        _fields(q, QUOTE, "a quote", TONGUE)
         _text(q["text"], 400, "a quote")
+        _tongue(q, q["text"], 600, "a quote")
         _text(q["who"], 80, "who")
         _need(q["side"] in SIDES, "side is not victim, attacker or other")
         _need(isinstance(q["link"], str) and q["link"] in links, "a quote's link is not among the sources")
@@ -206,7 +236,7 @@ def _reports(entry):
         out.append({"id": s["link"], "source": "listed", "origin": s["outlet"], "publisher": s["outlet"],
                     "link": s["link"], "start": t, "time": t, "end": None, "time_kind": "reported",
                     "time_precision": "date" if s["date"] else "unknown", "title": s["headline"], "values": {},
-                    "places": [], "network": None})
+                    "places": [], "network": None, **tongue(s)})
     return out
 
 
@@ -252,7 +282,7 @@ def _event(entry):
         "headlines": len(entry["sources"]), "outlets": len(outlets), "reported_by": outlets,
         "standing": {"claimed": [], "confirmed": [], "confirmed_by_other": [], "denied": []} if area == "cyber" else None,
         "unknown": unknown, "networks": [], "related_news": [], "possibly_same": [], "long_running": False,
-        "score": {"total": 0}}, entry)
+        "score": {"total": 0}, **tongue(first)}, entry)
 
 
 def join(events, listed, now, areas):

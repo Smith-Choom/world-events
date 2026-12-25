@@ -355,10 +355,10 @@ class Page:
     def back(self, ident):
         return p(go(w("all.go", topic=words.TOPICS[ident]), ident + "-all"), "nojs")
 
-    def article(self, ident, heading, lead, rows, links=(), extra=""):
+    def article(self, ident, heading, lead, rows, links=(), extra="", under=""):
         links = [link for link in links if link]
         return tag("article", m(
-            tag("h3", heading), p(lead, "lead"), self.rows(rows) if rows else "",
+            tag("h3", heading), p(under, "soft") if under else "", p(lead, "lead"), self.rows(rows) if rows else "",
             p(m(*links), "links") if links else "", extra), cls="item", id=ident, tabindex="-1")
 
     def same_row(self, x):
@@ -441,11 +441,42 @@ class Page:
 
     def found(self, x, which="found"):
         """How it got on the page: by our search, by hand or by the rule."""
-        return Markup(" ".join(w("big.%s.%s" % (which, how)) for how in x["found_by"]))
+        ours = ".ours" if which == "lead" and x.get("english") else ""
+        return Markup(" ".join(w("big.%s.%s" % (which, how) + (ours if how != "rule" else ""), language=self.language(x))
+                               for how in x["found_by"]))
+
+    def language(self, row):
+        return listed.LANGUAGES.get(row.get("language"), "")
+
+    def original(self, row, text):
+        """The publisher's or speaker's own words, marked with their language, so that they are read aloud correctly."""
+        code = row.get("language")
+        if code not in listed.LANGUAGES:
+            return e(text)
+        return tag("span", text, lang=code, dir="rtl" if code in listed.RIGHT_TO_LEFT else None)
+
+    def big_title(self, x):
+        """What an entry is called: the publisher's headline in quotation marks, or our English for it without any."""
+        return e(x["english"]) if x.get("english") else w("big.title", headline=self.original(x, x["title"]))
+
+    def big_original(self, x):
+        """What belongs right under big_title when the headline is not in English; else nothing."""
+        if x.get("english"):
+            return w("big.ours", language=self.language(x), headline=self.original(x, x["title"]))
+        return w("big.foreign", language=self.language(x)) if self.language(x) else ""
+
+    def big_said(self, x):
+        """The headline inside a name that is only read aloud: such a name can hold one language."""
+        if x.get("english"):
+            return w("big.ours.said", english=x["english"])
+        return w("big.foreign.said", language=self.language(x)) if self.language(x) else x["title"]
 
     def big_line(self, x):
-        return w("big.row", org=x["publisher"], headline=x["title"], stop="" if x["title"][-1:] in ".!?" else ".",
-                 found=self.found(x))
+        fields = dict(org=x["publisher"], headline=self.original(x, x["title"]), found=self.found(x),
+                      stop="" if x["title"][-1:] in ".!?" else ".")
+        if x.get("english"):
+            return w("big.ours.row", english=x["english"], language=self.language(x), **fields)
+        return m(w("big.row", **fields), " " if self.language(x) else "", self.big_original(x))
 
     def big_links(self, x):
         """Two reports of one publisher get a number, so that no two links have the same name."""
@@ -466,7 +497,7 @@ class Page:
         rows = [("Where", x.get("place_text") or join(places(x)) or w("big.where.none")),
                 ("When", w("big.when", ago=ago(x["started"], True), date=dd(x["started"], True)))]
         for side in ("victim", "attacker", "other"):
-            quotes = [tag("span", m("“", q["text"], "” ", tag("span", w("big.who", who=q["who"]), cls="soft"), " ",
+            quotes = [tag("span", m("“", self.original(q, q["text"]), "” ", self.quote_english(q), tag("span", w("big.who", who=q["who"]), cls="soft"), " ",
                                     out(w("link.read", org=self.outlet(x, q["link"])), q["link"])), cls="ot")
                       for q in x["quotes"] if q["side"] == side]
             if quotes:
@@ -479,12 +510,20 @@ class Page:
         if x["standing"] and not x["standing"]["confirmed"]:
             sure = m(sure, " ", w("big.unconfirmed"))
         rows.append(("How do we know?", sure))
-        ident, heading, extra = self.ids[x["id"]], w("big.title", headline=x["title"]), m(self.guess(x["id"]), self.back(topic))
+        ident, heading, extra = self.ids[x["id"]], self.big_title(x), m(self.guess(x["id"]), self.back(topic))
         if not fold:
-            return self.article(ident, heading, self.found(x, "lead"), rows, self.big_links(x), extra)
-        head = m(tag("h3", heading, cls="t"), tag("span", w("big.fold", place=rows[0][1], date=dd(x["started"], True)), cls="st"))
+            return self.article(ident, heading, self.found(x, "lead"), rows, self.big_links(x), extra, self.big_original(x))
+        under = self.big_original(x)
+        head = m(tag("h3", heading, cls="t"), tag("span", under, cls="st own") if under else "", tag("span", w("big.fold", place=rows[0][1], date=dd(x["started"], True)), cls="st"))
         body = m(p(self.found(x, "lead"), "lead"), self.rows(rows), p(m(*self.big_links(x)), "links"), extra)
         return tag("details", m(tag("summary", head), tag("div", body)), cls="item dip big", id=ident)
+
+    def quote_english(self, q):
+        """Our English for a quote on its own line, or in which language it is; nothing for an English one."""
+        if not self.language(q):
+            return ""
+        return m(tag("span", w("big.ours.quote", english=q["english"]) if q.get("english")
+                     else w("big.foreign.quote", language=self.language(q)), cls="en"), " ")
 
     def outlet(self, x, link):
         return next((r["publisher"] for r in x["reports"] if r["link"] == link), "the source")
@@ -506,8 +545,8 @@ class Page:
         return [("What else is not known" if told else "What is not known", m(line[0].upper(), line[1:], "."))] if line else []
 
     def big_listed(self, x):
-        return (w("big.title", headline=x["title"]),
-                w("big.all", date=stamp(x["started"], True), orgs=join(x["reported_by"]), found=self.found(x)),
+        under = self.big_original(x)
+        return (self.big_title(x), m(under, Markup("<br>") if under else "", w("big.all", date=stamp(x["started"], True), orgs=join(x["reported_by"]), found=self.found(x))),
                 self.links_line(self.big_links(x)))
 
     def lead(self):
@@ -1417,7 +1456,9 @@ class Page:
             orgs = attack["reported_by"]
             orgs = join(orgs) if len(orgs) < 4 else w("big.many", org=orgs[0], n=len(orgs) - 1)
             sub = w("big.top", when=when(attack["started"], True), orgs=orgs, found=self.found(attack))
-            return tag("div", m(tag("h1", go(w("big.title", headline=attack["title"]), self.ids[attack["id"]])), p(sub, "sub"),
+            own = self.big_original(attack)
+            return tag("div", m(tag("h1", go(self.big_title(attack), self.ids[attack["id"]])),
+                                p(own, "sub") if own else "", p(sub, "sub"),
                                 *[p(line, "sub") for line in downs]), cls="status")
         used_update, to = False, ""  # to: what a click on the headline opens
         org = updates[0]["said"]["said_by"] if updates else ""
@@ -1677,8 +1718,8 @@ class Page:
             at, name, n = worldmap.point(place), place_name(place), len(group)
             if at:
                 found.append((at, self.ids[x["id"]], "!", "al", name if n == 1 else w("big.pin", place=name, n=n),
-                              w("big.pin.one", place=name, title=x["title"]) if n == 1
-                              else w("big.pin." + area, place=name, n=n, title=x["title"]),
+                              w("big.pin.one", place=name, title=self.big_said(x)) if n == 1
+                              else w("big.pin." + area, place=name, n=n, title=self.big_said(x)),
                               place, [other for other, _ in group]))
         for group in self.groups:
             place = group[0]["places"][0]
@@ -1721,7 +1762,9 @@ class Page:
                     drops = len(found[0][7])
                     lines = [go(w("map.many.drops", n=drops) if drops > 1 else w("map.many.drop"), found[0][1])]
                 else:
-                    lines = [go(x["title"] if x.get("area") else self.title(x), self.ids[x["id"]])
+                    lines = [m(go(self.big_title(x) if self.language(x) else x["title"], self.ids[x["id"]]),
+                               tag("span", self.big_original(x), cls="soft") if self.language(x) else "")
+                             if x.get("area") else go(self.title(x), self.ids[x["id"]])
                              for x in {x["id"]: x for marker in found for x in marker[7]}.values()]
                 rows.append(tag("li", m(strong(country), *[tag("span", line, cls="go2") for line in lines])))
             panels.append(tag("section", m(tag("h2", w("map.many")), tag("h3", what), p(w("map.many.lead")),
