@@ -488,6 +488,53 @@
    ]
   },
   {
+   "id": "bpost-2026-12",
+   "found": "search",
+   "area": "cyber",
+   "date": "2026-12-19",
+   "place": "Belgium",
+   "names": [
+    "bpost"
+   ],
+   "sources": [
+    {
+     "outlet": "The Brussels Times",
+     "headline": "Bpost now accepting packages from online stores after cyberattack",
+     "link": "https://www.brusselstimes.com/belgium/2460742/bpost-now-accepting-packages-from-online-stores-after-cyberattack/",
+     "date": "2026-12-22"
+    },
+    {
+     "outlet": "bpost",
+     "headline": "Cyberaanval: Bpost bevestigt dat persoonsgegevens onrechtmatig zijn ontvreemd",
+     "link": "https://press.bnode.com/cyberaanval-bpost-bevestigt-dat-persoonsgegevens-onrechtmatig-zijn-ontvreemd",
+     "date": "2026-12-22"
+    },
+    {
+     "outlet": "BRUZZ",
+     "headline": "Cyberaanval Bpost: Identiteitskaartgegevens van 292.000 burgers ontvreemd",
+     "link": "https://www.bruzz.be/actua/samenleving/cyberaanval-bpost-identiteitskaart-gegevens-van-292000-burgers-ontvreemd-2026-12-23",
+     "date": "2026-12-23"
+    },
+    {
+     "outlet": "Econostrum",
+     "headline": "Bpost victime d’une cyberattaque à quelques jours de Noël : vos colis arriveront-ils à temps ?",
+     "link": "https://econostrum.info/belgique/bpost-victime-dune-cyberattaque/",
+     "date": "2026-12-20"
+    }
+   ],
+   "quotes": [
+    {
+     "text": "Naar aanleiding van de cyberaanval die op 18 december 2026 werd ontdekt, bevestigt Bpost dat er tijdens het incident persoonsgegevens zijn ontvreemd.",
+     "who": "bpost, Belgium’s postal service, in Dutch",
+     "side": "victim",
+     "link": "https://press.bnode.com/cyberaanval-bpost-bevestigt-dat-persoonsgegevens-onrechtmatig-zijn-ontvreemd"
+    }
+   ],
+   "not_known": [
+    "who"
+   ]
+  },
+  {
    "id": "caixa-geral-2026-12",
    "found": "hand",
    "area": "cyber",
