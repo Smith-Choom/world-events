@@ -438,6 +438,7 @@ T = {
     "score.summary": "{russia} cases were later tied to Russia; our checklist suspected {hit} of them. It also suspected "
                      "{false} of the {others} other cases.",
     "score.first": "We have changed the rules since. These are the answers of our first rules.",
+    "score.now": "The rules we use now were tried on 75 past cases. The result is on the page “{link}”.",
     "score.rules": "Answered with our first rules.",
     "score.earlier": "Answered with our earlier rules.",
     "score.said": "Checklist said",

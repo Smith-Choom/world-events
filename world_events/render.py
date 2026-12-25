@@ -824,7 +824,8 @@ class Page:
                      for c in sorted(cases, key=lambda c: -int(c["year"]))]
             body += [tag("h4", w("score.tried", n=len(cases))),
                      p(w("score.summary", russia=len(russia), hit=up(russia), false=up(others), others=len(others))),
-                     p(w("score.first"), "soft"), self.topic_list(lines)]
+                     p(m(w("score.first"), " ", w("score.now", link=tag("a", "How to read this page", href="how.html#guess"))), "soft"),
+                     self.topic_list(lines)]
         return tag("article", m(*body), cls="item", id="score", tabindex="-1")
 
     def usru_panel(self):

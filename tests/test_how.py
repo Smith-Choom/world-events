@@ -52,6 +52,10 @@ class How(unittest.TestCase):
             for thing in [q["text"] for q in x["quotes"]] + [s["link"] for s in x["sources"]]:
                 self.assertIn(thing, said)
 
+    def test_the_score_leads_to_the_newer_test(self):
+        self.assertIn("75 past cases", words.T["score.now"])
+        self.assertIn('id="guess"', HOW)
+
     def test_it_is_written_beside_the_page_and_linked(self):
         with tempfile.TemporaryDirectory() as folder:
             render.write(folder, state("nothing"))
